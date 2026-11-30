@@ -2,17 +2,17 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M2 complete.** Canonical model, BLAKE3 snapshots, lossless framing, format registry with detection and non-binding command hints, Android logcat and JSON Lines backends, generic text fallback, a minimal in-memory store and an inter-process SQLite registry. No index or analysis commands yet (M3). Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M3 complete.** Logcat, JSON Lines and text are indexed into a columnar, persisted index; the `overview`, `search` and `evidence` commands answer with bounded, redacted pages. Relevance ranking (M4), compression and timelines (M5), command capture (M5.1) and the full MCP server (M3.5, M6) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
 ```text
 crates/
   logscope-model/      ids, time, events, errors, capture manifests
-  logscope-core/       ingest (snapshots, framing, pipeline), formats (text, logcat, jsonl), store
+  logscope-core/       ingest, formats (text, logcat, jsonl), store (columnar index), engine, render
   logscope-registry/   SQLite registry: investigations, captures, budget
   logscope-process/    `logscope run`, command capture (M5.1)
-  logscope-cli/        `logscope` binary
+  logscope-cli/        `logscope` binary: overview, search, evidence, mcp
   logscope-mcp/        stdio MCP server (M0: `ping` tool only)
 tools/
   logscope-corpus/     deterministic incident corpus and baselines
@@ -35,6 +35,24 @@ spikes/hooks/          hooks spike protocol
 | JSON Lines | `jsonl` | share of lines that are JSON objects | field mapping options (`time_field`, `severity_field`, `component_field`, `message_field`, `pid_field`, `tid_field`), `time_unit`, `severity_scale=syslog` for journald |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.
+
+## Usage
+
+```bash
+# Summary: format, time coverage, severities, top components, parsing quality.
+logscope overview android.log
+
+# Search: structured filters (AND) and terms (any by default, --all for every term).
+logscope search android.log -t "no key" -t timeout --severity-min warn
+logscope search android.log -c MediaCodec --regex -t 'dequeue|timeout'
+logscope search android.log --around 9f2c41ab07d3:1048576 --before 10s --after 5s
+logscope search service.jsonl --attr status=504 --json
+
+# Exact original lines, with context.
+logscope evidence android.log -e 9f2c41ab07d3:1048576 --context-lines 5
+```
+
+Every output is bounded (6,000 bytes by default, at most 16 KiB; `--max-bytes`/`--max-tokens` can only lower it) and redacted (Authorization, cookies, JWTs, query-string and `key=value` secrets). Results come in file order; when a page is cut, `next page: --cursor …` (or `next_cursor` in JSON) continues it. The first call on a file builds its index and stores it under `$LOGSCOPE_HOME` (default `~/.local/state/logscope` on Linux, `%LOCALAPPDATA%\LogScope` on Windows); later calls reuse it. Exit codes: 0 success, 1 usage error or invalid query, 2 unreadable or modified source or unsupported format, 3 resource limit, 4 permission denied, 5 cancelled, 10 internal error.
 
 ## Platforms
 

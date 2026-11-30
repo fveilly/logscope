@@ -10,6 +10,7 @@ blake3.workspace = true
 jiff.workspace = true
 logscope-model.workspace = true
 memchr.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

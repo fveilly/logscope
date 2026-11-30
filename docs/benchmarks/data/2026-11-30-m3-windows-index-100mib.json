@@ -1,0 +1,74 @@
+﻿[
+    {
+        "case":  "overview-cold",
+        "exit":  0,
+        "median_ms":  690,
+        "max_ms":  690,
+        "peak_ws_mib":  51.6,
+        "out_bytes":  2213
+    },
+    {
+        "case":  "overview-warm",
+        "exit":  0,
+        "median_ms":  125,
+        "max_ms":  200,
+        "peak_ws_mib":  51.1,
+        "out_bytes":  2212
+    },
+    {
+        "case":  "nocache-overview",
+        "exit":  0,
+        "median_ms":  608,
+        "max_ms":  624,
+        "peak_ws_mib":  51.7,
+        "out_bytes":  2201
+    },
+    {
+        "case":  "search-component",
+        "exit":  0,
+        "median_ms":  77,
+        "max_ms":  78,
+        "peak_ws_mib":  51.2,
+        "out_bytes":  5805
+    },
+    {
+        "case":  "search-literal-rare",
+        "exit":  0,
+        "median_ms":  123,
+        "max_ms":  125,
+        "peak_ws_mib":  54.3,
+        "out_bytes":  5843
+    },
+    {
+        "case":  "search-literal-common",
+        "exit":  0,
+        "median_ms":  125,
+        "max_ms":  125,
+        "peak_ws_mib":  54.3,
+        "out_bytes":  5728
+    },
+    {
+        "case":  "search-any-nomatch",
+        "exit":  0,
+        "median_ms":  139,
+        "max_ms":  155,
+        "peak_ws_mib":  54.3,
+        "out_bytes":  519
+    },
+    {
+        "case":  "search-regex-raw",
+        "exit":  0,
+        "median_ms":  123,
+        "max_ms":  155,
+        "peak_ws_mib":  54.3,
+        "out_bytes":  5806
+    },
+    {
+        "case":  "search-pid-attr",
+        "exit":  0,
+        "median_ms":  77,
+        "max_ms":  78,
+        "peak_ws_mib":  50.7,
+        "out_bytes":  5794
+    }
+]

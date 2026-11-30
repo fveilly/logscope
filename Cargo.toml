@@ -13,6 +13,8 @@ publish = false
 [workspace.dependencies]
 # Internal crates are declared here as they are first used by another crate.
 logscope-model = { path = "crates/logscope-model" }
+logscope-core = { path = "crates/logscope-core" }
+logscope-registry = { path = "crates/logscope-registry" }
 logscope-mcp = { path = "crates/logscope-mcp" }
 
 anyhow = "1"
@@ -25,6 +27,7 @@ getrandom = "0.4"
 jiff = { version = "1", default-features = false, features = ["std"] }
 memchr = "2.8"
 proptest = "1.12"
+regex = "1.13"
 rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
 schemars = "1"

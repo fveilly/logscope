@@ -378,7 +378,7 @@ MVP: regular files, finite stdin and finite process capture (M5.1). A stdin or c
 - Initial text search over candidate messages, with literal matching, regex and an optional term index. For global ranking, scan all relevant candidates even if their tag is unknown.
 - Intersection of sorted event lists for selective queries. For broad queries, compute statistics in streaming with a bounded top-k heap.
 
-Storage structures are not exposed to parsers or to MCP. Avoid duplicated `String`s and per-event maps for very high-throughput formats. Document real sizes through benchmarks.
+Storage structures are not exposed to parsers or to MCP. Avoid duplicated `String`s and per-event maps for very high-throughput formats. Document real sizes through benchmarks. The M3 implementation (columns, no postings, messages re-read from the snapshot) and its measurements are recorded in ADR-0009.
 
 ### 6.3 Persistent cache and large volumes
 
@@ -991,13 +991,13 @@ Each milestone produces a testable increment and an observable result. The numbe
 
 **Dependencies:** M1, M2. **Deliverable:** a CLI usable independently of Claude.
 
-- [ ] Columnar in-memory index, interning, postings and per-clock time index (including `PartialTime`).
-- [ ] Per-snapshot index serialisation, cache keys, atomic writes and invalidation (section 6.3).
-- [ ] QuerySpec, filter intersection, bounded literal and regex search, stable sort and pagination.
-- [ ] Global and per-component statistics, severity, PID/TID, time coverage and parsing quality.
-- [ ] `render` module: strict byte cap, initial token estimator, basic redaction (Authorization, cookies, JWT, request secrets) applied to every output.
-- [ ] CLI tools `overview`, `search`, `evidence`; versioned text/JSON rendering, limits and exit codes.
-- [ ] Tests on 100 MiB, cancellation and limit enforcement; allocation profiling and bytes-per-event measurement.
+- [x] Columnar in-memory index, interning, postings and per-clock time index (including `PartialTime`).
+- [x] Per-snapshot index serialisation, cache keys, atomic writes and invalidation (section 6.3).
+- [x] QuerySpec, filter intersection, bounded literal and regex search, stable sort and pagination.
+- [x] Global and per-component statistics, severity, PID/TID, time coverage and parsing quality.
+- [x] `render` module: strict byte cap, initial token estimator, basic redaction (Authorization, cookies, JWT, request secrets) applied to every output.
+- [x] CLI tools `overview`, `search`, `evidence`; versioned text/JSON rendering, limits and exit codes.
+- [x] Tests on 100 MiB, cancellation and limit enforcement; allocation profiling and bytes-per-event measurement.
 
 **Acceptance:** queries compared with a reference scan; complete and stable pagination; retrievable evidence; no unbounded result by default; the same queries on Android, JSONL and text; a second CLI invocation reuses the index without re-indexing; redaction leak tests on the CLI; memory per event measured and compared with the budget of section 4.1.
 

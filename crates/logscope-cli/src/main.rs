@@ -1,11 +1,19 @@
 //! `logscope` entry point.
 //!
-//! M0: only the `mcp` (minimal stdio server) and `version` subcommands exist.
+//! Analysis commands (`overview`, `search`, `evidence`) print a bounded, redacted page on
+//! stdout and use the exit codes of spec section 10.3: 0 success, 1 usage error or invalid
+//! query, 2 unreadable/modified source or unsupported format, 3 resource limit, 4 permission
+//! denied, 5 cancelled, 10 internal error. `mcp` serves MCP on stdio.
+
+mod analysis;
 
 use std::io::Write as _;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+use logscope_core::formats::FormatRegistry;
+use logscope_model::{CancelToken, Error};
+use serde_json::json;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -18,6 +26,12 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// Summary of a log file: format, time coverage, severities, top components.
+    Overview(analysis::OverviewArgs),
+    /// Search events with structured filters and terms; paginated and bounded.
+    Search(Box<analysis::SearchArgs>),
+    /// Exact original lines of events, with surrounding context.
+    Evidence(analysis::EvidenceArgs),
     /// Serves the MCP protocol on stdin/stdout (diagnostics go to stderr).
     Mcp,
     /// Prints the version.
@@ -35,35 +49,97 @@ fn init_stderr_tracing() {
         .init();
 }
 
+fn print(text: &str) -> ExitCode {
+    let mut out = std::io::stdout().lock();
+    if out
+        .write_all(text.as_bytes())
+        .and_then(|()| out.flush())
+        .is_err()
+    {
+        return ExitCode::from(10);
+    }
+    ExitCode::SUCCESS
+}
+
+fn report_error(error: &Error, json_output: bool) -> ExitCode {
+    let code = analysis::exit_code(error);
+    // Error messages never contain raw log lines; they are still redacted for safety.
+    let raw_message = error.to_string();
+    let (message, _) = logscope_core::render::redact(&raw_message);
+    if json_output {
+        let body = json!({
+            "schema_version": analysis::OUTPUT_SCHEMA_VERSION,
+            "error": {"code": error.code(), "message": message},
+        });
+        // A failure to write the error body still ends with the error's own exit code.
+        let _ = print(&format!("{body}\n"));
+    } else {
+        eprintln!("logscope: error [{}]: {message}", error.code());
+    }
+    ExitCode::from(code)
+}
+
+fn run_mcp() -> ExitCode {
+    init_stderr_tracing();
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(err) => {
+            eprintln!("logscope: cannot start async runtime: {err}");
+            return ExitCode::from(10);
+        }
+    };
+    match runtime.block_on(logscope_mcp::serve_stdio(VERSION)) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("logscope: MCP server error: {err:#}");
+            ExitCode::from(10)
+        }
+    }
+}
+
 fn main() -> ExitCode {
-    let cli = Cli::parse();
-    match cli.command {
-        Command::Version => {
-            let mut out = std::io::stdout().lock();
-            if writeln!(out, "logscope {VERSION}").is_err() {
-                return ExitCode::from(10);
-            }
-            ExitCode::SUCCESS
-        }
-        Command::Mcp => {
-            init_stderr_tracing();
-            let runtime = match tokio::runtime::Builder::new_multi_thread()
-                .enable_all()
-                .build()
-            {
-                Ok(rt) => rt,
-                Err(err) => {
-                    eprintln!("logscope: cannot start async runtime: {err}");
-                    return ExitCode::from(10);
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(e) => {
+            let _ = e.print();
+            // Help and version requests succeed; any other parse error is a usage error (1).
+            return match e.kind() {
+                clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion => {
+                    ExitCode::SUCCESS
                 }
+                _ => ExitCode::from(1),
             };
-            match runtime.block_on(logscope_mcp::serve_stdio(VERSION)) {
-                Ok(()) => ExitCode::SUCCESS,
-                Err(err) => {
-                    eprintln!("logscope: MCP server error: {err:#}");
-                    ExitCode::from(10)
-                }
-            }
         }
+    };
+    let registry = FormatRegistry::with_builtin();
+    let cancel = CancelToken::new();
+    let (result, json_output) = match &cli.command {
+        Command::Version => return print(&format!("logscope {VERSION}\n")),
+        Command::Mcp => return run_mcp(),
+        Command::Overview(args) => (
+            analysis::run_overview(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Search(args) => (
+            analysis::run_search(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Evidence(args) => (
+            analysis::run_evidence(args, &registry, &cancel),
+            args.output.json,
+        ),
+    };
+    match result {
+        Ok(page) => {
+            let mut text = page.text;
+            if !text.ends_with('\n') {
+                text.push('\n');
+            }
+            print(&text)
+        }
+        Err(e) => report_error(&e, json_output),
     }
 }

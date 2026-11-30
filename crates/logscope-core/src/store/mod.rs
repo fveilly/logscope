@@ -1,8 +1,13 @@
 //! Event storage.
 //!
-//! M1 provides [`MemoryStore`], a simple store (one object per event) that fixes the
-//! contract for resolving references and re-reading evidence. The interned columnar index
-//! of M3 (spec section 6.2) will replace it without changing that contract.
+//! - [`index`]: the columnar, interned index of M3 (spec section 6.2), used by the engine.
+//! - [`persist`]: per-snapshot index files and their cache keys (spec section 6.3).
+//! - [`MemoryStore`]: the simple store of M1 (one object per event). It stays as the
+//!   reference implementation that tests compare the index against.
+
+pub mod index;
+pub mod interner;
+pub mod persist;
 
 use logscope_model::{
     Error, EventId, EventRef, EventTime, LineRange, ParseQuality, ParsedEvent, Result, Severity,

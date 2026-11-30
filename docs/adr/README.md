@@ -12,6 +12,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0006](0006-sqlite-registry.md) | SQLite inter-process registry | Accepted |
 | [0007](0007-linux-first-platforms.md) | Platforms: Linux first, Windows in M6.2 | Accepted |
 | [0008](0008-toolchain-msrv-dependencies.md) | Toolchain, MSRV and dependency policy | Accepted (amended in M1) |
+| [0009](0009-columnar-index-design.md) | Columnar index design (M3) | Accepted |
 
 ## Template
 

@@ -2,15 +2,15 @@
 
 Moteur local d'investigation de logs et de sorties de commandes, conçu pour les assistants IA : il trouve les preuves pertinentes dans des volumes qui ne tiennent pas dans un contexte, sous un budget de sortie borné et avec une traçabilité systématique vers les lignes originales.
 
-**Statut : M0 (bootstrap).** Le moteur n'est pas encore implémenté. Ce dépôt contient le workspace, le corpus d'incidents, les baselines et le serveur MCP minimal. Spécification de référence : [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md).
+**Statut : M1 terminé.** Modèle canonique, snapshots BLAKE3, découpage sans perte, registry de formats avec backend texte générique, stockage minimal en mémoire et registre SQLite interprocessus. Pas encore de format structuré (M2), d'index ni de commandes d'analyse (M3). Spécification de référence : [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md).
 
 ## Organisation
 
 ```text
 crates/
-  logscope-model/      types partagés (M1)
-  logscope-core/       ingest, formats, store, engine, profiles, render (M1+)
-  logscope-registry/   registre SQLite interprocessus (M1)
+  logscope-model/      IDs, temps, événements, erreurs, manifestes de capture
+  logscope-core/       ingest (snapshots, framing, pipeline), formats, store ; engine/render en M3
+  logscope-registry/   registre SQLite : investigations, captures, budget
   logscope-process/    `logscope run`, capture de commandes (M5.1)
   logscope-cli/        binaire `logscope`
   logscope-mcp/        serveur MCP stdio (M0 : outil `ping` uniquement)
@@ -30,7 +30,7 @@ Linux d'abord (référence du MVP), support Windows en M6.2 ([ADR-0007](docs/adr
 
 ## Développer
 
-La toolchain est figée dans `rust-toolchain.toml` (Rust 1.100.1) ; la MSRV est 1.88 ([ADR-0008](docs/adr/0008-toolchain-msrv-dependances.md)).
+La toolchain est figée dans `rust-toolchain.toml` (Rust 1.100.1) ; la MSRV est 1.89 ([ADR-0008](docs/adr/0008-toolchain-msrv-dependances.md)).
 
 ```bash
 cargo fmt --all --check

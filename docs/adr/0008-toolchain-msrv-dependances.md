@@ -26,3 +26,9 @@ La spec v0.3 prévoyait une MSRV >= 1.85 (édition 2024). Le SDK MCP officiel `r
 
 - Canal `stable` non figé : builds non reproductibles.
 - MSRV 1.85 : incompatible avec `rmcp` 3.x.
+
+## Amendement M1 (2026-11-30)
+
+- **MSRV relevée à 1.89** : `rusqlite` 0.43 (registre, ADR-0006) déclare `rust-version = 1.89`. Garder 1.88 aurait imposé une version plus ancienne de `rusqlite` sans bénéfice concret, la toolchain de travail étant 1.100.1.
+- **`blake3` avec la fonctionnalité `pure`** : implémentations Rust (intrinsics SIMD) sans C ni assembleur, donc aucun compilateur C requis pour l'empreinte des snapshots, y compris en vérification croisée.
+- **`rusqlite` avec `bundled`** compile SQLite en C : la vérification croisée de la cible Linux depuis Windows (`cargo clippy --target x86_64-unknown-linux-gnu`) exclut `logscope-registry` faute de compilateur C croisé ; la CI Linux le compile nativement.

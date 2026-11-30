@@ -182,7 +182,7 @@ Dépendances orientées vers `logscope-model`. Dans `logscope-core`, le module `
 
 | Besoin | Technologie |
 |---|---|
-| Langage | Rust stable, édition 2024 ; MSRV 1.88 (imposée par `rmcp` 3.x) ; toolchain figée 1.100.1 (ADR-0008) |
+| Langage | Rust stable, édition 2024 ; MSRV 1.89 (imposée par `rusqlite` 0.43 ; `rmcp` 3.x exige 1.88) ; toolchain figée 1.100.1 (ADR-0008) |
 | Plateformes | Linux x86_64/aarch64 : référence MVP. Windows x86_64 : M6.2. macOS : non ciblé, à décider (section 18) |
 | Parsing | `regex` (avec `size_limit`/`dfa_size_limit` bornés), `memchr`, parsing spécialisé pour formats chauds |
 | Modèles et configuration | `serde`, `serde_json`, `toml` ; profils et configuration en TOML, pas de dépendance YAML |
@@ -944,14 +944,14 @@ Chaque milestone produit un incrément testable et un résultat observable. Les 
 
 **Dépendances :** aucune. **Livrable :** workspace Rust, CI, corpus initial, ADRs.
 
-- [ ] Initialiser le dépôt git, le workspace et les crates (section 3.1) ; définir MSRV, licence à choisir par le propriétaire, conventions ; CI Linux complète et vérification de compilation Windows.
-- [ ] Choisir la bibliothèque de temps et figer la représentation `EventTime`/`PartialTime` par ADR.
-- [ ] Définir ADRs sur séparation source/parser/profil/index/client, identité des snapshots, limites et politique de confidentialité.
-- [ ] Construire générateur déterministe de logs et corpus minimum de 6 incidents annotés (dont tag inconnu, INFO-only et incident inconclusif).
-- [ ] Mesurer baseline grep sur 10 MiB et 100 MiB ; définir format des rapports de benchmark et machine de référence.
+- [x] Initialiser le dépôt git, le workspace et les crates (section 3.1) ; définir MSRV, licence à choisir par le propriétaire, conventions ; CI Linux complète et vérification de compilation Windows.
+- [x] Choisir la bibliothèque de temps et figer la représentation `EventTime`/`PartialTime` par ADR.
+- [x] Définir ADRs sur séparation source/parser/profil/index/client, identité des snapshots, limites et politique de confidentialité.
+- [x] Construire générateur déterministe de logs et corpus minimum de 6 incidents annotés (dont tag inconnu, INFO-only et incident inconclusif).
+- [x] Mesurer baseline grep sur 10 MiB et 100 MiB ; définir format des rapports de benchmark et machine de référence.
 - [ ] Vérifier versions/compatibilité Claude Code et SDK rmcp ; tester un outil stdio minimal sans logs ; vérifier la présence de `CLAUDE_PROJECT_DIR` côté serveur.
 - [ ] Spike hooks (sous Linux) : relever versions, schéma Bash (PowerShell reporté en M6.2), remplacement réellement visible au modèle, sortie externalisée/tronquée, échec, interruption, ordre des permissions et conflits entre hooks. Documenter les capacités et le fallback sans hooks.
-- [ ] Corpus de commandes déterministes : stdout/stderr simultanés, gros volume, code non nul, binaire, processus interrompu ; baseline Bash natif et redirection + grep.
+- [x] Corpus de commandes déterministes : stdout/stderr simultanés, gros volume, code non nul, binaire, processus interrompu ; baseline Bash natif et redirection + grep.
 
 **Acceptation :** build/test/clippy passent sous Linux ; le workspace compile pour Windows ; fixtures reproductibles ; rapport de baseline et ADRs présents ; aucune dépendance flottante.
 
@@ -959,13 +959,13 @@ Chaque milestone produit un incrément testable et un résultat observable. Les 
 
 **Dépendance :** M0. **Livrable :** API interne, registry de parsers, snapshots, provenance et registre local persistant.
 
-- [ ] Implémenter `ParsedEvent`, `EventTime`/`PartialTime`, Severity, SourceDescriptor, `RawSpan`, `EventId` (snapshot + offset) et erreurs.
-- [ ] Définir traits de source, parser, sink et store ; préciser bornes mémoire, durée de vie des emprunts et contrats de fin de flux.
-- [ ] Contrat `ProcessSource`, `ProcessCapture`, outcome et complétude, deux flux et ordre d'observation ; définir le manifeste versionné.
-- [ ] Registre SQLite (`logscope-registry`) : schéma versionné et migrations, investigations, captures, snapshots, grand livre de budget ; tests de concurrence multiprocessus.
-- [ ] Implémenter sources fichier/stdin, framing, registry de parsers, probes et sélection explicite.
-- [ ] Implémenter snapshots avec empreinte BLAKE3, lecture brute par offsets, détection de modification, annulation et stats.
-- [ ] Implémenter backend texte générique et tests de données malformées.
+- [x] Implémenter `ParsedEvent`, `EventTime`/`PartialTime`, Severity, SourceDescriptor, `RawSpan`, `EventId` (snapshot + offset) et erreurs.
+- [x] Définir traits de source, parser, sink et store ; préciser bornes mémoire, durée de vie des emprunts et contrats de fin de flux.
+- [x] Contrat `ProcessSource`, `ProcessCapture`, outcome et complétude, deux flux et ordre d'observation ; définir le manifeste versionné.
+- [x] Registre SQLite (`logscope-registry`) : schéma versionné et migrations, investigations, captures, snapshots, grand livre de budget ; tests de concurrence multiprocessus.
+- [x] Implémenter sources fichier/stdin, framing, registry de parsers, probes et sélection explicite.
+- [x] Implémenter snapshots avec empreinte BLAKE3, lecture brute par offsets, détection de modification, annulation et stats.
+- [x] Implémenter backend texte générique et tests de données malformées.
 
 **Acceptation :** fichier arbitraire parcouru sans perte silencieuse ; event IDs identiques entre deux exécutions et entre deux configurations de parser sur le même contenu ; accès ligne/octet reproductible ; un parser de test peut être enregistré sans modifier les services ; timestamps inconnus préservés ; deux processus concurrents débitent le même budget sans perte ni double débit.
 
@@ -1232,7 +1232,7 @@ Definition of Done pour chaque changement : tests ajoutés ou mis à jour, pas d
 | Mode transparent | off par défaut ; observe/wrap opt-in après validation des permissions et schémas hôte ; Bash au MVP, PowerShell en M6.2 | M0 / M6.1 / M6.2 |
 | Capture de commandes | argv natif, processus finis, pas de shell MCP ni permission générale wrapper ; forme `logscope run -- …` sans ID ; code de sortie propagé | M5.1 |
 | Objectif utilisateur | Symptômes/termes transmis par Skill ; capture du prompt désactivée par défaut | M6.1 |
-| SDK et MSRV | **Décidé (M0)** : rmcp 3.12 (sans chrono), MSRV 1.88, toolchain 1.100.1 (ADR-0008) | — |
+| SDK et MSRV | **Décidé (M0)** : rmcp 3.12 (sans chrono), MSRV 1.89, toolchain 1.100.1 (ADR-0008) | — |
 | Budget par défaut | 2k cible et 4k/16 KiB plafond strict par appel ; 40k souple par investigation ; plafond dur optionnel | M5, calibration réelle |
 | Score | Poids proposés section 7, features disponibles renormalisées | M4/M7 |
 | Index textuel | Éviter Tantivy obligatoire avant benchmark | M8 |

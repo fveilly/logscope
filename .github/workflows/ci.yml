@@ -34,12 +34,12 @@ jobs:
         run: cargo run --release --locked -p logscope-corpus -- verify
 
   msrv:
-    name: MSRV 1.88
+    name: MSRV 1.89
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.88 --profile minimal
-      - run: cargo +1.88 check --workspace --locked
+      - run: rustup toolchain install 1.89 --profile minimal
+      - run: cargo +1.89 check --workspace --locked
 
   windows:
     name: Windows (compilation ; tests informatifs jusqu'à M6.2)

@@ -1,14 +1,633 @@
-//! Registre local interprocessus (SQLite) : investigations, captures, budget, associations.
+//! Registre local interprocessus (ADR-0006, spec sections 9.3 et 11.6).
 //!
-//! M0 : squelette. Implémentation en M1 (spec sections 9.3 et 11.6, ADR 0006).
+//! Le serveur MCP, `logscope run`, les hooks et la CLI sont des processus indépendants : ils
+//! partagent investigations, snapshots, captures, associations et grand livre de budget à
+//! travers une base SQLite en mode WAL. Les octets capturés et les index restent dans des
+//! fichiers ; la base ne contient que des métadonnées.
 
-/// Version du schéma des données sérialisées de ce composant.
-pub const SCHEMA_VERSION: u32 = 0;
+mod paths;
+mod schema;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn schema_version_is_unreleased() {
-        assert_eq!(super::SCHEMA_VERSION, 0);
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use logscope_model::process::CaptureManifest;
+use logscope_model::{CaptureId, Error, InvestigationId, Result, SnapshotId};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use serde::{Deserialize, Serialize};
+
+pub use paths::{default_state_dir, ensure_private_dir};
+pub use schema::SCHEMA_VERSION;
+
+/// Nom du fichier de base dans le répertoire d'état.
+pub const REGISTRY_FILE: &str = "registry.sqlite3";
+
+const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
+
+fn db_err(e: rusqlite::Error) -> Error {
+    Error::Registry(e.to_string())
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+fn random_bytes() -> Result<[u8; 8]> {
+    let mut bytes = [0u8; 8];
+    getrandom::fill(&mut bytes)
+        .map_err(|e| Error::Internal(format!("OS randomness unavailable: {e}")))?;
+    Ok(bytes)
+}
+
+fn to_i64(value: u64, what: &str) -> Result<i64> {
+    i64::try_from(value).map_err(|_| Error::InvalidQuery(format!("{what} is too large")))
+}
+
+/// Paramètres de création d'une investigation.
+#[derive(Debug, Clone)]
+pub struct NewInvestigation {
+    /// Racine du projet, déjà canonicalisée par l'appelant.
+    pub project_root: String,
+    pub goal: Option<String>,
+    pub soft_budget_tokens: u64,
+    /// Plafond dur, seulement s'il est configuré localement (ADR-0004).
+    pub hard_budget_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Investigation {
+    pub id: InvestigationId,
+    pub project_root: String,
+    pub goal: Option<String>,
+    pub created_at_ms: i64,
+    pub status: String,
+    pub soft_budget_tokens: u64,
+    pub hard_budget_tokens: Option<u64>,
+}
+
+/// Niveau d'alerte du budget souple (avertissements à 50, 80 et 100 %).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BudgetLevel {
+    Normal,
+    Half,
+    High,
+    Exceeded,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BudgetState {
+    pub used_estimated_tokens: u64,
+    pub used_bytes: u64,
+    pub debits: u64,
+    pub soft_limit_estimated_tokens: u64,
+    pub hard_limit_estimated_tokens: Option<u64>,
+    pub level: BudgetLevel,
+}
+
+impl BudgetState {
+    fn compute(used: u64, bytes: u64, debits: u64, soft: u64, hard: Option<u64>) -> Self {
+        let level = if soft == 0 || used >= soft {
+            BudgetLevel::Exceeded
+        } else if used * 10 >= soft * 8 {
+            BudgetLevel::High
+        } else if used * 2 >= soft {
+            BudgetLevel::Half
+        } else {
+            BudgetLevel::Normal
+        };
+        Self {
+            used_estimated_tokens: used,
+            used_bytes: bytes,
+            debits,
+            soft_limit_estimated_tokens: soft,
+            hard_limit_estimated_tokens: hard,
+            level,
+        }
     }
 }
+
+/// Snapshot connu du registre.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SnapshotRecord {
+    pub id: SnapshotId,
+    pub path: PathBuf,
+    pub byte_len: u64,
+    /// Clé rapide sérialisée par le cœur (JSON opaque pour le registre).
+    pub quick_key: String,
+    pub source_kind: String,
+}
+
+/// Capture enregistrée.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CaptureRecord {
+    pub manifest: CaptureManifest,
+    pub project_root: String,
+    pub investigation_id: Option<InvestigationId>,
+    pub created_at_ms: i64,
+}
+
+/// Connexion au registre. Une instance par processus ; ouvrir plusieurs instances sur le même
+/// fichier est sûr (WAL + transactions).
+#[derive(Debug)]
+pub struct Registry {
+    conn: Connection,
+    path: PathBuf,
+}
+
+impl Registry {
+    /// Ouvre (et crée si besoin) le registre dans `state_dir`.
+    pub fn open_in(state_dir: &Path) -> Result<Self> {
+        ensure_private_dir(state_dir)?;
+        Self::open(&state_dir.join(REGISTRY_FILE))
+    }
+
+    /// Ouvre le registre au chemin donné et applique les migrations.
+    pub fn open(path: &Path) -> Result<Self> {
+        let mut conn = Connection::open(path).map_err(db_err)?;
+        conn.busy_timeout(BUSY_TIMEOUT).map_err(db_err)?;
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))
+            .map_err(db_err)?;
+        if !mode.eq_ignore_ascii_case("wal") {
+            return Err(Error::Registry(format!(
+                "cannot enable WAL mode (got {mode})"
+            )));
+        }
+        conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;")
+            .map_err(db_err)?;
+        schema::migrate(&mut conn)?;
+        Ok(Self {
+            conn,
+            path: path.to_path_buf(),
+        })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn schema_version(&self) -> Result<u32> {
+        schema::current_version(&self.conn)
+    }
+
+    // --- Investigations -------------------------------------------------------------
+
+    pub fn create_investigation(&mut self, new: NewInvestigation) -> Result<Investigation> {
+        let investigation = Investigation {
+            id: InvestigationId::from_random(random_bytes()?),
+            project_root: new.project_root,
+            goal: new.goal,
+            created_at_ms: now_ms(),
+            status: "open".into(),
+            soft_budget_tokens: new.soft_budget_tokens,
+            hard_budget_tokens: new.hard_budget_tokens,
+        };
+        self.conn
+            .execute(
+                "INSERT INTO investigations (id, project_root, goal, created_at_ms, status, soft_budget_tokens, hard_budget_tokens)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    investigation.id.as_str(),
+                    investigation.project_root,
+                    investigation.goal,
+                    investigation.created_at_ms,
+                    investigation.status,
+                    to_i64(investigation.soft_budget_tokens, "soft budget")?,
+                    investigation.hard_budget_tokens.map(|h| to_i64(h, "hard budget")).transpose()?,
+                ],
+            )
+            .map_err(db_err)?;
+        Ok(investigation)
+    }
+
+    pub fn investigation(&self, id: &InvestigationId) -> Result<Investigation> {
+        self.conn
+            .query_row(
+                "SELECT id, project_root, goal, created_at_ms, status, soft_budget_tokens, hard_budget_tokens
+                 FROM investigations WHERE id = ?1",
+                [id.as_str()],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                        row.get::<_, i64>(3)?,
+                        row.get::<_, String>(4)?,
+                        row.get::<_, i64>(5)?,
+                        row.get::<_, Option<i64>>(6)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(db_err)?
+            .ok_or_else(|| Error::NotFound(format!("investigation {id}")))
+            .and_then(|(id, project_root, goal, created_at_ms, status, soft, hard)| {
+                Ok(Investigation {
+                    id: id.parse()?,
+                    project_root,
+                    goal,
+                    created_at_ms,
+                    status,
+                    soft_budget_tokens: soft as u64,
+                    hard_budget_tokens: hard.map(|h| h as u64),
+                })
+            })
+    }
+
+    // --- Snapshots ------------------------------------------------------------------
+
+    /// Enregistre un snapshot (idempotent pour un même contenu).
+    pub fn register_snapshot(&mut self, record: &SnapshotRecord) -> Result<()> {
+        self.conn
+            .execute(
+                "INSERT INTO snapshots (id, path, byte_len, quick_key, source_kind, created_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                 ON CONFLICT (id) DO UPDATE SET path = excluded.path, quick_key = excluded.quick_key",
+                params![
+                    record.id.to_hex(),
+                    record.path.to_string_lossy(),
+                    to_i64(record.byte_len, "snapshot length")?,
+                    record.quick_key,
+                    record.source_kind,
+                    now_ms(),
+                ],
+            )
+            .map_err(db_err)?;
+        Ok(())
+    }
+
+    pub fn attach_snapshot(
+        &mut self,
+        investigation: &InvestigationId,
+        snapshot: &SnapshotId,
+    ) -> Result<()> {
+        self.investigation(investigation)?;
+        self.conn
+            .execute(
+                "INSERT OR IGNORE INTO investigation_snapshots (investigation_id, snapshot_id, attached_at_ms)
+                 VALUES (?1, ?2, ?3)",
+                params![investigation.as_str(), snapshot.to_hex(), now_ms()],
+            )
+            .map_err(|e| match e {
+                rusqlite::Error::SqliteFailure(f, _) if f.code == rusqlite::ErrorCode::ConstraintViolation => {
+                    Error::NotFound(format!("snapshot {snapshot} is not registered"))
+                }
+                other => db_err(other),
+            })?;
+        Ok(())
+    }
+
+    pub fn investigation_snapshots(
+        &self,
+        investigation: &InvestigationId,
+    ) -> Result<Vec<SnapshotId>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT snapshot_id FROM investigation_snapshots WHERE investigation_id = ?1 ORDER BY attached_at_ms, snapshot_id")
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map([investigation.as_str()], |row| row.get::<_, String>(0))
+            .map_err(db_err)?;
+        rows.map(|r| {
+            r.map_err(db_err)
+                .and_then(|hex| SnapshotId::parse_hex(&hex))
+        })
+        .collect()
+    }
+
+    /// Résout un préfixe public de snapshot. Ambigu → `CONFLICT` (le client doit allonger).
+    pub fn resolve_snapshot_prefix(&self, prefix: &str) -> Result<SnapshotId> {
+        if prefix.len() < logscope_model::ids::SNAPSHOT_PREFIX_LEN
+            || !prefix.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return Err(Error::InvalidId("snapshot prefix".into()));
+        }
+        let pattern = format!("{}%", prefix.to_ascii_lowercase());
+        let mut stmt = self
+            .conn
+            .prepare("SELECT id FROM snapshots WHERE id LIKE ?1 LIMIT 2")
+            .map_err(db_err)?;
+        let matches: Vec<String> = stmt
+            .query_map([pattern], |row| row.get(0))
+            .map_err(db_err)?
+            .collect::<rusqlite::Result<_>>()
+            .map_err(db_err)?;
+        match matches.as_slice() {
+            [one] => SnapshotId::parse_hex(one),
+            [] => Err(Error::NotFound(format!("snapshot {prefix}"))),
+            _ => Err(Error::Conflict(format!(
+                "snapshot prefix {prefix} is ambiguous"
+            ))),
+        }
+    }
+
+    pub fn snapshot(&self, id: &SnapshotId) -> Result<SnapshotRecord> {
+        self.conn
+            .query_row(
+                "SELECT path, byte_len, quick_key, source_kind FROM snapshots WHERE id = ?1",
+                [id.to_hex()],
+                |row| {
+                    Ok(SnapshotRecord {
+                        id: *id,
+                        path: PathBuf::from(row.get::<_, String>(0)?),
+                        byte_len: row.get::<_, i64>(1)? as u64,
+                        quick_key: row.get(2)?,
+                        source_kind: row.get(3)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(db_err)?
+            .ok_or_else(|| Error::NotFound(format!("snapshot {id}")))
+    }
+
+    // --- Captures -------------------------------------------------------------------
+
+    /// Génère un identifiant de capture imprévisible.
+    pub fn new_capture_id(&self) -> Result<CaptureId> {
+        Ok(CaptureId::from_random(random_bytes()?))
+    }
+
+    /// Enregistre ou met à jour le manifeste d'une capture.
+    pub fn record_capture(&mut self, manifest: &CaptureManifest, project_root: &str) -> Result<()> {
+        let json = serde_json::to_string(manifest).map_err(|e| Error::Internal(e.to_string()))?;
+        let updated = self
+            .conn
+            .execute(
+                "INSERT INTO captures (id, investigation_id, project_root, manifest, created_at_ms)
+                 VALUES (?1, NULL, ?2, ?3, ?4)
+                 ON CONFLICT (id) DO UPDATE SET manifest = excluded.manifest
+                 WHERE captures.project_root = excluded.project_root",
+                params![manifest.capture_id.as_str(), project_root, json, now_ms()],
+            )
+            .map_err(db_err)?;
+        if updated == 0 {
+            return Err(Error::PermissionDenied(format!(
+                "capture {} belongs to another project",
+                manifest.capture_id
+            )));
+        }
+        Ok(())
+    }
+
+    pub fn capture(&self, id: &CaptureId) -> Result<CaptureRecord> {
+        self.conn
+            .query_row(
+                "SELECT manifest, project_root, investigation_id, created_at_ms FROM captures WHERE id = ?1",
+                [id.as_str()],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, Option<String>>(2)?,
+                        row.get::<_, i64>(3)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(db_err)?
+            .ok_or_else(|| Error::NotFound(format!("capture {id}")))
+            .and_then(|(manifest, project_root, investigation, created_at_ms)| {
+                Ok(CaptureRecord {
+                    manifest: serde_json::from_str(&manifest)
+                        .map_err(|e| Error::Registry(format!("corrupt manifest for {id}: {e}")))?,
+                    project_root,
+                    investigation_id: investigation.map(|i| i.parse()).transpose()?,
+                    created_at_ms,
+                })
+            })
+    }
+
+    /// Captures non rattachées d'un projet, les plus récentes d'abord.
+    pub fn unattached_captures(&self, project_root: &str, limit: u32) -> Result<Vec<CaptureId>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id FROM captures WHERE project_root = ?1 AND investigation_id IS NULL
+                 ORDER BY created_at_ms DESC, id LIMIT ?2",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map(params![project_root, limit], |row| row.get::<_, String>(0))
+            .map_err(db_err)?;
+        rows.map(|r| r.map_err(db_err).and_then(|s| s.parse()))
+            .collect()
+    }
+
+    /// Rattache une capture à une investigation du même projet. Idempotent ; une capture
+    /// déjà rattachée à une autre investigation produit `CONFLICT`.
+    pub fn attach_capture(
+        &mut self,
+        capture: &CaptureId,
+        investigation: &InvestigationId,
+    ) -> Result<()> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(db_err)?;
+        let inv_project: Option<String> = tx
+            .query_row(
+                "SELECT project_root FROM investigations WHERE id = ?1",
+                [investigation.as_str()],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(db_err)?;
+        let inv_project =
+            inv_project.ok_or_else(|| Error::NotFound(format!("investigation {investigation}")))?;
+        let cap: Option<(String, Option<String>)> = tx
+            .query_row(
+                "SELECT project_root, investigation_id FROM captures WHERE id = ?1",
+                [capture.as_str()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(db_err)?;
+        let (cap_project, current) =
+            cap.ok_or_else(|| Error::NotFound(format!("capture {capture}")))?;
+        if cap_project != inv_project {
+            return Err(Error::PermissionDenied(format!(
+                "capture {capture} and investigation {investigation} belong to different projects"
+            )));
+        }
+        match current {
+            Some(existing) if existing == investigation.as_str() => {}
+            Some(other) => {
+                return Err(Error::Conflict(format!(
+                    "capture {capture} is already attached to {other}"
+                )));
+            }
+            None => {
+                tx.execute(
+                    "UPDATE captures SET investigation_id = ?1 WHERE id = ?2",
+                    params![investigation.as_str(), capture.as_str()],
+                )
+                .map_err(db_err)?;
+            }
+        }
+        tx.commit().map_err(db_err)
+    }
+
+    /// Association session hôte ↔ capture (audit, nettoyage), jamais utilisée comme autorisation.
+    pub fn record_host_session(
+        &mut self,
+        host_session_id: &str,
+        capture: &CaptureId,
+    ) -> Result<()> {
+        self.conn
+            .execute(
+                "INSERT OR IGNORE INTO host_associations (host_session_id, capture_id, created_at_ms) VALUES (?1, ?2, ?3)",
+                params![host_session_id, capture.as_str(), now_ms()],
+            )
+            .map_err(db_err)?;
+        Ok(())
+    }
+
+    // --- Budget ---------------------------------------------------------------------
+
+    /// Débite le budget d'une investigation de façon atomique entre processus.
+    ///
+    /// `call_id` rend l'opération idempotente : un second débit avec le même identifiant ne
+    /// compte pas deux fois. Avec un plafond dur, un débit qui le dépasserait est refusé
+    /// (`BUDGET_EXHAUSTED`) sans rien enregistrer.
+    pub fn debit_budget(
+        &mut self,
+        investigation: &InvestigationId,
+        call_id: &str,
+        estimated_tokens: u64,
+        bytes: u64,
+    ) -> Result<BudgetState> {
+        let tokens = to_i64(estimated_tokens, "estimated tokens")?;
+        let bytes = to_i64(bytes, "bytes")?;
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(db_err)?;
+        let limits: Option<(i64, Option<i64>)> = tx
+            .query_row(
+                "SELECT soft_budget_tokens, hard_budget_tokens FROM investigations WHERE id = ?1",
+                [investigation.as_str()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(db_err)?;
+        let (soft, hard) =
+            limits.ok_or_else(|| Error::NotFound(format!("investigation {investigation}")))?;
+        let already: bool = tx
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM budget_ledger WHERE investigation_id = ?1 AND call_id = ?2)",
+                params![investigation.as_str(), call_id],
+                |r| r.get(0),
+            )
+            .map_err(db_err)?;
+        if !already {
+            let used: i64 = tx
+                .query_row(
+                    "SELECT COALESCE(SUM(estimated_tokens), 0) FROM budget_ledger WHERE investigation_id = ?1",
+                    [investigation.as_str()],
+                    |r| r.get(0),
+                )
+                .map_err(db_err)?;
+            if let Some(hard) = hard
+                && used + tokens > hard
+            {
+                return Err(Error::BudgetExhausted {
+                    used: used as u64,
+                    limit: hard as u64,
+                });
+            }
+            tx.execute(
+                "INSERT INTO budget_ledger (investigation_id, call_id, estimated_tokens, bytes, created_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![investigation.as_str(), call_id, tokens, bytes, now_ms()],
+            )
+            .map_err(db_err)?;
+        }
+        let state = budget_state(&tx, investigation, soft, hard)?;
+        tx.commit().map_err(db_err)?;
+        Ok(state)
+    }
+
+    pub fn budget(&self, investigation: &InvestigationId) -> Result<BudgetState> {
+        let inv = self.investigation(investigation)?;
+        budget_state(
+            &self.conn,
+            investigation,
+            inv.soft_budget_tokens as i64,
+            inv.hard_budget_tokens.map(|h| h as i64),
+        )
+    }
+
+    // --- Historique des preuves transmises -------------------------------------------
+
+    /// Marque des références comme transmises (`seen`) par une requête. Retourne le nombre de
+    /// références nouvellement marquées.
+    pub fn mark_seen(
+        &mut self,
+        investigation: &InvestigationId,
+        refs: &[String],
+        query_id: &str,
+    ) -> Result<usize> {
+        let tx = self.conn.transaction().map_err(db_err)?;
+        let mut added = 0;
+        {
+            let mut stmt = tx
+                .prepare("INSERT OR IGNORE INTO seen (investigation_id, event_ref, query_id, created_at_ms) VALUES (?1, ?2, ?3, ?4)")
+                .map_err(db_err)?;
+            let now = now_ms();
+            for r in refs {
+                added += stmt
+                    .execute(params![investigation.as_str(), r, query_id, now])
+                    .map_err(db_err)?;
+            }
+        }
+        tx.commit().map_err(db_err)?;
+        Ok(added)
+    }
+
+    /// Requête qui a transmis la référence en premier, si elle l'a été.
+    pub fn seen_in(
+        &self,
+        investigation: &InvestigationId,
+        event_ref: &str,
+    ) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT query_id FROM seen WHERE investigation_id = ?1 AND event_ref = ?2",
+                params![investigation.as_str(), event_ref],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(db_err)
+    }
+}
+
+fn budget_state(
+    conn: &Connection,
+    investigation: &InvestigationId,
+    soft: i64,
+    hard: Option<i64>,
+) -> Result<BudgetState> {
+    let (used, bytes, debits): (i64, i64, i64) = conn
+        .query_row(
+            "SELECT COALESCE(SUM(estimated_tokens), 0), COALESCE(SUM(bytes), 0), COUNT(*)
+             FROM budget_ledger WHERE investigation_id = ?1",
+            [investigation.as_str()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(db_err)?;
+    Ok(BudgetState::compute(
+        used as u64,
+        bytes as u64,
+        debits as u64,
+        soft as u64,
+        hard.map(|h| h as u64),
+    ))
+}
+
+#[cfg(test)]
+mod tests;

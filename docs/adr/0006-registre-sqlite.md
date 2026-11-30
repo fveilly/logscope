@@ -19,7 +19,7 @@ Le serveur MCP stdio, `logscope run`, les hooks et la CLI sont des processus ind
 ## Conséquences
 
 - Introduit dès M1 (et non en M5.1) : l'investigation est un objet persistant, la session MCP un simple handle.
-- `libsqlite3-sys` compile SQLite en C : la vérification croisée Linux depuis Windows (`cargo check --target`) exigera un compilateur C pour la cible, ou sera faite uniquement en CI Linux. Point à traiter en M1.
+- `libsqlite3-sys` compile SQLite en C : la vérification croisée Linux depuis Windows exclut `logscope-registry` (constaté en M1, ADR-0008 amendé) ; la CI Linux le compile et le teste nativement.
 - Tests de concurrence multiprocessus obligatoires en M1, sous Linux puis Windows (M6.2).
 
 ## Alternatives écartées

@@ -1,0 +1,243 @@
+use super::*;
+use logscope_model::process::{
+    CaptureCompleteness, MANIFEST_SCHEMA_VERSION, ProcessOutcome, RedactedInvocation,
+};
+
+fn open() -> (tempfile::TempDir, Registry) {
+    let dir = tempfile::tempdir().unwrap();
+    let registry = Registry::open_in(dir.path()).unwrap();
+    (dir, registry)
+}
+
+fn investigation(registry: &mut Registry, project: &str, hard: Option<u64>) -> Investigation {
+    registry
+        .create_investigation(NewInvestigation {
+            project_root: project.into(),
+            goal: Some("video freezes".into()),
+            soft_budget_tokens: 1000,
+            hard_budget_tokens: hard,
+        })
+        .unwrap()
+}
+
+fn manifest(id: CaptureId) -> CaptureManifest {
+    CaptureManifest {
+        schema_version: MANIFEST_SCHEMA_VERSION,
+        capture_id: id,
+        investigation_id: None,
+        invocation: RedactedInvocation {
+            program: "adb".into(),
+            args: vec!["logcat".into(), "-d".into()],
+            cwd: "<project>".into(),
+        },
+        started_at_unix_ms: 10,
+        finished_at_unix_ms: Some(20),
+        outcome: ProcessOutcome::Exited { code: 0 },
+        streams: vec![],
+        completeness: CaptureCompleteness::Complete,
+    }
+}
+
+#[test]
+fn creates_schema_and_reopens_idempotently() {
+    let (dir, registry) = open();
+    assert_eq!(registry.schema_version().unwrap(), SCHEMA_VERSION);
+    drop(registry);
+    let again = Registry::open_in(dir.path()).unwrap();
+    assert_eq!(again.schema_version().unwrap(), SCHEMA_VERSION);
+}
+
+#[test]
+fn refuses_newer_schema() {
+    let (dir, registry) = open();
+    registry
+        .conn
+        .pragma_update(None, "user_version", SCHEMA_VERSION + 1)
+        .unwrap();
+    drop(registry);
+    let err = Registry::open_in(dir.path()).unwrap_err();
+    assert_eq!(err.code(), "REGISTRY_ERROR");
+}
+
+#[test]
+fn investigation_roundtrip_and_unpredictable_ids() {
+    let (_dir, mut registry) = open();
+    let a = investigation(&mut registry, "/p", None);
+    let b = investigation(&mut registry, "/p", None);
+    assert_ne!(a.id, b.id);
+    assert_eq!(registry.investigation(&a.id).unwrap(), a);
+    let missing: InvestigationId = "inv_0000000000000000".parse().unwrap();
+    assert_eq!(
+        registry.investigation(&missing).unwrap_err().code(),
+        "NOT_FOUND"
+    );
+}
+
+#[test]
+fn snapshots_attach_and_resolve_by_prefix() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", None);
+    let id = SnapshotId::from_digest([0xab; 32]);
+    let record = SnapshotRecord {
+        id,
+        path: "/logs/a.log".into(),
+        byte_len: 42,
+        quick_key: "{}".into(),
+        source_kind: "file".into(),
+    };
+    assert_eq!(
+        registry.attach_snapshot(&inv.id, &id).unwrap_err().code(),
+        "NOT_FOUND"
+    );
+    registry.register_snapshot(&record).unwrap();
+    registry.register_snapshot(&record).unwrap();
+    registry.attach_snapshot(&inv.id, &id).unwrap();
+    registry.attach_snapshot(&inv.id, &id).unwrap();
+    assert_eq!(registry.investigation_snapshots(&inv.id).unwrap(), vec![id]);
+    assert_eq!(registry.resolve_snapshot_prefix(&id.short()).unwrap(), id);
+    assert_eq!(registry.snapshot(&id).unwrap(), record);
+
+    let mut close = [0xab; 32];
+    close[31] = 0;
+    registry
+        .register_snapshot(&SnapshotRecord {
+            id: SnapshotId::from_digest(close),
+            ..record.clone()
+        })
+        .unwrap();
+    assert_eq!(
+        registry
+            .resolve_snapshot_prefix(&id.short())
+            .unwrap_err()
+            .code(),
+        "CONFLICT"
+    );
+    assert_eq!(registry.resolve_snapshot_prefix(&id.to_hex()).unwrap(), id);
+    assert_eq!(
+        registry.resolve_snapshot_prefix("abc").unwrap_err().code(),
+        "INVALID_ID"
+    );
+}
+
+#[test]
+fn captures_attach_only_within_same_project() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/project-a", None);
+    let other_inv = investigation(&mut registry, "/project-a", None);
+    let foreign_inv = investigation(&mut registry, "/project-b", None);
+    let cap = registry.new_capture_id().unwrap();
+    registry
+        .record_capture(&manifest(cap.clone()), "/project-a")
+        .unwrap();
+
+    assert_eq!(
+        registry.unattached_captures("/project-a", 10).unwrap(),
+        vec![cap.clone()]
+    );
+    assert!(
+        registry
+            .unattached_captures("/project-b", 10)
+            .unwrap()
+            .is_empty()
+    );
+
+    assert_eq!(
+        registry
+            .attach_capture(&cap, &foreign_inv.id)
+            .unwrap_err()
+            .code(),
+        "PERMISSION_DENIED"
+    );
+    registry.attach_capture(&cap, &inv.id).unwrap();
+    registry.attach_capture(&cap, &inv.id).unwrap();
+    assert_eq!(
+        registry
+            .attach_capture(&cap, &other_inv.id)
+            .unwrap_err()
+            .code(),
+        "CONFLICT"
+    );
+    assert!(
+        registry
+            .unattached_captures("/project-a", 10)
+            .unwrap()
+            .is_empty()
+    );
+
+    let record = registry.capture(&cap).unwrap();
+    assert_eq!(record.investigation_id, Some(inv.id.clone()));
+    assert_eq!(record.manifest.outcome, ProcessOutcome::Exited { code: 0 });
+
+    // Un autre projet ne peut pas écraser le manifeste.
+    assert_eq!(
+        registry
+            .record_capture(&manifest(cap.clone()), "/project-b")
+            .unwrap_err()
+            .code(),
+        "PERMISSION_DENIED"
+    );
+    registry
+        .record_host_session("host-session-1", &cap)
+        .unwrap();
+}
+
+#[test]
+fn soft_budget_levels_and_idempotent_debits() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", None);
+    assert_eq!(registry.budget(&inv.id).unwrap().level, BudgetLevel::Normal);
+    assert_eq!(
+        registry
+            .debit_budget(&inv.id, "q1", 500, 2000)
+            .unwrap()
+            .level,
+        BudgetLevel::Half
+    );
+    let again = registry.debit_budget(&inv.id, "q1", 500, 2000).unwrap();
+    assert_eq!(
+        again.used_estimated_tokens, 500,
+        "same call id must not debit twice"
+    );
+    assert_eq!(
+        registry.debit_budget(&inv.id, "q2", 300, 1).unwrap().level,
+        BudgetLevel::High
+    );
+    let over = registry.debit_budget(&inv.id, "q3", 900, 1).unwrap();
+    assert_eq!(over.level, BudgetLevel::Exceeded);
+    assert_eq!(over.used_estimated_tokens, 1700, "soft budget never blocks");
+    assert_eq!(over.debits, 3);
+}
+
+#[test]
+fn hard_budget_refuses_without_recording() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", Some(100));
+    registry.debit_budget(&inv.id, "a", 60, 0).unwrap();
+    let err = registry.debit_budget(&inv.id, "b", 60, 0).unwrap_err();
+    assert!(matches!(
+        err,
+        Error::BudgetExhausted {
+            used: 60,
+            limit: 100
+        }
+    ));
+    assert_eq!(registry.budget(&inv.id).unwrap().used_estimated_tokens, 60);
+    registry.debit_budget(&inv.id, "c", 40, 0).unwrap();
+}
+
+#[test]
+fn seen_history_is_deduplicated() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", None);
+    let refs = vec!["abababababab:1".to_owned(), "abababababab:9".to_owned()];
+    assert_eq!(registry.mark_seen(&inv.id, &refs, "q1").unwrap(), 2);
+    assert_eq!(registry.mark_seen(&inv.id, &refs, "q2").unwrap(), 0);
+    assert_eq!(
+        registry
+            .seen_in(&inv.id, "abababababab:9")
+            .unwrap()
+            .as_deref(),
+        Some("q1")
+    );
+    assert_eq!(registry.seen_in(&inv.id, "abababababab:5").unwrap(), None);
+}

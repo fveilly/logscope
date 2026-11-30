@@ -1,0 +1,195 @@
+{
+  "case": "command-adb-logcat-hinted",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 27,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "--------- beginning of main",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "28",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "MediaDrmBridge",
+      "len": 64,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Waiting for key",
+      "native_severity": "W",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "warn",
+      "tid": 2131,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135220000000
+        }
+      }
+    },
+    {
+      "at": "93",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 46,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "* daemon not running; starting now at tcp:5037",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "140",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 29,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "* daemon started successfully",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "170",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "ORB",
+      "len": 57,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "bridge request",
+      "native_severity": "I",
+      "pid": 301,
+      "quality": "full",
+      "severity": "info",
+      "tid": 333,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135221000000
+        }
+      }
+    },
+    {
+      "at": "228",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 37,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "adb: warning: output may be truncated",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "266",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 15,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "not parsed line",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "commands/adb-logcat-d.log",
+  "report": {
+    "backend": "logcat",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.420",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 7,
+    "framing": {
+      "bytes": 282,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 7,
+      "records": 7,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 4
+    },
+    "selection_mode": "hinted",
+    "warning": false
+  }
+}

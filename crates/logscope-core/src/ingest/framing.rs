@@ -1,10 +1,10 @@
-//! Découpage d'un flux d'octets en enregistrements (lignes) sans perte.
+//! Lossless framing of a byte stream into records (lines).
 //!
-//! Invariant : la somme, sur tous les enregistrements, de `span.byte_len + terminator_len`
-//! est égale au nombre d'octets lus, et les plages se suivent sans trou ni chevauchement.
-//! Une ligne plus longue que `max_record_len` est découpée en segments numérotés partageant le
-//! même numéro de ligne. Les octets ne sont jamais modifiés : UTF-8 invalide et `\r` isolés
-//! sont transmis tels quels.
+//! Invariant: over all records, the sum of `span.byte_len + terminator_len` equals the
+//! number of bytes read, and the ranges follow each other with no gap and no overlap.
+//! A line longer than `max_record_len` is split into numbered segments sharing the same
+//! line number. Bytes are never modified: invalid UTF-8 and lone `\r` are passed through
+//! unchanged.
 
 use std::io::Read;
 use std::path::Path;
@@ -12,12 +12,12 @@ use std::path::Path;
 use logscope_model::{CancelToken, Error, RawSpan, Result};
 use serde::Serialize;
 
-/// Options de découpage.
+/// Framing options.
 #[derive(Debug, Clone, Copy)]
 pub struct FramingOptions {
-    /// Taille des blocs lus.
+    /// Size of the blocks read.
     pub chunk_size: usize,
-    /// Longueur maximale d'un enregistrement avant segmentation.
+    /// Maximum record length before segmentation.
     pub max_record_len: usize,
 }
 
@@ -30,19 +30,19 @@ impl Default for FramingOptions {
     }
 }
 
-/// Enregistrement : une ligne, ou un segment de ligne trop longue.
+/// A record: one line, or one segment of an over-long line.
 #[derive(Debug, Clone, Copy)]
 pub struct InputRecord<'a> {
     pub span: RawSpan,
-    /// Numéro de ligne (à partir de 1).
+    /// Line number (starting at 1).
     pub line: u64,
-    /// Contenu, sans la terminaison.
+    /// Content, without the terminator.
     pub bytes: &'a [u8],
-    /// 0 (fin de flux ou segment intermédiaire), 1 (`\n`) ou 2 (`\r\n`).
+    /// 0 (end of stream or intermediate segment), 1 (`\n`) or 2 (`\r\n`).
     pub terminator_len: u8,
 }
 
-/// Statistiques de découpage.
+/// Framing statistics.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct FramingStats {
     pub bytes: u64,
@@ -62,7 +62,7 @@ struct Framer<'f, F> {
     pending: Vec<u8>,
     pending_start: u64,
     segment: u16,
-    /// Nombre de lignes terminées ; la ligne en cours porte le numéro `completed_lines + 1`.
+    /// Number of completed lines; the line in progress has number `completed_lines + 1`.
     completed_lines: u64,
 }
 
@@ -89,7 +89,7 @@ where
         })
     }
 
-    /// Ajoute des octets d'une ligne non terminée et émet les segments pleins.
+    /// Appends bytes of an unterminated line and emits full segments.
     fn push_partial(&mut self, data: &[u8], data_start: u64) -> Result<()> {
         if self.pending.is_empty() {
             self.pending_start = data_start;
@@ -112,11 +112,11 @@ where
         Ok(())
     }
 
-    /// Termine la ligne courante dont le dernier fragment est `tail` (déjà hors `pending`).
+    /// Completes the current line, whose last fragment is `tail` (not yet in `pending`).
     fn finish_line(&mut self, tail: &[u8], tail_start: u64) -> Result<()> {
         self.stats.lines += 1;
         if self.pending.is_empty() && self.segment == 0 && tail.len() <= self.opts.max_record_len {
-            // Chemin sans copie : la ligne entière est dans le bloc courant.
+            // Zero-copy path: the whole line is in the current block.
             let (content, term) = split_cr(tail);
             self.count_line_kind(content, term);
             self.emit(tail_start, content, term, 0)?;
@@ -145,7 +145,7 @@ where
     }
 }
 
-/// Sépare un `\r` final (terminaison `\r\n`) du contenu d'une ligne terminée par `\n`.
+/// Splits a final `\r` (`\r\n` terminator) from a line terminated by `\n`.
 fn split_cr(line: &[u8]) -> (&[u8], u8) {
     match line.last() {
         Some(b'\r') => (&line[..line.len() - 1], 2),
@@ -153,7 +153,7 @@ fn split_cr(line: &[u8]) -> (&[u8], u8) {
     }
 }
 
-/// Découpe `reader` en enregistrements, transmis à `on_record` dans l'ordre du flux.
+/// Frames `reader` into records, passed to `on_record` in stream order.
 pub fn frame<R, F>(
     mut reader: R,
     opts: FramingOptions,
@@ -207,7 +207,7 @@ where
         framer.stats.bytes = base;
     }
     if !framer.pending.is_empty() {
-        // Dernière ligne sans terminaison : aucun octet n'est retiré, `\r` compris.
+        // Last line without terminator: no byte is removed, `\r` included.
         framer.stats.lines += 1;
         framer.stats.unterminated_last_line = true;
         let pending = std::mem::take(&mut framer.pending);
@@ -215,8 +215,8 @@ where
         framer.emit(start, &pending, 0, segment)?;
         framer.completed_lines += 1;
     }
-    // `push_partial` laisse toujours au moins un octet en attente après segmentation : une
-    // ligne segmentée non terminée est donc toujours émise par la branche ci-dessus.
+    // `push_partial` always leaves at least one pending byte after segmentation, so an
+    // unterminated segmented line is always emitted by the branch above.
     Ok(framer.stats)
 }
 
@@ -261,7 +261,7 @@ mod tests {
         (out, stats)
     }
 
-    /// Reconstruit le flux à partir des enregistrements.
+    /// Rebuilds the stream from the records.
     fn rebuild(records: &[Owned]) -> Vec<u8> {
         let mut out = Vec::new();
         for r in records {
@@ -355,8 +355,8 @@ mod tests {
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(400))]
 
-        /// Aucune perte, aucun chevauchement, quels que soient le contenu, la taille des blocs
-        /// et la longueur maximale.
+        /// No loss and no overlap, whatever the content, the block size and the maximum
+        /// record length.
         #[test]
         fn framing_is_lossless_and_contiguous(
             data in proptest::collection::vec(prop_oneof![Just(b'\n'), Just(b'\r'), any::<u8>()], 0..600),
@@ -376,7 +376,7 @@ mod tests {
             prop_assert_eq!(expected_start, data.len() as u64);
         }
 
-        /// Le découpage ne dépend pas de la taille des blocs lus.
+        /// Framing does not depend on the size of the blocks read.
         #[test]
         fn framing_is_independent_of_chunk_size(
             data in proptest::collection::vec(prop_oneof![Just(b'\n'), Just(b'\r'), any::<u8>()], 0..400),

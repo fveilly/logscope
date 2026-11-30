@@ -1,0 +1,240 @@
+{
+  "case": "jsonl-service-crlf",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "duration_ms": 7,
+        "method": "GET",
+        "path": "/api/orders",
+        "status": 200,
+        "trace_id": "2a9f0fb61a9312a0"
+      },
+      "component": "http",
+      "len": 185,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "request completed",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182900034000000
+        }
+      }
+    },
+    {
+      "at": "187",
+      "attributes": {
+        "active": 20,
+        "max": 20,
+        "waited_ms": 5000.5
+      },
+      "component": "db.pool",
+      "len": 139,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "acquire timeout",
+      "native_severity": "WARNING",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182900100000000
+        }
+      }
+    },
+    {
+      "at": "328",
+      "attributes": {
+        "ctx": "{\"retry\":true,\"user\":\"u1\"}",
+        "status": 504,
+        "tags": "[\"orders\",\"timeout\"]"
+      },
+      "component": "http",
+      "len": 183,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "request failed \"504\"\twith escapes",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182960000000000
+        }
+      }
+    },
+    {
+      "at": "513",
+      "attributes": {
+        "time.year": 2026
+      },
+      "component": "worker",
+      "len": 114,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "naive time, bunyan level",
+      "native_severity": "50",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "error",
+      "tid": 7,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28044120000000000
+        }
+      }
+    },
+    {
+      "at": "629",
+      "attributes": {
+        "note": "invalid time, unknown level, empty logger, no message"
+      },
+      "component": null,
+      "len": 111,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "{\"ts\":\"not a date\",\"level\":\"chatty\",\"logger\":\"\",\"note\":\"invalid time, unknown level, empty logger, no message\"}",
+      "native_severity": "chatty",
+      "pid": null,
+      "quality": "partial",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "742",
+      "component": null,
+      "len": 15,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "not json at all",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "759",
+      "component": null,
+      "len": 7,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "[1,2,3]",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "768",
+      "component": null,
+      "len": 0,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "770",
+      "attributes": {
+        "nullable": null
+      },
+      "component": "cache",
+      "len": 101,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "unicode é ✓",
+      "native_severity": "debug",
+      "pid": null,
+      "quality": "full",
+      "severity": "debug",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795183380000000000
+        }
+      }
+    }
+  ],
+  "fixture": "jsonl/service.jsonl",
+  "report": {
+    "backend": "jsonl",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "jsonl",
+        "score": "0.728",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 9,
+    "framing": {
+      "bytes": 873,
+      "crlf_lines": 9,
+      "empty_lines": 1,
+      "invalid_utf8_records": 0,
+      "lines": 9,
+      "records": 9,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 1,
+      "unparsed": 3
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

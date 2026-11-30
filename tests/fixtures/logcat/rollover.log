@@ -1,0 +1,7 @@
+12-31 23:59:58.000   100   100 I Clock   : before midnight
+12-31 23:59:59.500   100   101 I Clock   : other buffer, slightly later
+12-31 23:59:59.000   100   100 I Clock   : slightly earlier (local disorder, same year)
+01-01 00:00:00.100   100   100 I Clock   : after midnight (new year)
+12-31 23:59:59.900   100   101 I Clock   : straggler from the previous year
+01-01 00:00:01.000   100   100 I Clock   : new year continues
+02-30 10:00:00.000   100   100 W Clock   : invalid date keeps the header, time unknown

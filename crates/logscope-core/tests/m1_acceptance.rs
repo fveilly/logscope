@@ -1,10 +1,10 @@
-//! Critères d'acceptation de M1 (spec section 16) :
-//! - fichier arbitraire parcouru sans perte silencieuse ;
-//! - event IDs identiques entre deux exécutions et entre deux configurations de parser ;
-//! - accès ligne/octet reproductible ;
-//! - un parser de test s'enregistre sans modifier les services ;
-//! - timestamps inconnus préservés ;
-//! - fichier modifié détecté.
+//! M1 acceptance criteria (spec section 16):
+//! - an arbitrary file is read with no silent loss;
+//! - event ids are identical across two runs and across two parser configurations;
+//! - line/byte access is reproducible;
+//! - a test parser registers without changing the services;
+//! - unknown timestamps are preserved;
+//! - a modified file is detected.
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -20,8 +20,8 @@ use logscope_model::{
     CancelToken, EventId, EventRef, EventTime, LineRange, ParseQuality, ParsedEvent, Result,
 };
 
-/// Contenu adverse : CRLF, lignes vides, UTF-8 invalide, NUL, `\r` isolé, ligne très longue,
-/// continuations indentées et dernière ligne sans terminaison.
+/// Adversarial content: CRLF, empty lines, invalid UTF-8, NUL, lone `\r`, a very long line,
+/// indented continuations and a last line without terminator.
 fn adversarial_content() -> Vec<u8> {
     let mut data = Vec::new();
     data.extend_from_slice(b"--------- beginning of main\n");
@@ -54,7 +54,7 @@ fn small_records() -> IngestOptions {
             chunk_size: 777,
             max_record_len: 4096,
         },
-        sample_bytes: 64 * 1024,
+        ..IngestOptions::default()
     }
 }
 
@@ -78,8 +78,8 @@ fn run(
     (store, report)
 }
 
-/// Reconstitue le fichier à partir des preuves relues, en n'autorisant entre deux événements
-/// que des terminaisons de ligne.
+/// Rebuilds the file from the re-read evidence, allowing only line terminators between two
+/// events.
 fn assert_lossless(content: &[u8], snapshot: &Snapshot, store: &MemoryStore) {
     let mut cursor = 0u64;
     for event in store.events() {
@@ -124,7 +124,7 @@ fn arbitrary_file_is_ingested_without_silent_loss() {
         assert_eq!(report.framing.invalid_utf8_records, 1);
         assert!(report.framing.unterminated_last_line);
         assert_lossless(&content, &snapshot, &store);
-        // Timestamps inconnus : préservés comme inconnus, jamais inventés.
+        // Unknown timestamps stay unknown and are never invented.
         assert!(store.events().iter().all(|e| e.time == EventTime::Unknown));
     }
 }
@@ -146,8 +146,8 @@ fn event_ids_are_stable_across_runs_and_parser_configs() {
     let (flat_b, _) = run(&snap_b, &registry, None, &ParserConfig::default());
     assert_eq!(ids(&flat_a), ids(&flat_b), "two runs");
 
-    // Avec regroupement des continuations, les événements regroupés disparaissent mais tous
-    // les identifiants restants désignent exactement le même début d'enregistrement.
+    // With continuation grouping, grouped events disappear, but every remaining id points to
+    // exactly the same record start.
     let (grouped, _) = run(
         &snap_a,
         &registry,
@@ -164,7 +164,7 @@ fn event_ids_are_stable_across_runs_and_parser_configs() {
         .find(|e| e.message.starts_with(b"java.lang.IllegalStateException"))
         .unwrap();
     assert_eq!(exception.lines, LineRange { start: 5, end: 7 });
-    // L'identifiant du début de l'exception est le même dans les deux configurations.
+    // The id of the start of the exception is the same in both configurations.
     assert!(flat.contains(&exception.id));
 }
 
@@ -191,9 +191,9 @@ fn references_resolve_to_exact_bytes_and_lines() {
             assert!(line.starts_with(&store.read_evidence(&snapshot, event).unwrap()));
         }
     }
-    // Les segments d'une ligne trop longue sont adressables séparément.
+    // Segments of an over-long line are addressable separately.
     assert!(store.events().iter().any(|e| e.id.segment > 0));
-    // Offset qui n'est pas un début d'événement : erreur explicite, jamais une autre ligne.
+    // An offset that is not an event start: explicit error, never another line.
     let first = store.events()[1].id;
     let off_by_one = EventRef {
         byte_start: first.byte_start + 1,
@@ -252,7 +252,7 @@ fn cancellation_stops_ingestion() {
     assert_eq!(err.code(), "CANCELLED");
 }
 
-// --- Un backend de test s'enregistre sans modifier les services. ---
+// --- A test backend registers without changing the services. ---
 
 struct KvBackend;
 struct KvParser;
@@ -331,10 +331,10 @@ fn a_test_backend_registers_without_touching_services() {
         .collect();
     assert_eq!(components, [Some("player"), Some("drm"), None, Some("net")]);
     assert_eq!(store.events()[1].message, b"waiting for key");
-    // La ligne non reconnue reste accessible, marquée comme telle.
+    // The unrecognised line stays accessible and is marked as such.
     assert_eq!(store.events()[2].parse_quality, ParseQuality::Unparsed);
     assert_lossless(content, &snapshot, &store);
-    // Les IDs ne dépendent pas du backend : mêmes offsets qu'avec le texte générique.
+    // Ids do not depend on the backend: same offsets as with generic text.
     let (text_store, _) = run(&snapshot, &registry, Some("text"), &ParserConfig::default());
     let a: Vec<EventId> = store.events().iter().map(|e| e.id).collect();
     let b: Vec<EventId> = text_store.events().iter().map(|e| e.id).collect();

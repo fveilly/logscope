@@ -1,0 +1,158 @@
+{
+  "case": "command-ffmpeg-stderr",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 64,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "ffmpeg version 6.1 Copyright (c) 2000-2023 the FFmpeg developers",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "65",
+      "component": null,
+      "len": 34,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Input #0, mpegts, from 'input.ts':",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "100",
+      "component": null,
+      "len": 60,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "  Duration: 00:00:10.00, start: 1.400000, bitrate: 4000 kb/s",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "161",
+      "component": null,
+      "len": 68,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "  Stream #0:0[0x100]: Video: h264 (High), yuv420p, 1920x1080, 25 fps",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "230",
+      "component": null,
+      "len": 46,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "[h264 @ 0x55d0c] non-existing PPS 0 referenced",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "277",
+      "component": null,
+      "len": 70,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "frame=  250 fps= 25 q=28.0 size=    3000kB time=00:00:10.00 speed=1.0x",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "348",
+      "component": null,
+      "len": 35,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "video:3000kB audio:0kB subtitle:0kB",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "commands/ffmpeg-stderr.txt",
+  "report": {
+    "backend": "text",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 7,
+    "framing": {
+      "bytes": 384,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 7,
+      "records": 7,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 7,
+      "full": 0,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "fallback",
+    "warning": true
+  }
+}

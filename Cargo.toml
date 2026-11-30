@@ -5,33 +5,34 @@ members = ["crates/*", "tools/*"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-# MSRV imposée par rusqlite 0.43 (1.89) et rmcp 3.x (1.88). Voir docs/adr/0008-toolchain-msrv-dependances.md.
+# MSRV required by rusqlite 0.43 (1.89) and rmcp 3.x (1.88). See docs/adr/0008-toolchain-msrv-dependencies.md.
 rust-version = "1.89"
 publish = false
-# Licence : à choisir par le propriétaire (spec section 18). Aucune licence n'est déclarée tant
-# qu'elle n'est pas décidée.
+# License: to be chosen by the owner (spec section 18). No license is declared until then.
 
 [workspace.dependencies]
-# Les crates internes sont déclarées ici au fur et à mesure de leur première utilisation.
+# Internal crates are declared here as they are first used by another crate.
 logscope-model = { path = "crates/logscope-model" }
 logscope-mcp = { path = "crates/logscope-mcp" }
 
 anyhow = "1"
-# `pure` : implémentations Rust (intrinsics SIMD) sans C ni assembleur, pour compiler sans
-# compilateur C, y compris en vérification croisée.
+# `pure`: Rust implementations (SIMD intrinsics) without C or assembly, so no C compiler is
+# needed, including for cross-checks.
 blake3 = { version = "1.8", default-features = false, features = ["std", "pure"] }
 clap = { version = "4", features = ["derive"] }
 getrandom = "0.4"
+# RFC 3339 / civil date-time parsing only; no time zone database needed.
+jiff = { version = "1", default-features = false, features = ["std"] }
 memchr = "2.8"
 proptest = "1.12"
-rusqlite = { version = "0.43", features = ["bundled"] }
-tempfile = "3.27"
-thiserror = "2"
 rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+tempfile = "3.27"
+thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "signal"] }
 toml = "0.9"
 tracing = "0.1"

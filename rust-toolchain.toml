@@ -1,5 +1,5 @@
-# Toolchain de développement et de CI, figée pour la reproductibilité.
-# La MSRV (1.88) est vérifiée séparément en CI. Voir docs/adr/0008-toolchain-msrv-dependances.md.
+# Development and CI toolchain, pinned for reproducibility.
+# The MSRV (1.89) is checked separately in CI. See docs/adr/0008-toolchain-msrv-dependencies.md.
 [toolchain]
 channel = "1.100.1"
 components = ["rustfmt", "clippy"]

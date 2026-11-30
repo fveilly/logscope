@@ -1,0 +1,408 @@
+{
+  "case": "logcat-threadtime-invalid-utf8",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 27,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "--------- beginning of main",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "28",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "ActivityManager",
+      "len": 105,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Start proc 2104:com.example.tvplayer/u0a64 for activity",
+      "native_severity": "I",
+      "pid": 612,
+      "quality": "full",
+      "severity": "info",
+      "tid": 640,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032130001000000
+        }
+      }
+    },
+    {
+      "at": "134",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "ExoPlayerImpl",
+      "len": 81,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "Init 7f3a21 [ExoPlayerLib/2.19.1]",
+      "native_severity": "I",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "info",
+      "tid": 2104,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032130150000000
+        }
+      }
+    },
+    {
+      "at": "216",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "ExoPlayerImplInternal",
+      "len": 119,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "doSomeWork positionUs=0 bufferedDurationUs=10240000 state=READY",
+      "native_severity": "D",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "debug",
+      "tid": 2131,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032131000000000
+        }
+      }
+    },
+    {
+      "at": "336",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": null,
+      "len": 29,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "--------- beginning of system",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "366",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "InputDispatcher",
+      "len": 132,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "Window 'Window{1a2b u0 NavigationBar}' spent 512ms processing the last input event",
+      "native_severity": "W",
+      "pid": 612,
+      "quality": "full",
+      "severity": "warn",
+      "tid": 655,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032132500000000
+        }
+      }
+    },
+    {
+      "at": "499",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "MediaDrmBridge",
+      "len": 64,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "Waiting for key",
+      "native_severity": "W",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "warn",
+      "tid": 2131,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135220000000
+        }
+      }
+    },
+    {
+      "at": "564",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "ORB",
+      "len": 81,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "bridge request getCurrentChannel id=42",
+      "native_severity": "I",
+      "pid": 301,
+      "quality": "full",
+      "severity": "info",
+      "tid": 333,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135221000000
+        }
+      }
+    },
+    {
+      "at": "646",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "CCodec",
+      "len": 42,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "",
+      "native_severity": "V",
+      "pid": 455,
+      "quality": "full",
+      "severity": "trace",
+      "tid": 1201,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135300000000
+        }
+      }
+    },
+    {
+      "at": "689",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "AndroidRuntime",
+      "len": 642,
+      "lines": [
+        10,
+        15
+      ],
+      "message": "FATAL EXCEPTION: ExoPlayer:Playback\njava.lang.IllegalStateException: codec released\n\tat android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)\n\tat com.google.android.exoplayer2.mediacodec.MediaCodecRenderer.drainOutputBuffer(MediaCodecRenderer.java:1736)\nCaused by: android.media.MediaCodec$CodecException: Error 0xfffffff4\n\t... 12 more",
+      "native_severity": "E",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "error",
+      "tid": 2131,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032136000000000
+        }
+      }
+    },
+    {
+      "at": "1332",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "ActivityManager",
+      "len": 108,
+      "lines": [
+        16,
+        16
+      ],
+      "message": "Process com.example.tvplayer (pid 2104) has died: fore TOP",
+      "native_severity": "I",
+      "pid": 612,
+      "quality": "full",
+      "severity": "info",
+      "tid": 640,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032136010000000
+        }
+      }
+    },
+    {
+      "at": "1441",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "libc",
+      "len": 128,
+      "lines": [
+        17,
+        17
+      ],
+      "message": "Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 610 (vndr_qmm)",
+      "native_severity": "F",
+      "pid": 610,
+      "quality": "full",
+      "severity": "fatal",
+      "tid": 610,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032136020000000
+        }
+      }
+    },
+    {
+      "at": "1570",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": "vndr_qmm",
+      "len": 60,
+      "lines": [
+        18,
+        18
+      ],
+      "message": "silent level line",
+      "native_severity": "S",
+      "pid": 610,
+      "quality": "full",
+      "severity": null,
+      "tid": 610,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032136030000000
+        }
+      }
+    },
+    {
+      "at": "1631",
+      "attributes": {
+        "android.buffer": "system"
+      },
+      "component": null,
+      "len": 56,
+      "lines": [
+        19,
+        19
+      ],
+      "message": "message �� end",
+      "native_severity": "I",
+      "pid": 1,
+      "quality": "partial",
+      "severity": "info",
+      "tid": 1,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032137000000000
+        }
+      }
+    }
+  ],
+  "fixture": "logcat/threadtime.log",
+  "report": {
+    "backend": "logcat",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.980",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 14,
+    "framing": {
+      "bytes": 1688,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 1,
+      "lines": 19,
+      "records": 19,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 13,
+      "partial": 1,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

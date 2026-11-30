@@ -1,0 +1,3 @@
+2026-11-20 10:42:15.123456  2104  2131 I ExoPlayerImpl: usec precision
+2026-11-20 10:42:15.123457  2104  2131 W ExoPlayerImpl: next microsecond
+2026-11-20 10:42:15.123457123  2104  2131 D ExoPlayerImpl: nsec precision

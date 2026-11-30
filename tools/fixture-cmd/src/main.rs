@@ -1,9 +1,9 @@
-//! `fixture-cmd` : commandes déterministes servant de référence aux tests de capture.
+//! `fixture-cmd`: deterministic commands used as references by capture tests.
 //!
-//! Chaque mode produit des octets stdout/stderr et un code de sortie entièrement déterminés
-//! par ses arguments, afin de comparer octet pour octet une capture `logscope run` à une
-//! exécution native (spec sections 11.4, 15.2.1 et M5.1). Aucun mode ne lit l'environnement
-//! ni l'horloge pour produire ses données.
+//! Every mode produces stdout/stderr bytes and an exit code fully determined by its
+//! arguments, so that a `logscope run` capture can be compared byte for byte with a native
+//! run (spec sections 11.4, 15.2.1 and M5.1). No mode reads the environment or the clock to
+//! produce its data.
 
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -31,12 +31,12 @@ enum Stream {
 
 #[derive(Debug, Subcommand)]
 enum Mode {
-    /// Alterne des lignes sur stdout et stderr, avec flush après chaque ligne.
+    /// Alternates lines on stdout and stderr, flushing after each line.
     Interleave {
         #[arg(long, default_value_t = 1000)]
         lines: u64,
     },
-    /// Produit exactement `bytes` octets de lignes de type logcat sur le(s) flux choisi(s).
+    /// Writes exactly `bytes` bytes of logcat-like lines to the chosen stream(s).
     Flood {
         #[arg(long)]
         bytes: u64,
@@ -45,37 +45,37 @@ enum Mode {
         #[arg(long, default_value_t = 1)]
         seed: u64,
     },
-    /// Écrit quelques lignes puis se termine avec le code demandé.
+    /// Writes a few lines, then exits with the requested code.
     Exit {
         #[arg(long)]
         code: u8,
         #[arg(long, default_value_t = 3)]
         lines: u64,
     },
-    /// Écrit des octets pseudo-aléatoires (NUL, UTF-8 invalide inclus) sur stdout.
+    /// Writes pseudo-random bytes (NUL and invalid UTF-8 included) to stdout.
     Binary {
         #[arg(long, default_value_t = 4096)]
         bytes: u64,
         #[arg(long, default_value_t = 7)]
         seed: u64,
     },
-    /// Écrit une ligne toutes les `interval_ms` millisecondes (tests d'interruption).
+    /// Writes one line every `interval_ms` milliseconds (interruption tests).
     Slow {
         #[arg(long, default_value_t = 100)]
         lines: u64,
         #[arg(long, default_value_t = 100)]
         interval_ms: u64,
     },
-    /// Imite FFmpeg : informations et progression avec retours chariot sur stderr, code 0.
+    /// Mimics FFmpeg: information and progress with carriage returns on stderr, exit code 0.
     StderrInfo {
         #[arg(long, default_value_t = 50)]
         frames: u64,
     },
-    /// Imite `cargo test` avec un test en échec ; code 101.
+    /// Mimics `cargo test` with one failing test; exit code 101.
     FailingTest,
 }
 
-/// Générateur SplitMix64 : déterministe et identique sur toutes les plateformes.
+/// SplitMix64 generator: deterministic and identical on every platform.
 struct SplitMix64(u64);
 
 impl SplitMix64 {
@@ -124,7 +124,7 @@ fn flood_line(rng: &mut SplitMix64, index: u64) -> String {
     )
 }
 
-/// Écrit exactement `total` octets, la dernière ligne étant tronquée si nécessaire.
+/// Writes exactly `total` bytes, truncating the last line if needed.
 fn write_flood(out: &mut dyn Write, total: u64, seed: u64) -> io::Result<()> {
     let mut rng = SplitMix64(seed);
     let mut written = 0u64;
@@ -166,7 +166,7 @@ fn run(mode: Mode) -> io::Result<u8> {
                 Stream::Stdout => write_flood(&mut stdout.lock(), bytes, seed)?,
                 Stream::Stderr => write_flood(&mut stderr.lock(), bytes, seed)?,
                 Stream::Both => {
-                    // Les deux flux sont écrits en parallèle pour exercer le drainage concurrent.
+                    // Both streams are written in parallel to exercise concurrent draining.
                     let t =
                         thread::spawn(move || write_flood(&mut io::stderr().lock(), bytes, !seed));
                     write_flood(&mut stdout.lock(), bytes, seed)?;
@@ -189,7 +189,7 @@ fn run(mode: Mode) -> io::Result<u8> {
             let mut out = stdout.lock();
             let mut buf = Vec::with_capacity(bytes as usize);
             for i in 0..bytes {
-                // Garantit la présence de NUL et de séquences UTF-8 invalides.
+                // Guarantees the presence of NUL and of invalid UTF-8 sequences.
                 let b = match i % 64 {
                     0 => 0x00,
                     1 => 0xC3,

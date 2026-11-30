@@ -29,7 +29,13 @@ rustc-ice-*.txt
 # Sorties locales de benchmarks (les rapports retenus vont dans docs/benchmarks/).
 /bench-out/
 
-# Données locales du spike hooks.
+# Deterministically generated corpus; only its digests are versioned.
+/corpus/generated/
+
+# Local benchmark outputs (reports worth keeping go to docs/benchmarks/).
+/bench-out/
+
+# Local data of the hooks spike.
 /spikes/hooks/out/
 
 *.log.tmp

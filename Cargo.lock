@@ -707,10 +707,12 @@ name = "logscope-core"
 version = "0.0.1"
 dependencies = [
  "blake3",
+ "jiff",
  "logscope-model",
  "memchr",
  "proptest",
  "serde",
+ "serde_json",
  "tempfile",
 ]
 

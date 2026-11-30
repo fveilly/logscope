@@ -1,0 +1,15 @@
+running 3 tests
+test parser::tests::parses_threadtime ... ok
+test parser::tests::keeps_invalid_utf8 ... FAILED
+test store::tests::offsets_are_stable ... ok
+
+failures:
+
+---- parser::tests::keeps_invalid_utf8 stdout ----
+thread 'parser::tests::keeps_invalid_utf8' panicked at src/parser.rs:42:9:
+assertion `left == right` failed
+  left: 17
+ right: 18
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out
+error: test failed, to rerun pass `--lib`

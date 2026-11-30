@@ -1,0 +1,45 @@
+{
+  "case": "ambiguous-empty",
+  "events": [],
+  "fixture": "ambiguous/mostly-text.log",
+  "report": {
+    "backend": "text",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 0,
+    "framing": {
+      "bytes": 0,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 0,
+      "records": 0,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 0,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "fallback",
+    "warning": true
+  }
+}

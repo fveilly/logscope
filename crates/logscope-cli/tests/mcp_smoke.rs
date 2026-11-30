@@ -1,7 +1,7 @@
-//! Smoke test M0 : `logscope mcp` parle MCP sur de vrais pipes stdio.
+//! M0 smoke test: `logscope mcp` speaks MCP over real stdio pipes.
 //!
-//! Vérifie l'initialisation, la liste des outils, l'appel de `ping`, et que stdout ne
-//! contient que des messages JSON-RPC (aucun diagnostic ne doit y fuir).
+//! Checks initialisation, the tool list, a `ping` call, and that stdout only carries
+//! JSON-RPC messages (no diagnostic may leak there).
 
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -54,7 +54,7 @@ impl McpChild {
         stdin.flush().expect("flush");
     }
 
-    /// Lit le prochain message JSON ; échoue si une ligne de stdout n'est pas du JSON.
+    /// Reads the next JSON message; fails if a stdout line is not JSON.
     fn recv(&self) -> Value {
         let line = self
             .lines
@@ -64,7 +64,7 @@ impl McpChild {
             .unwrap_or_else(|err| panic!("non-JSON line on MCP stdout ({err}): {line:?}"))
     }
 
-    /// Lit jusqu'à la réponse portant l'identifiant `id`, en ignorant les notifications.
+    /// Reads until the response with id `id`, skipping notifications.
     fn response(&self, id: u64) -> Value {
         loop {
             let message = self.recv();

@@ -1,0 +1,7 @@
+ffmpeg version 6.1 Copyright (c) 2000-2023 the FFmpeg developers
+Input #0, mpegts, from 'input.ts':
+  Duration: 00:00:10.00, start: 1.400000, bitrate: 4000 kb/s
+  Stream #0:0[0x100]: Video: h264 (High), yuv420p, 1920x1080, 25 fps
+[h264 @ 0x55d0c] non-existing PPS 0 referenced
+frame=  250 fps= 25 q=28.0 size=    3000kB time=00:00:10.00 speed=1.0x
+video:3000kB audio:0kB subtitle:0kB

@@ -1,5 +1,5 @@
-//! Sévérité canonique (spec section 4.1). L'absence de sévérité est `Option::None` ; la
-//! valeur native du backend est conservée séparément dans l'événement.
+//! Canonical severity (spec section 4.1). A missing severity is `Option::None`; the
+//! backend's native value is kept separately in the event.
 
 use serde::{Deserialize, Serialize};
 

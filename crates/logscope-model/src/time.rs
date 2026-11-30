@@ -1,7 +1,7 @@
-//! Représentation du temps (ADR-0003, spec section 4.2).
+//! Time representation (ADR-0003, spec section 4.2).
 //!
-//! Aucune année ni aucun fuseau n'est inventé. Un temps partiel (logcat `MM-DD HH:MM:SS.mmm`)
-//! est ordonnable dans son domaine d'horloge grâce à `(clock, rollover, within_year_nanos)`.
+//! No year and no time zone is ever invented. A partial time (logcat `MM-DD HH:MM:SS.mmm`)
+//! is ordered within its clock domain by `(clock, rollover, within_year_nanos)`.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,30 +9,30 @@ use crate::error::{Error, Result};
 
 const NANOS_PER_SEC: i64 = 1_000_000_000;
 const SECS_PER_DAY: i64 = 86_400;
-/// Longueur de l'année bissextile de référence, en nanosecondes.
+/// Length of the reference leap year, in nanoseconds.
 pub const REFERENCE_YEAR_NANOS: i64 = 366 * SECS_PER_DAY * NANOS_PER_SEC;
-/// Jours par mois de l'année de référence (bissextile, pour accepter le 29 février).
+/// Days per month of the reference year (a leap year, so that February 29 is accepted).
 const DAYS_IN_MONTH: [u8; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-/// Domaine d'horloge. Deux horloges différentes ne sont jamais comparées implicitement.
+/// Clock domain. Two different clocks are never compared implicitly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct ClockId(pub u32);
 
 impl ClockId {
-    /// Horloge murale déclarée par la source elle-même.
+    /// Wall clock declared by the source itself.
     pub const SOURCE_WALL: ClockId = ClockId(0);
 }
 
-/// Temps d'un événement.
+/// Time of an event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EventTime {
-    /// Nanosecondes Unix UTC.
+    /// Unix nanoseconds, UTC.
     Absolute {
         unix_nanos: i64,
     },
-    /// Date incomplète parsée, ordonnable dans son horloge.
+    /// Parsed incomplete date, ordered within its clock.
     Partial(PartialTime),
-    /// Temps relatif à une horloge (monotonic, PTS...).
+    /// Time relative to a clock (monotonic, PTS...).
     Relative {
         nanos: i64,
         clock: ClockId,
@@ -40,22 +40,22 @@ pub enum EventTime {
     Unknown,
 }
 
-/// Date partielle sans année.
+/// Partial date without a year.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct PartialTime {
     pub clock: ClockId,
-    /// Nanosecondes depuis le 1er janvier 00:00 de l'année bissextile de référence.
+    /// Nanoseconds since January 1st 00:00 of the reference leap year.
     pub within_year_nanos: i64,
-    /// Nombre de passages décembre → janvier détectés avant cet événement.
+    /// Number of December → January passes detected before this event.
     pub rollover: u16,
-    /// Faux pour un format portant seulement l'heure.
+    /// False for a format that only carries the time of day.
     pub has_date: bool,
-    /// Décalage UTC, seulement s'il est présent dans la donnée ou fourni par l'utilisateur.
+    /// UTC offset, only when present in the data or given by the user.
     pub utc_offset_secs: Option<i32>,
 }
 
 impl PartialTime {
-    /// Construit une date partielle à partir de ses champs ; valide les bornes.
+    /// Builds a partial date from its fields; validates the bounds.
     #[allow(clippy::too_many_arguments)]
     pub fn from_date_time(
         clock: ClockId,
@@ -88,7 +88,7 @@ impl PartialTime {
         })
     }
 
-    /// Construit une heure seule (sans date).
+    /// Builds a time of day only (no date).
     pub fn from_time(clock: ClockId, hour: u8, minute: u8, second: u8, nanos: u32) -> Result<Self> {
         Ok(Self {
             clock,
@@ -99,14 +99,14 @@ impl PartialTime {
         })
     }
 
-    /// Clé d'ordre dans le domaine d'horloge.
+    /// Order key within the clock domain.
     pub fn order_key(&self) -> (ClockId, u16, i64) {
         (self.clock, self.rollover, self.within_year_nanos)
     }
 }
 
 fn time_of_day_nanos(hour: u8, minute: u8, second: u8, nanos: u32) -> Result<i64> {
-    // Une seconde intercalaire (60) est tolérée, comme dans certains logs.
+    // A leap second (60) is tolerated, as some logs contain it.
     if hour > 23 || minute > 59 || second > 60 || nanos >= 1_000_000_000 {
         return Err(Error::InvalidQuery(format!(
             "time out of range: {hour:02}:{minute:02}:{second:02}"
@@ -118,13 +118,13 @@ fn time_of_day_nanos(hour: u8, minute: u8, second: u8, nanos: u32) -> Result<i64
     )
 }
 
-/// Détecte les passages d'année dans une suite de dates partielles lues dans l'ordre du fichier.
+/// Detects year changes in a sequence of partial dates read in file order.
 ///
-/// - Un retour arrière supérieur au seuil par rapport au maximum observé est un passage
-///   décembre → janvier (`rollover` + 1).
-/// - Un petit retour arrière (buffers logcat entrelacés) ne change rien.
-/// - Après un passage, une date très en avant (fin décembre après début janvier) est attribuée
-///   à l'année précédente sans modifier l'état.
+/// - A step back larger than the threshold, relative to the maximum seen, is a December →
+///   January pass (`rollover` + 1).
+/// - A small step back (interleaved logcat buffers) changes nothing.
+/// - After a pass, a date far ahead (late December after early January) is attributed to
+///   the previous year without changing the state.
 #[derive(Debug, Clone)]
 pub struct RolloverTracker {
     max_seen: Option<i64>,
@@ -133,7 +133,7 @@ pub struct RolloverTracker {
 }
 
 impl RolloverTracker {
-    /// Seuil par défaut : 30 jours.
+    /// Default threshold: 30 days.
     pub const DEFAULT_THRESHOLD_DAYS: i64 = 30;
 
     pub fn new(threshold_days: i64) -> Self {
@@ -144,7 +144,7 @@ impl RolloverTracker {
         }
     }
 
-    /// Observe une date et retourne le compteur de rollover à lui attribuer.
+    /// Observes a date and returns the rollover counter to assign to it.
     pub fn observe(&mut self, within_year_nanos: i64) -> u16 {
         let Some(max_seen) = self.max_seen else {
             self.max_seen = Some(within_year_nanos);
@@ -164,7 +164,7 @@ impl RolloverTracker {
         }
     }
 
-    /// Applique le suivi à une date partielle.
+    /// Applies the tracking to a partial date.
     pub fn apply(&mut self, mut time: PartialTime) -> PartialTime {
         if time.has_date {
             time.rollover = self.observe(time.within_year_nanos);
@@ -227,7 +227,7 @@ mod tests {
                 t
             })
             .collect();
-        // Sans suivi, 1er janvier passerait avant le 31 décembre.
+        // Without tracking, January 1st would sort before December 31st.
         assert!(ordered[3].order_key() < ordered[0].order_key());
     }
 

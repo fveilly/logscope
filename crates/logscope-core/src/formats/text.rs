@@ -1,9 +1,9 @@
-//! Backend texte générique (spec section 5.3) : toujours disponible comme repli.
+//! Generic text backend (spec section 5.3): always available as the fallback.
 //!
-//! Chaque ligne (ou segment) devient un événement dont le message est la ligne entière ; aucun
-//! champ structuré n'est inventé. Option `continuation=indented` : les lignes commençant par
-//! une espace ou une tabulation sont rattachées à l'événement précédent (stack traces), sans
-//! modifier les octets (les terminaisons internes sont conservées).
+//! Each line (or segment) becomes an event whose message is the whole line; no structured
+//! field is invented. Option `continuation=indented`: lines starting with a space or a tab
+//! are attached to the previous event (stack traces) without changing any byte (inner
+//! line terminators are kept).
 
 use logscope_model::{Error, LineRange, ParseQuality, ParsedEvent, RawSpan, Result};
 
@@ -12,7 +12,7 @@ use crate::ingest::InputRecord;
 
 pub const TEXT_FORMAT_ID: &str = "text";
 
-/// Taille maximale d'un événement regroupé ; au-delà, le groupe est émis et un nouveau commence.
+/// Maximum size of a grouped event; beyond it, the group is emitted and a new one starts.
 pub const MAX_GROUPED_EVENT_LEN: usize = 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -55,13 +55,13 @@ impl FormatBackend for TextBackend {
     }
 }
 
-/// Événement en cours de regroupement (copie des octets bruts, terminaisons comprises).
+/// Event being grouped (copy of the raw bytes, terminators included).
 #[derive(Debug)]
 struct Group {
     start: u64,
     bytes: Vec<u8>,
     lines: LineRange,
-    /// Terminaison du dernier enregistrement du groupe, à réinsérer avant une continuation.
+    /// Terminator of the last record of the group, re-inserted before a continuation.
     last_terminator: u8,
 }
 

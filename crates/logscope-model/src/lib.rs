@@ -1,8 +1,8 @@
-//! Modèle canonique de LogScope : identifiants, temps, événements, sources, captures, erreurs.
+//! LogScope canonical model: identifiers, time, events, sources, captures, errors.
 //!
-//! Ce crate ne dépend d'aucun format concret ni d'aucun stockage (ADR-0001). Il fixe les
-//! contrats partagés par l'ingestion, les formats, le registre et les adaptateurs.
-//! Références : spec `docs/LogScope-Technical-Design-v0.3.md` section 4, ADR-0002 et ADR-0003.
+//! This crate depends on no concrete format and no storage (ADR-0001). It defines the
+//! contracts shared by ingestion, formats, the registry and the adapters.
+//! References: spec `docs/LogScope-Technical-Design-v0.3.md` section 4, ADR-0002 and ADR-0003.
 
 pub mod cancel;
 pub mod error;
@@ -20,5 +20,5 @@ pub use ids::{CaptureId, EventId, EventRef, InvestigationId, SnapshotId};
 pub use severity::Severity;
 pub use time::{ClockId, EventTime, PartialTime, RolloverTracker};
 
-/// Version du schéma des données sérialisées de ce composant.
+/// Schema version of the data serialised by this component.
 pub const SCHEMA_VERSION: u32 = 1;

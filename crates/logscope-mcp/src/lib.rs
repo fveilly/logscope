@@ -1,10 +1,10 @@
-//! Adaptateur MCP (transport stdio) de LogScope.
+//! LogScope MCP adapter (stdio transport).
 //!
-//! M0 : serveur minimal servant à vérifier l'intégration rmcp / Claude Code (spike de la
-//! spec section 16, M0). Il n'expose qu'un outil `ping`, sans accès aux logs. Les outils
-//! d'investigation arrivent en M3.5 puis M6.
+//! M0: minimal server used to check the rmcp / Claude Code integration (spike of spec
+//! section 16, M0). It only exposes a `ping` tool, with no access to logs. Investigation
+//! tools arrive in M3.5, then M6.
 //!
-//! Règle permanente : stdout est réservé au protocole MCP ; tout diagnostic va sur stderr.
+//! Permanent rule: stdout is reserved for the MCP protocol; every diagnostic goes to stderr.
 
 use rmcp::{
     Json, ServerHandler, ServiceExt,
@@ -14,26 +14,26 @@ use rmcp::{
 };
 use serde::{Deserialize, Serialize};
 
-/// Nom annoncé par le serveur lors de l'initialisation MCP.
+/// Name announced by the server during MCP initialisation.
 pub const SERVER_NAME: &str = "logscope";
 
-/// Version du schéma des réponses MCP de LogScope (enveloppe commune, spec section 10.2).
+/// Schema version of LogScope MCP responses (common envelope, spec section 10.2).
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Réponse de l'outil `ping`.
+/// Response of the `ping` tool.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct PingResult {
-    /// Version du schéma de réponse.
+    /// Response schema version.
     pub schema_version: u32,
-    /// Version du binaire LogScope.
+    /// LogScope binary version.
     pub version: String,
-    /// Toujours `"ok"` si le serveur répond.
+    /// Always `"ok"` when the server answers.
     pub status: String,
-    /// Capacités disponibles ; vide en M0.
+    /// Available capabilities; empty in M0.
     pub capabilities: Vec<String>,
 }
 
-/// Serveur MCP LogScope.
+/// LogScope MCP server.
 #[derive(Debug, Clone)]
 pub struct LogScopeServer {
     tool_router: ToolRouter<Self>,
@@ -41,7 +41,7 @@ pub struct LogScopeServer {
 }
 
 impl LogScopeServer {
-    /// Crée un serveur annonçant la version `version`.
+    /// Creates a server announcing version `version`.
     pub fn new(version: impl Into<String>) -> Self {
         Self {
             tool_router: Self::tool_router(),
@@ -52,7 +52,7 @@ impl LogScopeServer {
 
 #[tool_router]
 impl LogScopeServer {
-    /// Outil de vérification de l'intégration ; ne lit aucune donnée.
+    /// Integration check tool; reads no data.
     #[tool(description = "Check that the LogScope MCP server is reachable. Reads no data.")]
     fn ping(&self) -> Json<PingResult> {
         Json(PingResult {
@@ -75,12 +75,12 @@ impl ServerHandler for LogScopeServer {
     }
 }
 
-/// Sert le protocole MCP sur stdin/stdout jusqu'à la fermeture de stdin par le client.
+/// Serves the MCP protocol on stdin/stdout until the client closes stdin.
 pub async fn serve_stdio(version: impl Into<String>) -> anyhow::Result<()> {
     let server = LogScopeServer::new(version)
         .serve(rmcp::transport::stdio())
         .await?;
-    // Spike M0 (H11) : relever ce que l'hôte transmet au serveur, sans en journaliser la valeur.
+    // M0 spike (H11): record what the host passes to the server, without logging its value.
     tracing::info!(
         claude_project_dir_set = std::env::var_os("CLAUDE_PROJECT_DIR").is_some(),
         "logscope MCP server started on stdio"

@@ -1,0 +1,142 @@
+{
+  "case": "ambiguous-jsonl-with-logcat",
+  "events": [
+    {
+      "at": "0",
+      "component": "app",
+      "len": 78,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "json first",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182900000000000
+        }
+      }
+    },
+    {
+      "at": "79",
+      "component": "app",
+      "len": 79,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "json second",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182901000000000
+        }
+      }
+    },
+    {
+      "at": "159",
+      "component": "app",
+      "len": 78,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "json third",
+      "native_severity": "warn",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182902000000000
+        }
+      }
+    },
+    {
+      "at": "238",
+      "component": null,
+      "len": 78,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "11-20 13:55:03.000  2104  2131 W MediaDrmBridge: a logcat line mixed into JSON",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "317",
+      "component": "app",
+      "len": 79,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "json fourth",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182904000000000
+        }
+      }
+    }
+  ],
+  "fixture": "ambiguous/jsonl-with-logcat.log",
+  "report": {
+    "backend": "jsonl",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "jsonl",
+        "score": "0.776",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.196",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 397,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 4,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

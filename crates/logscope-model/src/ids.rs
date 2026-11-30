@@ -1,8 +1,8 @@
-//! Identifiants publics (ADR-0002).
+//! Public identifiers (ADR-0002).
 //!
-//! - Snapshot : empreinte BLAKE3 (32 octets) du contenu ; forme publique courte = 12 hex.
-//! - Événement : `<snapshot>:<offset>[.<segment>]`, indépendant du parser et de sa config.
-//! - Investigation et capture : `inv_`/`cap_` + 16 hex aléatoires (générés par le registre).
+//! - Snapshot: BLAKE3 digest (32 bytes) of the content; short public form = 12 hex chars.
+//! - Event: `<snapshot>:<offset>[.<segment>]`, independent of the parser and its config.
+//! - Investigation and capture: `inv_`/`cap_` + 16 random hex chars (made by the registry).
 
 use std::fmt;
 use std::str::FromStr;
@@ -11,7 +11,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::error::{Error, Result};
 
-/// Longueur minimale du préfixe public d'un snapshot (en caractères hexadécimaux).
+/// Minimum length of a snapshot's public prefix (in hexadecimal characters).
 pub const SNAPSHOT_PREFIX_LEN: usize = 12;
 
 fn hex(bytes: &[u8]) -> String {
@@ -30,7 +30,7 @@ fn is_lower_hex(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// Empreinte de contenu d'un snapshot.
+/// Content digest of a snapshot.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SnapshotId([u8; 32]);
 
@@ -43,17 +43,17 @@ impl SnapshotId {
         &self.0
     }
 
-    /// Empreinte complète (64 hex).
+    /// Full digest (64 hex chars).
     pub fn to_hex(&self) -> String {
         hex(&self.0)
     }
 
-    /// Forme publique courte (12 hex). Le registre l'allonge en cas de collision.
+    /// Short public form (12 hex chars). The registry lengthens it on collision.
     pub fn short(&self) -> String {
         hex(&self.0[..SNAPSHOT_PREFIX_LEN / 2])
     }
 
-    /// Vrai si `prefix` (hex minuscule) est un préfixe de l'empreinte complète.
+    /// True if `prefix` (lowercase hex) is a prefix of the full digest.
     pub fn matches_prefix(&self, prefix: &str) -> bool {
         self.to_hex().starts_with(prefix)
     }
@@ -101,7 +101,7 @@ impl<'de> Deserialize<'de> for SnapshotId {
     }
 }
 
-/// Identifiant complet d'un événement, résolu contre un snapshot connu.
+/// Full event identifier, resolved against a known snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct EventId {
     pub snapshot: SnapshotId,
@@ -118,7 +118,7 @@ impl EventId {
         }
     }
 
-    /// Référence textuelle équivalente (préfixe court).
+    /// Equivalent textual reference (short prefix).
     pub fn to_ref(&self) -> EventRef {
         EventRef {
             snapshot_prefix: self.snapshot.short(),
@@ -134,7 +134,7 @@ impl fmt::Display for EventId {
     }
 }
 
-/// Référence d'événement telle qu'écrite par un client : préfixe de snapshot non résolu.
+/// Event reference as written by a client: unresolved snapshot prefix.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EventRef {
     pub snapshot_prefix: String,
@@ -143,7 +143,7 @@ pub struct EventRef {
 }
 
 impl EventRef {
-    /// Vrai si cette référence désigne `id`.
+    /// True if this reference designates `id`.
     pub fn designates(&self, id: &EventId) -> bool {
         self.byte_start == id.byte_start
             && self.segment == id.segment
@@ -206,7 +206,7 @@ impl<'de> Deserialize<'de> for EventRef {
 
 macro_rules! prefixed_id {
     ($name:ident, $prefix:literal) => {
-        #[doc = concat!("Identifiant opaque préfixé par `", $prefix, "` (16 hex aléatoires).")]
+        #[doc = concat!("Opaque identifier prefixed with `", $prefix, "` (16 random hex chars).")]
         #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
         #[serde(try_from = "String", into = "String")]
         pub struct $name(String);
@@ -214,7 +214,7 @@ macro_rules! prefixed_id {
         impl $name {
             pub const PREFIX: &'static str = $prefix;
 
-            /// Construit l'identifiant à partir de 8 octets aléatoires.
+            /// Builds the identifier from 8 random bytes.
             pub fn from_random(bytes: [u8; 8]) -> Self {
                 Self(format!("{}{}", $prefix, hex(&bytes)))
             }

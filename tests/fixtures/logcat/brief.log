@@ -1,0 +1,4 @@
+W/MediaDrmBridge( 2104): Waiting for key
+I/ORB     (  301): bridge request
+E/AndroidRuntime( 2104): FATAL EXCEPTION: main
+D/        (  777): empty tag

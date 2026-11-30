@@ -1,0 +1,206 @@
+{
+  "case": "logcat-rollover",
+  "events": [
+    {
+      "at": "0",
+      "component": "Clock",
+      "len": 58,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "before midnight",
+      "native_severity": "I",
+      "pid": 100,
+      "quality": "full",
+      "severity": "info",
+      "tid": 100,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 31622398000000000
+        }
+      }
+    },
+    {
+      "at": "59",
+      "component": "Clock",
+      "len": 71,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "other buffer, slightly later",
+      "native_severity": "I",
+      "pid": 100,
+      "quality": "full",
+      "severity": "info",
+      "tid": 101,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 31622399500000000
+        }
+      }
+    },
+    {
+      "at": "131",
+      "component": "Clock",
+      "len": 87,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "slightly earlier (local disorder, same year)",
+      "native_severity": "I",
+      "pid": 100,
+      "quality": "full",
+      "severity": "info",
+      "tid": 100,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 31622399000000000
+        }
+      }
+    },
+    {
+      "at": "219",
+      "component": "Clock",
+      "len": 68,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "after midnight (new year)",
+      "native_severity": "I",
+      "pid": 100,
+      "quality": "full",
+      "severity": "info",
+      "tid": 100,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 1,
+          "utc_offset_secs": null,
+          "within_year_nanos": 100000000
+        }
+      }
+    },
+    {
+      "at": "288",
+      "component": "Clock",
+      "len": 75,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "straggler from the previous year",
+      "native_severity": "I",
+      "pid": 100,
+      "quality": "full",
+      "severity": "info",
+      "tid": 101,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 31622399900000000
+        }
+      }
+    },
+    {
+      "at": "364",
+      "component": "Clock",
+      "len": 61,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "new year continues",
+      "native_severity": "I",
+      "pid": 100,
+      "quality": "full",
+      "severity": "info",
+      "tid": 100,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 1,
+          "utc_offset_secs": null,
+          "within_year_nanos": 1000000000
+        }
+      }
+    },
+    {
+      "at": "426",
+      "component": "Clock",
+      "len": 86,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "invalid date keeps the header, time unknown",
+      "native_severity": "W",
+      "pid": 100,
+      "quality": "partial",
+      "severity": "warn",
+      "tid": 100,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "logcat/rollover.log",
+  "report": {
+    "backend": "logcat",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.980",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 7,
+    "framing": {
+      "bytes": 513,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 7,
+      "records": 7,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 6,
+      "partial": 1,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

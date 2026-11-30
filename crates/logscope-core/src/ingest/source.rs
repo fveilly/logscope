@@ -1,7 +1,7 @@
-//! Sources finies (spec sections 2, 4.2.1 et 6.1).
+//! Finite sources (spec sections 2, 4.2.1 and 6.1).
 //!
-//! Toute source se matérialise en [`Snapshot`] immuable avant parsing. Ouvrir une source de
-//! processus relit une capture déjà terminée : elle ne relance jamais le processus.
+//! Every source is materialised as an immutable [`Snapshot`] before parsing. Opening a
+//! process source re-reads a finished capture: it never runs the process again.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
@@ -13,17 +13,17 @@ use logscope_model::{CancelToken, CaptureId, Error, Result, SnapshotId};
 
 use super::snapshot::Snapshot;
 
-/// Source finie matérialisable en snapshot.
+/// Finite source that can be materialised as a snapshot.
 pub trait LogSource {
     fn descriptor(&self) -> SourceDescriptor;
     fn capabilities(&self) -> SourceCapabilities {
         SourceCapabilities::FINITE_SNAPSHOT
     }
-    /// Produit le snapshot immuable de la source.
+    /// Produces the immutable snapshot of the source.
     fn snapshot(&mut self, cancel: &CancelToken) -> Result<Snapshot>;
 }
 
-/// Fichier régulier. `display_name` doit être fourni redacted par l'appelant.
+/// Regular file. `display_name` must already be redacted by the caller.
 #[derive(Debug, Clone)]
 pub struct FileSource {
     pub path: PathBuf,
@@ -43,8 +43,8 @@ impl LogSource for FileSource {
     }
 }
 
-/// Flux fini (stdin) copié dans un spool privé borné, puis figé. Les offsets se rapportent
-/// au contenu copié.
+/// Finite stream (stdin) copied into a bounded private spool, then frozen. Offsets refer to
+/// the copied content.
 pub struct StdinSource<R> {
     reader: Option<R>,
     spool_dir: PathBuf,
@@ -61,7 +61,7 @@ impl<R: Read> StdinSource<R> {
     }
 }
 
-/// Crée un fichier de spool exclusif. Sous Unix, permissions 0600.
+/// Creates an exclusive spool file. On Unix, with permissions 0600.
 fn create_spool_file(dir: &Path) -> Result<(PathBuf, File)> {
     fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
     for attempt in 0..16u32 {
@@ -131,15 +131,15 @@ impl<R: Read> LogSource for StdinSource<R> {
             Snapshot::from_file(&path, cancel)
         })();
         if result.is_err() {
-            // Une capture incomplète n'est jamais présentée comme un snapshot valide.
+            // An incomplete capture is never presented as a valid snapshot.
             let _ = fs::remove_file(&path);
         }
         result
     }
 }
 
-/// Flux stdout/stderr d'une capture terminée. Le contenu doit correspondre à l'empreinte
-/// enregistrée dans le manifeste, sinon `SOURCE_CHANGED`.
+/// stdout/stderr stream of a finished capture. The content must match the digest recorded
+/// in the manifest, otherwise `SOURCE_CHANGED`.
 #[derive(Debug, Clone)]
 pub struct ProcessStreamSource {
     pub capture: CaptureId,

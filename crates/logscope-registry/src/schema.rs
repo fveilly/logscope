@@ -1,12 +1,12 @@
-//! Schéma versionné du registre et migrations (version dans `PRAGMA user_version`).
+//! Versioned registry schema and migrations (version in `PRAGMA user_version`).
 
 use logscope_model::{Error, Result};
 use rusqlite::{Connection, TransactionBehavior};
 
-/// Version de schéma la plus récente connue de ce binaire.
+/// Most recent schema version known to this binary.
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Migrations : l'élément `i` fait passer de la version `i` à `i + 1`.
+/// Migrations: element `i` moves the schema from version `i` to `i + 1`.
 const MIGRATIONS: &[&str] = &[
     // 0 -> 1
     "
@@ -71,8 +71,8 @@ pub fn current_version(conn: &Connection) -> Result<u32> {
         .map_err(|e| Error::Registry(e.to_string()))
 }
 
-/// Applique les migrations manquantes dans une transaction exclusive. Refuse une base créée
-/// par une version plus récente.
+/// Applies missing migrations in an exclusive transaction. Refuses a database created by a
+/// newer version.
 pub fn migrate(conn: &mut Connection) -> Result<()> {
     let err = |e: rusqlite::Error| Error::Registry(e.to_string());
     let tx = conn

@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "Générateur déterministe du corpus d'incidents et baselines (M0)"
+description = "Deterministic incident corpus generator and baselines (M0)"
 
 [dependencies]
 anyhow.workspace = true

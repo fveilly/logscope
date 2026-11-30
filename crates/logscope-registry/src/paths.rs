@@ -1,4 +1,4 @@
-//! Répertoire d'état privé par utilisateur (spec section 10.3, ADR-0005).
+//! Private per-user state directory (spec section 10.3, ADR-0005).
 
 use std::path::{Path, PathBuf};
 
@@ -10,9 +10,9 @@ fn non_empty_env(name: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// Répertoire d'état : `LOGSCOPE_HOME`, sinon
-/// - Linux/Unix : `$XDG_STATE_HOME/logscope`, défaut `~/.local/state/logscope` ;
-/// - Windows : `%LOCALAPPDATA%\LogScope` (support complet en M6.2).
+/// State directory: `LOGSCOPE_HOME`, otherwise
+/// - Linux/Unix: `$XDG_STATE_HOME/logscope`, by default `~/.local/state/logscope`;
+/// - Windows: `%LOCALAPPDATA%\LogScope` (full support in M6.2).
 pub fn default_state_dir() -> Result<PathBuf> {
     if let Some(home) = non_empty_env("LOGSCOPE_HOME") {
         return Ok(home);
@@ -34,8 +34,8 @@ pub fn default_state_dir() -> Result<PathBuf> {
     }
 }
 
-/// Crée le répertoire s'il n'existe pas. Sous Unix, impose les permissions 0700.
-/// Sous Windows, les ACL privées sont traitées en M6.2 (ADR-0007).
+/// Creates the directory if needed. On Unix, enforces permissions 0700.
+/// On Windows, private ACLs are handled in M6.2 (ADR-0007).
 pub fn ensure_private_dir(path: &Path) -> Result<()> {
     std::fs::create_dir_all(path).map_err(|e| Error::io(path, e))?;
     #[cfg(unix)]

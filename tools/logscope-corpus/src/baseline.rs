@@ -1,8 +1,8 @@
-//! Baselines M0 : grep/ripgrep (performance et rappel des preuves) et commandes natives.
+//! M0 baselines: grep/ripgrep (performance and evidence recall) and native commands.
 //!
-//! Ces mesures servent de point de comparaison pour LogScope (spec sections 15.2, 15.2.1).
-//! Elles ne mesurent pas le comportement de l'outil Bash de Claude Code lui-même : la
-//! fenêtre de troncature de 30 000 caractères est une approximation déclarée.
+//! These measurements are comparison points for LogScope (spec sections 15.2, 15.2.1).
+//! They do not measure the behaviour of Claude Code's Bash tool itself: the 30,000
+//! character truncation window is a declared approximation.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File};
@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::generate::{noise_file_name, write_noise};
 
-/// Fenêtre de sortie approximant la troncature de l'outil Bash de Claude Code.
+/// Output window approximating the truncation of Claude Code's Bash tool.
 pub const TRUNCATION_WINDOW_CHARS: usize = 30_000;
 
 #[derive(Debug, Serialize)]
@@ -55,15 +55,15 @@ pub struct RecallResult {
     pub query: String,
     pub output_lines: usize,
     pub output_bytes: usize,
-    /// Estimation grossière (octets / 4) ; ce n'est pas une mesure de tokenizer.
+    /// Rough estimate (bytes / 4); this is not a tokenizer measurement.
     pub rough_tokens: usize,
     pub essential_total: usize,
     pub essential_found: usize,
     pub essential_found_in_window: usize,
 }
 
-/// Union sur toutes les requêtes naïves d'un incident : ce qu'un assistant obtiendrait en
-/// lançant chaque requête l'une après l'autre, chaque sortie étant tronquée séparément.
+/// Union over all naive queries of an incident: what an assistant would get by running
+/// each query in turn, each output being truncated separately.
 #[derive(Debug, Serialize)]
 pub struct IncidentUnion {
     pub incident: String,
@@ -133,7 +133,7 @@ fn run_capture(program: &str, args: &[String]) -> Result<(f64, Vec<u8>)> {
         .output()
         .with_context(|| format!("run {program}"))?;
     let elapsed = start.elapsed().as_secs_f64() * 1000.0;
-    // grep et rg retournent 1 quand rien ne correspond : ce n'est pas une erreur ici.
+    // grep and rg return 1 when nothing matches: not an error here.
     match output.status.code() {
         Some(0 | 1) => Ok((elapsed, output.stdout)),
         other => bail!(
@@ -149,7 +149,7 @@ fn stats(mut samples: Vec<f64>) -> (f64, f64, f64) {
     (median, samples[0], samples[samples.len() - 1])
 }
 
-/// Outils de recherche à mesurer : `(nom, chemin)`.
+/// Search tools to measure: `(name, path)`.
 pub type Tools = Vec<(String, String)>;
 
 fn perf_args(tool: &str, query: &str, file: &Path) -> Vec<String> {
@@ -200,7 +200,7 @@ pub fn grep_baseline(
         for (name, path) in tools {
             for query in PERF_QUERIES {
                 let args = perf_args(name, query, &file);
-                // Une exécution à blanc pour chauffer le cache disque.
+                // One warm-up run to fill the disk cache.
                 run_capture(path, &args)?;
                 let mut samples = Vec::with_capacity(runs);
                 let mut output_bytes = 0;
@@ -332,7 +332,7 @@ pub struct CommandResult {
     pub stderr_bytes: usize,
     pub runs: usize,
     pub median_ms: f64,
-    /// Variante « redirection vers fichier puis grep -c » : durée totale médiane.
+    /// "Redirect to file, then grep -c" variant: median total duration.
     pub redirect_grep_median_ms: Option<f64>,
 }
 

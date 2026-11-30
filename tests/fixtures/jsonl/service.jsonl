@@ -1,0 +1,9 @@
+{"ts":"2026-11-20T13:55:00.034Z","level":"info","logger":"http","msg":"request completed","method":"GET","path":"/api/orders","status":200,"duration_ms":7,"trace_id":"2a9f0fb61a9312a0"}
+{"ts":"2026-11-20T14:55:00.100+01:00","level":"WARNING","logger":"db.pool","msg":"acquire timeout","active":20,"max":20,"waited_ms":5000.5}
+{"time":1795182960000,"severity":"error","component":"http","message":"request failed \"504\"\twith escapes","status":504,"tags":["orders","timeout"],"ctx":{"user":"u1","retry":true}}
+{"timestamp":"2026-11-20T14:02:00","level":50,"name":"worker","msg":"naive time, bunyan level","pid":4242,"tid":7}
+{"ts":"not a date","level":"chatty","logger":"","note":"invalid time, unknown level, empty logger, no message"}
+not json at all
+[1,2,3]
+
+{"ts":"2026-11-20T14:03:00Z","level":"debug","logger":"cache","msg":"unicode é ✓","nullable":null}

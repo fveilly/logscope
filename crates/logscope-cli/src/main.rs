@@ -1,6 +1,6 @@
-//! Point d'entrée `logscope`.
+//! `logscope` entry point.
 //!
-//! M0 : seules les sous-commandes `mcp` (serveur stdio minimal) et `version` existent.
+//! M0: only the `mcp` (minimal stdio server) and `version` subcommands exist.
 
 use std::io::Write as _;
 use std::process::ExitCode;
@@ -18,16 +18,16 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Sert le protocole MCP sur stdin/stdout (diagnostics sur stderr).
+    /// Serves the MCP protocol on stdin/stdout (diagnostics go to stderr).
     Mcp,
-    /// Affiche la version.
+    /// Prints the version.
     Version,
 }
 
 fn init_stderr_tracing() {
     let filter = tracing_subscriber::EnvFilter::try_from_env("LOGSCOPE_LOG")
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn"));
-    // stdout est réservé au protocole MCP : le diagnostic va exclusivement sur stderr.
+    // stdout is reserved for the MCP protocol: diagnostics go to stderr only.
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_writer(std::io::stderr)

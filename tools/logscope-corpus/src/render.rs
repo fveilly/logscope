@@ -1,15 +1,15 @@
-//! Rendu des enregistrements en octets et localisation des preuves.
+//! Renders records to bytes and locates the evidence.
 
 use crate::model::{Body, Evidence, Record};
 
-/// Contexte temporel du rendu.
+/// Time context of the rendering.
 #[derive(Debug, Clone, Copy)]
 pub struct Clock {
-    /// Date `MM-DD` affichée par logcat (sans année, comme le vrai format).
+    /// `MM-DD` date printed by logcat (no year, like the real format).
     pub month: u32,
     pub day: u32,
     pub year: u32,
-    /// Heure de début de l'incident, en millisecondes depuis minuit.
+    /// Start time of the incident, in milliseconds since midnight.
     pub start_ms_of_day: u64,
 }
 
@@ -39,8 +39,8 @@ impl Clock {
     }
 }
 
-/// Fusionne bruit et événements injectés par ordre de temps. À temps égal, l'ordre
-/// d'origine est conservé (tri stable), le bruit passant avant les injections.
+/// Merges noise and injected events by time. At equal times the original order is kept
+/// (stable sort), noise before injections.
 pub fn merge(mut noise: Vec<Record>, mut injected: Vec<Record>) -> Vec<Record> {
     noise.append(&mut injected);
     noise.sort_by_key(|r| r.t_ms);
@@ -73,7 +73,7 @@ fn render_line(clock: &Clock, record: &Record) -> String {
     }
 }
 
-/// Rend les enregistrements (fins de ligne `\n`) et retourne les preuves localisées.
+/// Renders the records (`\n` line endings) and returns the located evidence.
 pub fn render(clock: &Clock, records: &[Record]) -> (Vec<u8>, Vec<Evidence>) {
     let mut out = Vec::with_capacity(records.len() * 120);
     let mut evidence = Vec::new();

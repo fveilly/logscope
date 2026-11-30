@@ -1,0 +1,18 @@
+--------- beginning of main
+11-20 10:42:10.001   612   640 I ActivityManager: Start proc 2104:com.example.tvplayer/u0a64 for activity
+11-20 10:42:10.150  2104  2104 I ExoPlayerImpl: Init 7f3a21 [ExoPlayerLib/2.19.1]
+11-20 10:42:11.000  2104  2131 D ExoPlayerImplInternal: doSomeWork positionUs=0 bufferedDurationUs=10240000 state=READY
+--------- beginning of system
+11-20 10:42:12.500   612   655 W InputDispatcher: Window 'Window{1a2b u0 NavigationBar}' spent 512ms processing the last input event
+11-20 10:42:15.220  2104  2131 W MediaDrmBridge: Waiting for key
+11-20 10:42:15.221   301   333 I ORB     : bridge request getCurrentChannel id=42
+11-20 10:42:15.300   455  1201 V CCodec  :
+11-20 10:42:16.000  2104  2131 E AndroidRuntime: FATAL EXCEPTION: ExoPlayer:Playback
+11-20 10:42:16.000  2104  2131 E AndroidRuntime: java.lang.IllegalStateException: codec released
+11-20 10:42:16.000  2104  2131 E AndroidRuntime: 	at android.media.MediaCodec.native_dequeueOutputBuffer(Native Method)
+11-20 10:42:16.000  2104  2131 E AndroidRuntime: 	at com.google.android.exoplayer2.mediacodec.MediaCodecRenderer.drainOutputBuffer(MediaCodecRenderer.java:1736)
+11-20 10:42:16.000  2104  2131 E AndroidRuntime: Caused by: android.media.MediaCodec$CodecException: Error 0xfffffff4
+11-20 10:42:16.000  2104  2131 E AndroidRuntime: 	... 12 more
+11-20 10:42:16.010   612   640 I ActivityManager: Process com.example.tvplayer (pid 2104) has died: fore TOP
+11-20 10:42:16.020   610   610 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 610 (vndr_qmm)
+11-20 10:42:16.030   610   610 S vndr_qmm: silent level line

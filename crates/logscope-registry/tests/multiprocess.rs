@@ -1,7 +1,7 @@
-//! Acceptation M1 : plusieurs processus débitent le même budget sans perte ni double débit.
+//! M1 acceptance: several processes debit the same budget with no loss and no double count.
 //!
-//! Le test parent relance ce même binaire de test en mode « worker » (variable
-//! d'environnement), ce qui donne de vrais processus distincts sur toutes les plateformes.
+//! The parent test runs this same test binary again in "worker" mode (environment
+//! variable), which gives truly separate processes on every platform.
 
 use std::path::Path;
 use std::process::{Child, Command};
@@ -13,7 +13,7 @@ const WORKER_ENV: &str = "LOGSCOPE_REGISTRY_TEST_WORKER";
 const WORKERS: usize = 4;
 const DEBITS_PER_WORKER: usize = 40;
 
-/// Point d'entrée des processus enfants ; ne fait rien dans une exécution normale.
+/// Entry point of the child processes; does nothing in a normal run.
 #[test]
 fn worker_debit() {
     let Ok(spec) = std::env::var(WORKER_ENV) else {
@@ -29,7 +29,7 @@ fn worker_debit() {
     for i in 0..DEBITS_PER_WORKER {
         let call_id = format!("w{worker}-c{i}");
         for _attempt in 0..2 {
-            // Le second essai rejoue le même call_id : il ne doit jamais compter deux fois.
+            // The second attempt replays the same call_id: it must never count twice.
             match registry.debit_budget(&investigation, &call_id, tokens, 1) {
                 Ok(_) => {}
                 Err(Error::BudgetExhausted { .. }) => refused += 1,
@@ -101,7 +101,7 @@ fn concurrent_processes_never_exceed_hard_limit() {
             hard_budget_tokens: Some(500),
         })
         .unwrap();
-    // 160 débits de 10 tokens tentés pour un plafond de 500 : exactement 50 passent.
+    // 160 debits of 10 tokens attempted against a cap of 500: exactly 50 succeed.
     wait_all(spawn_workers(registry.path(), &inv.id, 10));
     let state = registry.budget(&inv.id).unwrap();
     assert_eq!(state.used_estimated_tokens, 500);

@@ -1,22 +1,22 @@
-//! Types communs : enregistrements générés, rôles des preuves et annotations.
+//! Shared types: generated records, evidence roles and annotations.
 
 use serde::Serialize;
 
-/// Rôle d'un enregistrement injecté dans un incident.
+/// Role of a record injected into an incident.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Role {
-    /// Preuve nécessaire au diagnostic (comptée dans l'evidence recall).
+    /// Evidence needed for the diagnosis (counted in the evidence recall).
     Essential,
-    /// Contexte utile mais non indispensable.
+    /// Useful but non-essential context.
     Supporting,
-    /// Conséquence du problème, pas sa cause.
+    /// A consequence of the problem, not its cause.
     Consequence,
-    /// Signal trompeur, sans lien causal avec l'incident.
+    /// Misleading signal, with no causal link to the incident.
     Distractor,
 }
 
-/// Contenu d'un enregistrement.
+/// Content of a record.
 #[derive(Debug, Clone)]
 pub enum Body {
     Logcat {
@@ -26,13 +26,13 @@ pub enum Body {
         tag: String,
         msg: String,
     },
-    /// Objet JSON complet, sérialisé sur une ligne (clés triées, donc déterministe).
+    /// Complete JSON object, serialised on one line (sorted keys, hence deterministic).
     Json(serde_json::Value),
-    /// Ligne brute (séparateurs de buffer logcat, par exemple).
+    /// Raw line (logcat buffer separators, for example).
     Raw(String),
 }
 
-/// Un enregistrement daté en millisecondes depuis le début de l'incident.
+/// A record timestamped in milliseconds since the start of the incident.
 #[derive(Debug, Clone)]
 pub struct Record {
     pub t_ms: u64,
@@ -62,22 +62,22 @@ impl Record {
     }
 }
 
-/// Preuve annotée, localisée exactement dans le fichier généré.
+/// Annotated evidence, located exactly in the generated file.
 #[derive(Debug, Clone, Serialize)]
 pub struct Evidence {
-    /// Numéro de ligne (à partir de 1).
+    /// Line number (starting at 1).
     pub line: u64,
-    /// Offset d'octet du début de la ligne.
+    /// Byte offset of the start of the line.
     pub byte_offset: u64,
-    /// Longueur de la ligne, sans le `\n`.
+    /// Length of the line, without the `\n`.
     pub byte_len: u64,
     pub component: String,
     pub role: Role,
     pub summary: String,
 }
 
-/// Annotation d'un incident. Elle est écrite dans un répertoire distinct des logs et ne doit
-/// jamais être fournie au système évalué (spec section 15.1).
+/// Annotation of an incident. It is written to a directory separate from the logs and must
+/// never be given to the system under test (spec section 15.1).
 #[derive(Debug, Clone, Serialize)]
 pub struct Annotation {
     pub id: String,
@@ -85,17 +85,17 @@ pub struct Annotation {
     pub format: String,
     pub log_file: String,
     pub question: String,
-    /// `conclusive` ou `inconclusive`.
+    /// `conclusive` or `inconclusive`.
     pub status: String,
     pub expected_cause: String,
     pub alternatives: Vec<String>,
     pub relevant_components: Vec<String>,
     pub distractor_components: Vec<String>,
-    /// Composants absents de tous les profils prévus (rappel des tags inconnus).
+    /// Components absent from every planned profile (recall of unknown tags).
     pub unknown_to_profiles: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub media_position_ms: Option<u64>,
-    /// Requêtes grep naïves dérivées de la seule question, utilisées par la baseline.
+    /// Naive grep queries derived from the question only, used by the baseline.
     pub naive_queries: Vec<String>,
     pub line_count: u64,
     pub byte_count: u64,

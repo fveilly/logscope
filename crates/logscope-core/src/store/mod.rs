@@ -1,8 +1,8 @@
-//! Stockage des événements.
+//! Event storage.
 //!
-//! M1 fournit [`MemoryStore`], un stockage simple (un objet par événement) qui fixe le contrat
-//! de résolution des références et de relecture des preuves. L'index colonnaire interné de M3
-//! (spec section 6.2) le remplacera sans changer ce contrat.
+//! M1 provides [`MemoryStore`], a simple store (one object per event) that fixes the
+//! contract for resolving references and re-reading evidence. The interned columnar index
+//! of M3 (spec section 6.2) will replace it without changing that contract.
 
 use logscope_model::{
     Error, EventId, EventRef, EventTime, LineRange, ParseQuality, ParsedEvent, Result, Severity,
@@ -12,7 +12,7 @@ use logscope_model::{
 use crate::formats::EventSink;
 use crate::ingest::Snapshot;
 
-/// Événement possédé (copie des champs utiles d'un `ParsedEvent`).
+/// Owned event (copy of the useful fields of a `ParsedEvent`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoredEvent {
     pub id: EventId,
@@ -25,19 +25,19 @@ pub struct StoredEvent {
     pub parse_quality: ParseQuality,
 }
 
-/// Contrat de lecture d'un stockage d'événements.
+/// Read contract of an event store.
 pub trait EventStore {
     fn snapshot_id(&self) -> SnapshotId;
     fn len(&self) -> usize;
     fn is_empty(&self) -> bool {
         self.len() == 0
     }
-    /// Résout une référence client. `SOURCE_CHANGED` si elle vise un autre snapshot,
-    /// `EVENT_NOT_FOUND` si aucun événement ne commence à cet offset.
+    /// Resolves a client reference. `SOURCE_CHANGED` if it targets another snapshot,
+    /// `EVENT_NOT_FOUND` if no event starts at that offset.
     fn resolve(&self, reference: &EventRef) -> Result<&StoredEvent>;
 }
 
-/// Stockage en mémoire, ordonné par (offset, segment).
+/// In-memory store, ordered by (offset, segment).
 #[derive(Debug, Clone)]
 pub struct MemoryStore {
     snapshot: SnapshotId,
@@ -56,7 +56,7 @@ impl MemoryStore {
         &self.events
     }
 
-    /// Relit les octets originaux d'un événement dans son snapshot (preuve exacte).
+    /// Re-reads the original bytes of an event from its snapshot (exact evidence).
     pub fn read_evidence(&self, snapshot: &Snapshot, event: &StoredEvent) -> Result<Vec<u8>> {
         if snapshot.id != self.snapshot || event.id.snapshot != self.snapshot {
             return Err(Error::SourceChanged(

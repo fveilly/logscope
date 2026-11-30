@@ -1,0 +1,126 @@
+{
+  "case": "ambiguous-mostly-text",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 13,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Build started",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "14",
+      "component": null,
+      "len": 76,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "11-20 10:42:15.220  2104  2131 W MediaDrmBridge: one logcat line inside text",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "91",
+      "component": null,
+      "len": 18,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "compiling module a",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "110",
+      "component": null,
+      "len": 18,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "compiling module b",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "129",
+      "component": null,
+      "len": 4,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "done",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "ambiguous/mostly-text.log",
+  "report": {
+    "backend": "text",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.196",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 134,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 5,
+      "full": 0,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "fallback",
+    "warning": true
+  }
+}

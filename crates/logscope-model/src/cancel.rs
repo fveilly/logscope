@@ -1,12 +1,12 @@
-//! Annulation coopérative.
+//! Cooperative cancellation.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::error::{Error, Result};
 
-/// Jeton d'annulation partagé entre threads. Les traitements longs le consultent à chaque
-/// chunk et s'arrêtent avec [`Error::Cancelled`].
+/// Cancellation token shared between threads. Long operations check it on every chunk
+/// and stop with [`Error::Cancelled`].
 #[derive(Debug, Clone, Default)]
 pub struct CancelToken(Arc<AtomicBool>);
 
@@ -23,7 +23,7 @@ impl CancelToken {
         self.0.load(Ordering::Relaxed)
     }
 
-    /// Retourne `Err(Cancelled)` si l'annulation a été demandée.
+    /// Returns `Err(Cancelled)` if cancellation was requested.
     pub fn check(&self) -> Result<()> {
         if self.is_cancelled() {
             Err(Error::Cancelled)

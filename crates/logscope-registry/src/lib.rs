@@ -1,9 +1,9 @@
-//! Registre local interprocessus (ADR-0006, spec sections 9.3 et 11.6).
+//! Local inter-process registry (ADR-0006, spec sections 9.3 and 11.6).
 //!
-//! Le serveur MCP, `logscope run`, les hooks et la CLI sont des processus indépendants : ils
-//! partagent investigations, snapshots, captures, associations et grand livre de budget à
-//! travers une base SQLite en mode WAL. Les octets capturés et les index restent dans des
-//! fichiers ; la base ne contient que des métadonnées.
+//! The MCP server, `logscope run`, the hooks and the CLI are independent processes: they
+//! share investigations, snapshots, captures, associations and the budget ledger through
+//! an SQLite database in WAL mode. Captured bytes and indexes stay in files; the database
+//! only holds metadata.
 
 mod paths;
 mod schema;
@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 pub use paths::{default_state_dir, ensure_private_dir};
 pub use schema::SCHEMA_VERSION;
 
-/// Nom du fichier de base dans le répertoire d'état.
+/// Name of the database file in the state directory.
 pub const REGISTRY_FILE: &str = "registry.sqlite3";
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -46,14 +46,14 @@ fn to_i64(value: u64, what: &str) -> Result<i64> {
     i64::try_from(value).map_err(|_| Error::InvalidQuery(format!("{what} is too large")))
 }
 
-/// Paramètres de création d'une investigation.
+/// Parameters for creating an investigation.
 #[derive(Debug, Clone)]
 pub struct NewInvestigation {
-    /// Racine du projet, déjà canonicalisée par l'appelant.
+    /// Project root, already canonicalised by the caller.
     pub project_root: String,
     pub goal: Option<String>,
     pub soft_budget_tokens: u64,
-    /// Plafond dur, seulement s'il est configuré localement (ADR-0004).
+    /// Hard cap, only when configured locally (ADR-0004).
     pub hard_budget_tokens: Option<u64>,
 }
 
@@ -68,7 +68,7 @@ pub struct Investigation {
     pub hard_budget_tokens: Option<u64>,
 }
 
-/// Niveau d'alerte du budget souple (avertissements à 50, 80 et 100 %).
+/// Alert level of the soft budget (warnings at 50, 80 and 100 %).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BudgetLevel {
@@ -110,18 +110,18 @@ impl BudgetState {
     }
 }
 
-/// Snapshot connu du registre.
+/// Snapshot known to the registry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SnapshotRecord {
     pub id: SnapshotId,
     pub path: PathBuf,
     pub byte_len: u64,
-    /// Clé rapide sérialisée par le cœur (JSON opaque pour le registre).
+    /// Quick key serialised by the core (opaque JSON for the registry).
     pub quick_key: String,
     pub source_kind: String,
 }
 
-/// Capture enregistrée.
+/// Recorded capture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CaptureRecord {
     pub manifest: CaptureManifest,
@@ -130,8 +130,8 @@ pub struct CaptureRecord {
     pub created_at_ms: i64,
 }
 
-/// Connexion au registre. Une instance par processus ; ouvrir plusieurs instances sur le même
-/// fichier est sûr (WAL + transactions).
+/// Connection to the registry. One instance per process; opening several instances on the
+/// same file is safe (WAL + transactions).
 #[derive(Debug)]
 pub struct Registry {
     conn: Connection,
@@ -139,13 +139,13 @@ pub struct Registry {
 }
 
 impl Registry {
-    /// Ouvre (et crée si besoin) le registre dans `state_dir`.
+    /// Opens (and creates if needed) the registry in `state_dir`.
     pub fn open_in(state_dir: &Path) -> Result<Self> {
         ensure_private_dir(state_dir)?;
         Self::open(&state_dir.join(REGISTRY_FILE))
     }
 
-    /// Ouvre le registre au chemin donné et applique les migrations.
+    /// Opens the registry at the given path and applies migrations.
     pub fn open(path: &Path) -> Result<Self> {
         let mut conn = Connection::open(path).map_err(db_err)?;
         conn.busy_timeout(BUSY_TIMEOUT).map_err(db_err)?;
@@ -240,7 +240,7 @@ impl Registry {
 
     // --- Snapshots ------------------------------------------------------------------
 
-    /// Enregistre un snapshot (idempotent pour un même contenu).
+    /// Registers a snapshot (idempotent for the same content).
     pub fn register_snapshot(&mut self, record: &SnapshotRecord) -> Result<()> {
         self.conn
             .execute(
@@ -299,7 +299,7 @@ impl Registry {
         .collect()
     }
 
-    /// Résout un préfixe public de snapshot. Ambigu → `CONFLICT` (le client doit allonger).
+    /// Resolves a public snapshot prefix. Ambiguous → `CONFLICT` (the client must lengthen it).
     pub fn resolve_snapshot_prefix(&self, prefix: &str) -> Result<SnapshotId> {
         if prefix.len() < logscope_model::ids::SNAPSHOT_PREFIX_LEN
             || !prefix.bytes().all(|b| b.is_ascii_hexdigit())
@@ -345,14 +345,14 @@ impl Registry {
             .ok_or_else(|| Error::NotFound(format!("snapshot {id}")))
     }
 
-    // --- Captures -------------------------------------------------------------------
+    // --- Captures --------------------------------------------------------------------
 
-    /// Génère un identifiant de capture imprévisible.
+    /// Generates an unpredictable capture id.
     pub fn new_capture_id(&self) -> Result<CaptureId> {
         Ok(CaptureId::from_random(random_bytes()?))
     }
 
-    /// Enregistre ou met à jour le manifeste d'une capture.
+    /// Records or updates the manifest of a capture.
     pub fn record_capture(&mut self, manifest: &CaptureManifest, project_root: &str) -> Result<()> {
         let json = serde_json::to_string(manifest).map_err(|e| Error::Internal(e.to_string()))?;
         let updated = self
@@ -402,7 +402,7 @@ impl Registry {
             })
     }
 
-    /// Captures non rattachées d'un projet, les plus récentes d'abord.
+    /// Unattached captures of a project, most recent first.
     pub fn unattached_captures(&self, project_root: &str, limit: u32) -> Result<Vec<CaptureId>> {
         let mut stmt = self
             .conn
@@ -418,8 +418,8 @@ impl Registry {
             .collect()
     }
 
-    /// Rattache une capture à une investigation du même projet. Idempotent ; une capture
-    /// déjà rattachée à une autre investigation produit `CONFLICT`.
+    /// Attaches a capture to an investigation of the same project. Idempotent; a capture
+    /// already attached to another investigation yields `CONFLICT`.
     pub fn attach_capture(
         &mut self,
         capture: &CaptureId,
@@ -472,7 +472,7 @@ impl Registry {
         tx.commit().map_err(db_err)
     }
 
-    /// Association session hôte ↔ capture (audit, nettoyage), jamais utilisée comme autorisation.
+    /// Host session ↔ capture association (audit, cleanup), never used as an authorisation.
     pub fn record_host_session(
         &mut self,
         host_session_id: &str,
@@ -489,11 +489,11 @@ impl Registry {
 
     // --- Budget ---------------------------------------------------------------------
 
-    /// Débite le budget d'une investigation de façon atomique entre processus.
+    /// Debits an investigation's budget atomically across processes.
     ///
-    /// `call_id` rend l'opération idempotente : un second débit avec le même identifiant ne
-    /// compte pas deux fois. Avec un plafond dur, un débit qui le dépasserait est refusé
-    /// (`BUDGET_EXHAUSTED`) sans rien enregistrer.
+    /// `call_id` makes the operation idempotent: a second debit with the same id is not
+    /// counted twice. With a hard cap, a debit that would exceed it is refused
+    /// (`BUDGET_EXHAUSTED`) and nothing is recorded.
     pub fn debit_budget(
         &mut self,
         investigation: &InvestigationId,
@@ -562,10 +562,10 @@ impl Registry {
         )
     }
 
-    // --- Historique des preuves transmises -------------------------------------------
+    // --- History of transmitted evidence ---------------------------------------------
 
-    /// Marque des références comme transmises (`seen`) par une requête. Retourne le nombre de
-    /// références nouvellement marquées.
+    /// Marks references as transmitted (`seen`) by a query. Returns the number of newly
+    /// marked references.
     pub fn mark_seen(
         &mut self,
         investigation: &InvestigationId,
@@ -589,7 +589,7 @@ impl Registry {
         Ok(added)
     }
 
-    /// Requête qui a transmis la référence en premier, si elle l'a été.
+    /// Query that first transmitted the reference, if any.
     pub fn seen_in(
         &self,
         investigation: &InvestigationId,

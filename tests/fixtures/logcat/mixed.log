@@ -1,0 +1,5 @@
+--------- beginning of main
+11-20 10:42:15.220  2104  2131 W MediaDrmBridge: threadtime line
+11-20 10:42:15.221 I/ORB     (  301): time line
+E/AndroidRuntime( 2104): brief line
+not a logcat line at all

@@ -1,0 +1,6 @@
+--------- beginning of main
+11-20 10:42:15.220 W/MediaDrmBridge( 2104): Waiting for key
+11-20 10:42:15.221 I/ORB     (  301): bridge request getCurrentChannel id=42
+11-20 10:42:16.000 E/AndroidRuntime( 2104): FATAL EXCEPTION: main
+11-20 10:42:16.000 E/AndroidRuntime( 2104): 	at com.example.Foo.bar(Foo.java:10)
+11-20 10:42:16.500 I/Foo(bar)( 1234): tag with parentheses

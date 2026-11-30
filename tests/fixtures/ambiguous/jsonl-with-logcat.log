@@ -1,0 +1,5 @@
+{"ts":"2026-11-20T13:55:00Z","level":"info","logger":"app","msg":"json first"}
+{"ts":"2026-11-20T13:55:01Z","level":"info","logger":"app","msg":"json second"}
+{"ts":"2026-11-20T13:55:02Z","level":"warn","logger":"app","msg":"json third"}
+11-20 13:55:03.000  2104  2131 W MediaDrmBridge: a logcat line mixed into JSON
+{"ts":"2026-11-20T13:55:04Z","level":"info","logger":"app","msg":"json fourth"}

@@ -1,4 +1,4 @@
-//! Ingestion : sources, snapshots, découpage et pipeline (spec section 6.1).
+//! Ingestion: sources, snapshots, framing and pipeline (spec section 6.1).
 
 pub mod framing;
 pub mod pipeline;

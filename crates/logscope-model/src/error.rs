@@ -1,13 +1,13 @@
-//! Erreurs typées partagées (spec section 10.2).
+//! Shared typed errors (spec section 10.2).
 //!
-//! Aucun message d'erreur ne contient automatiquement le contenu brut d'une ligne de log.
+//! No error message ever includes the raw content of a log line automatically.
 
 use std::path::PathBuf;
 
-/// Résultat LogScope.
+/// LogScope result.
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
-/// Erreur LogScope. Le code stable exposé aux clients est donné par [`Error::code`].
+/// LogScope error. The stable code exposed to clients is given by [`Error::code`].
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
@@ -52,7 +52,7 @@ pub enum Error {
 }
 
 impl Error {
-    /// Code stable, indépendant du message.
+    /// Stable code, independent of the message.
     pub fn code(&self) -> &'static str {
         match self {
             Error::InvalidQuery(_) => "INVALID_QUERY",
@@ -75,7 +75,7 @@ impl Error {
         }
     }
 
-    /// Construit une erreur d'E/S rattachée à un chemin.
+    /// Builds an I/O error attached to a path.
     pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
         Error::Io {
             path: path.into(),

@@ -1,15 +1,15 @@
-//! Cœur du moteur LogScope.
+//! Core of the LogScope engine.
 //!
-//! - [`ingest`] : sources, snapshots immuables, découpage en enregistrements, pipeline.
-//! - [`formats`] : contrats de backends de format, registry, détection, backend texte.
-//! - [`store`] : stockage des événements. M1 fournit un stockage simple en mémoire ; l'index
-//!   colonnaire arrive en M3.
+//! - [`ingest`]: sources, immutable snapshots, framing into records, pipeline.
+//! - [`formats`]: format backend contracts, registry, detection, text/logcat/JSONL backends.
+//! - [`store`]: event storage. M1 provides a simple in-memory store; the columnar index
+//!   arrives in M3.
 //!
-//! Les modules `engine`, `profiles` et `render` arrivent à partir de M3 (spec section 3.1).
+//! The `engine`, `profiles` and `render` modules arrive from M3 (spec section 3.1).
 
 pub mod formats;
 pub mod ingest;
 pub mod store;
 
-/// Version du schéma des données sérialisées de ce composant.
+/// Schema version of the data serialised by this component.
 pub const SCHEMA_VERSION: u32 = 1;

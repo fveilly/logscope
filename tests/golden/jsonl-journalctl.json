@@ -1,0 +1,115 @@
+{
+  "case": "jsonl-journalctl",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "_SYSTEMD_UNIT": "orders.service"
+      },
+      "component": "orders-api",
+      "len": 169,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Started orders API",
+      "native_severity": "6",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795182900034000000
+        }
+      }
+    },
+    {
+      "at": "170",
+      "attributes": {
+        "_SYSTEMD_UNIT": "orders.service"
+      },
+      "component": "orders-api",
+      "len": 169,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "upstream timed out",
+      "native_severity": "3",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795183320000000000
+        }
+      }
+    },
+    {
+      "at": "340",
+      "attributes": {
+        "_TRANSPORT": "kernel"
+      },
+      "component": "kernel",
+      "len": 129,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "{\"__REALTIME_TIMESTAMP\":\"1795183321000000\",\"PRIORITY\":\"4\",\"SYSLOG_IDENTIFIER\":\"kernel\",\"MESSAGE\":[104,105],\"_TRANSPORT\":\"kernel\"}",
+      "native_severity": "4",
+      "pid": null,
+      "quality": "partial",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795183321000000000
+        }
+      }
+    }
+  ],
+  "fixture": "jsonl/journalctl.jsonl",
+  "report": {
+    "backend": "jsonl",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "jsonl",
+        "score": "0.970",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 3,
+    "framing": {
+      "bytes": 470,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 3,
+      "records": 3,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 2,
+      "partial": 1,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

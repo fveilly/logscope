@@ -1,4 +1,4 @@
-//! `logscope-corpus` : corpus d'incidents déterministe et baselines de M0.
+//! `logscope-corpus`: deterministic incident corpus and M0 baselines.
 
 #![allow(clippy::print_stdout)]
 
@@ -28,25 +28,25 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Cmd {
-    /// Génère incidents et bruit de référence ; écrit les empreintes si demandé.
+    /// Generates the incidents and the reference noise; writes the digests if asked.
     Generate {
         #[arg(long, default_value = "corpus/generated")]
         out: PathBuf,
-        /// Tailles de bruit supplémentaires en MiB (10 est toujours généré).
+        /// Extra noise sizes in MiB (10 is always generated).
         #[arg(long, value_delimiter = ',')]
         noise_mib: Vec<u64>,
-        /// Écrit les empreintes du jeu de référence dans ce fichier.
+        /// Writes the digests of the reference set to this file.
         #[arg(long)]
         write_checksums: Option<PathBuf>,
     },
-    /// Régénère le jeu de référence et le compare aux empreintes versionnées.
+    /// Regenerates the reference set and compares it with the versioned digests.
     Verify {
         #[arg(long, default_value = "corpus/generated")]
         out: PathBuf,
         #[arg(long, default_value = "corpus/checksums.sha256")]
         expected: PathBuf,
     },
-    /// Baseline grep/ripgrep : performance sur le bruit et rappel des preuves par incident.
+    /// grep/ripgrep baseline: performance on noise and evidence recall per incident.
     BaselineGrep {
         #[arg(long, default_value = "corpus/generated")]
         corpus: PathBuf,
@@ -63,7 +63,7 @@ enum Cmd {
         #[arg(long, default_value = "bench-out/baseline-grep.json")]
         out: PathBuf,
     },
-    /// Baseline des commandes fixtures : exécution native et redirection + grep.
+    /// Fixture command baseline: native run and redirect + grep.
     BaselineCommands {
         #[arg(long)]
         fixture: String,

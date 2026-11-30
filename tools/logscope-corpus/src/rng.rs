@@ -1,7 +1,7 @@
-//! Générateur pseudo-aléatoire déterministe et portable (SplitMix64).
+//! Deterministic, portable pseudo-random generator (SplitMix64).
 //!
-//! Le corpus doit être identique octet pour octet sur toutes les plateformes et versions de
-//! Rust : on n'utilise ni `rand` ni de flottants pour produire les données.
+//! The corpus must be identical byte for byte on every platform and Rust version: neither
+//! `rand` nor floating point is used to produce data.
 
 #[derive(Debug, Clone)]
 pub struct Rng(u64);
@@ -19,12 +19,12 @@ impl Rng {
         z ^ (z >> 31)
     }
 
-    /// Entier uniforme dans `[0, n)` ; `n` doit être non nul.
+    /// Uniform integer in `[0, n)`; `n` must be non-zero.
     pub fn below(&mut self, n: u64) -> u64 {
         self.next_u64() % n
     }
 
-    /// Entier uniforme dans `[lo, hi]`.
+    /// Uniform integer in `[lo, hi]`.
     pub fn range(&mut self, lo: u64, hi: u64) -> u64 {
         lo + self.below(hi - lo + 1)
     }
@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn sequence_is_frozen() {
-        // Valeurs de référence : toute modification casse la reproductibilité du corpus.
+        // Reference values: any change breaks the reproducibility of the corpus.
         let mut rng = Rng::new(42);
         let values: Vec<u64> = (0..3).map(|_| rng.next_u64()).collect();
         assert_eq!(

@@ -1,7 +1,7 @@
-//! Les fixtures de commandes doivent être reproductibles octet pour octet sur toutes les
-//! plateformes : leurs empreintes SHA-256 sont figées dans `expected-sha256.txt`.
+//! Command fixtures must be reproducible byte for byte on every platform: their SHA-256
+//! digests are frozen in `expected-sha256.txt`.
 //!
-//! Pour régénérer après un changement intentionnel :
+//! To regenerate after an intentional change:
 //! `FIXTURE_CMD_UPDATE=1 cargo test -p fixture-cmd`.
 
 use std::collections::BTreeMap;
@@ -10,8 +10,8 @@ use std::process::Command;
 
 use sha2::{Digest, Sha256};
 
-/// Cas de référence : (nom, arguments, code de sortie attendu).
-/// `slow` est exclu (dépend du temps) ; `interleave` n'est comparé que flux par flux.
+/// Reference cases: (name, arguments, expected exit code).
+/// `slow` is excluded (time dependent); `interleave` is only compared stream by stream.
 const CASES: &[(&str, &[&str], i32)] = &[
     ("interleave", &["interleave", "--lines", "1000"], 0),
     ("flood-stdout-1mib", &["flood", "--bytes", "1048576"], 0),

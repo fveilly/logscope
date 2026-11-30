@@ -1,0 +1,158 @@
+{
+  "case": "command-adb-logcat-no-hint",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 27,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "--------- beginning of main",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "28",
+      "component": null,
+      "len": 64,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "11-20 10:42:15.220  2104  2131 W MediaDrmBridge: Waiting for key",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "93",
+      "component": null,
+      "len": 46,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "* daemon not running; starting now at tcp:5037",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "140",
+      "component": null,
+      "len": 29,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "* daemon started successfully",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "170",
+      "component": null,
+      "len": 57,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "11-20 10:42:15.221   301   333 I ORB     : bridge request",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "228",
+      "component": null,
+      "len": 37,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "adb: warning: output may be truncated",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "266",
+      "component": null,
+      "len": 15,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "not parsed line",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "commands/adb-logcat-d.log",
+  "report": {
+    "backend": "text",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.420",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 7,
+    "framing": {
+      "bytes": 282,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 7,
+      "records": 7,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 7,
+      "full": 0,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "fallback",
+    "warning": true
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "case": "logcat-brief",
+  "events": [
+    {
+      "at": "0",
+      "component": "MediaDrmBridge",
+      "len": 40,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Waiting for key",
+      "native_severity": "W",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "41",
+      "component": "ORB",
+      "len": 33,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "bridge request",
+      "native_severity": "I",
+      "pid": 301,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "75",
+      "component": "AndroidRuntime",
+      "len": 46,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "FATAL EXCEPTION: main",
+      "native_severity": "E",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "122",
+      "component": null,
+      "len": 28,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "empty tag",
+      "native_severity": "D",
+      "pid": 777,
+      "quality": "full",
+      "severity": "debug",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "logcat/brief.log",
+  "report": {
+    "backend": "logcat",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.980",
+        "variant": "brief"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 4,
+    "framing": {
+      "bytes": 151,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 4,
+      "records": 4,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 4,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

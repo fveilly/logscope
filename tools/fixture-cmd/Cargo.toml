@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-description = "Programmes de commande déterministes pour les tests de capture (M0, M5.1)"
+description = "Deterministic command programs for capture tests (M0, M5.1)"
 
 [dependencies]
 clap.workspace = true

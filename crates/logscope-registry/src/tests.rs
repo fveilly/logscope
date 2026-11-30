@@ -168,7 +168,7 @@ fn captures_attach_only_within_same_project() {
     assert_eq!(record.investigation_id, Some(inv.id.clone()));
     assert_eq!(record.manifest.outcome, ProcessOutcome::Exited { code: 0 });
 
-    // Un autre projet ne peut pas écraser le manifeste.
+    // Another project cannot overwrite the manifest.
     assert_eq!(
         registry
             .record_capture(&manifest(cap.clone()), "/project-b")

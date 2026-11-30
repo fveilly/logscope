@@ -1,22 +1,22 @@
-//! Bruit de fond réaliste : box Android TV (logcat threadtime) et service HTTP (JSONL).
+//! Realistic background noise: Android TV box (logcat threadtime) and HTTP service (JSONL).
 //!
-//! Le bruit contient volontairement des erreurs et avertissements sans rapport (Bluetooth,
-//! underruns audio, SSL), des tags vendor inconnus bénins et des répétitions, pour qu'un
-//! classement naïf par sévérité ou par rareté ne suffise pas.
+//! The noise deliberately contains unrelated errors and warnings (Bluetooth, audio
+//! underruns, SSL), harmless unknown vendor tags and repetitions, so that a naive ranking
+//! by severity or rarity is not enough.
 
 use serde_json::json;
 
 use crate::model::{Body, Record};
 use crate::rng::Rng;
 
-/// Source de bruit logcat. Dans les gabarits : `#` = entier < 10000, `%` = 8 chiffres hexa,
-/// `@` = entier < 100.
+/// Logcat noise source. In templates: `#` = integer < 10000, `%` = 8 hex digits,
+/// `@` = integer < 100.
 struct Source {
     pid: u32,
     tids: &'static [u32],
     tag: &'static str,
     weight: u64,
-    /// Niveaux tirés uniformément.
+    /// Levels drawn uniformly.
     levels: &'static str,
     templates: &'static [&'static str],
 }
@@ -206,7 +206,7 @@ fn fill(template: &str, rng: &mut Rng) -> String {
     out
 }
 
-/// Générateur de bruit logcat à cadence irrégulière (1 à 40 ms entre deux lignes).
+/// Logcat noise generator with an irregular pace (1 to 40 ms between two lines).
 pub struct LogcatNoise {
     rng: Rng,
     t_ms: u64,
@@ -252,7 +252,7 @@ impl LogcatNoise {
         )
     }
 
-    /// Bruit jusqu'à `end_ms` (exclu).
+    /// Noise up to `end_ms` (excluded).
     pub fn until(mut self, end_ms: u64) -> Vec<Record> {
         let mut out = Vec::new();
         loop {
@@ -265,7 +265,7 @@ impl LogcatNoise {
     }
 }
 
-/// En-têtes de buffers logcat au début d'une capture `logcat -d`.
+/// Logcat buffer headers at the start of a `logcat -d` capture.
 pub fn buffer_headers() -> Vec<Record> {
     vec![
         Record::noise(0, Body::Raw("--------- beginning of main".to_owned())),
@@ -273,7 +273,7 @@ pub fn buffer_headers() -> Vec<Record> {
     ]
 }
 
-/// Générateur de bruit JSONL d'un service HTTP (`orders-api`).
+/// JSONL noise generator for an HTTP service (`orders-api`).
 pub struct JsonNoise {
     rng: Rng,
     t_ms: u64,

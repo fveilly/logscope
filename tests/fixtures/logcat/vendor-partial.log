@@ -1,0 +1,9 @@
+--------- beginning of kernel
+11-20 10:42:15.000     0     0 I kernel  : [  123.456789] hdmitx: hpd=1
+<6>[  124.000001] hdmitx: raw kernel line without logcat header
+11-20 10:42:15.100   345   351 I vhal_dpx: hdcp22 auth start
+    continuation indented without header
+11-20 10:42:15.200   345   351 E         : message with empty tag
+garbage from a vendor daemon
+11-20 10:42:15.300   345   351 W vhal_dpx: hdcp22 auth fail rx_status=0x0d
+11-20 10:42:1

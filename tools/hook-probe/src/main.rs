@@ -1,15 +1,15 @@
-//! `hook-probe` : sonde du spike hooks de M0 (spec section 11.5).
+//! `hook-probe`: probe for the M0 hooks spike (spec section 11.5).
 //!
-//! Usage dans la configuration de hooks Claude Code : `hook-probe <pre|post|failure>`.
+//! Usage in the Claude Code hooks configuration: `hook-probe <pre|post|failure>`.
 //!
-//! - Journalise chaque entrée reçue (une ligne JSON) dans `$LOGSCOPE_SPIKE_OUT`, ou à défaut
+//! - Logs every input received (one JSON line) to `$LOGSCOPE_SPIKE_OUT`, or by default
 //!   `$CLAUDE_PROJECT_DIR/spikes/hooks/out/events.jsonl`.
-//! - N'agit **que** sur les commandes contenant un marqueur explicite :
-//!   - `pre` + `LOGSCOPE_SPIKE_REWRITE` : remplace le marqueur par `REWRITTEN_BY_HOOK` via
-//!     `updatedInput`, en recopiant tous les autres champs ; aucune décision de permission.
-//!   - `post` + `LOGSCOPE_SPIKE_REPLACE` : remplace `stdout` via `updatedToolOutput`, en partant
-//!     de la réponse originale et en conservant tous ses autres champs.
-//! - Ne bloque jamais : code de sortie 0 dans tous les cas, même sur erreur interne.
+//! - Acts **only** on commands containing an explicit marker:
+//!   - `pre` + `LOGSCOPE_SPIKE_REWRITE`: replaces the marker with `REWRITTEN_BY_HOOK` through
+//!     `updatedInput`, copying every other field; no permission decision.
+//!   - `post` + `LOGSCOPE_SPIKE_REPLACE`: replaces `stdout` through `updatedToolOutput`,
+//!     starting from the original response and keeping all its other fields.
+//! - Never blocks: exit code 0 in every case, even on internal errors.
 
 use std::io::{Read, Write};
 use std::path::PathBuf;

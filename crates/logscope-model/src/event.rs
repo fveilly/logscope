@@ -1,7 +1,8 @@
-//! Événement produit par un parser (spec section 4.1).
+//! Event produced by a parser (spec section 4.1).
 //!
-//! `ParsedEvent<'a>` emprunte les octets du chunk ou du tampon du parser : il ne survit pas à
-//! l'appel `EventSink::accept`. Le stockage colonnaire interné (M3) copie ce qu'il conserve.
+//! `ParsedEvent<'a>` borrows the bytes of the current chunk or of the parser's own buffer: it
+//! does not outlive the `EventSink::accept` call. The interned columnar store (M3) copies what
+//! it keeps.
 
 use std::ops::Range;
 
@@ -10,12 +11,12 @@ use serde::{Deserialize, Serialize};
 use crate::severity::Severity;
 use crate::time::EventTime;
 
-/// Plage d'octets d'un enregistrement dans le snapshot décodé, terminaison de ligne exclue.
+/// Byte range of a record in the decoded snapshot, line terminator excluded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct RawSpan {
     pub byte_start: u64,
     pub byte_len: u32,
-    /// 0 si l'enregistrement n'est pas segmenté ; sinon rang du segment d'une ligne trop longue.
+    /// 0 when the record is not segmented; otherwise the rank of a segment of an over-long line.
     pub segment: u16,
 }
 
@@ -25,7 +26,7 @@ impl RawSpan {
     }
 }
 
-/// Lignes d'origine (numérotées à partir de 1, bornes incluses).
+/// Original lines (numbered from 1, inclusive bounds).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct LineRange {
     pub start: u64,
@@ -41,7 +42,7 @@ impl LineRange {
     }
 }
 
-/// Valeur d'attribut typée, empruntée.
+/// Typed, borrowed attribute value.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AttrValue<'a> {
     Str(&'a str),
@@ -51,26 +52,26 @@ pub enum AttrValue<'a> {
     Null,
 }
 
-/// Qualité du parsing d'un événement.
+/// How well a record was parsed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ParseQuality {
-    /// Tous les champs attendus par le format ont été reconnus.
+    /// Every field the format expects was recognised.
     Full,
-    /// Format reconnu mais certains champs manquent ou sont invalides.
+    /// The format was recognised but some fields are missing or invalid.
     Partial,
-    /// Enregistrement non reconnu par le format, conservé comme texte.
+    /// The record was not recognised by the format and is kept as text.
     Unparsed,
-    /// Backend de repli (texte générique) : aucun champ structuré attendu.
+    /// Fallback backend (generic text): no structured field is expected.
     Fallback,
 }
 
-/// Événement normalisé produit par un parser.
+/// Normalised event produced by a parser.
 #[derive(Debug, Clone)]
 pub struct ParsedEvent<'a> {
     pub raw: RawSpan,
     pub lines: LineRange,
-    /// Octets bruts couverts par `raw` (terminaisons internes comprises pour un groupe).
+    /// Raw bytes covered by `raw` (inner line terminators included for a group).
     pub raw_bytes: &'a [u8],
     pub time: EventTime,
     pub severity: Option<Severity>,
@@ -80,14 +81,18 @@ pub struct ParsedEvent<'a> {
     pub thread_id: Option<u32>,
     pub process_name: Option<&'a str>,
     pub thread_name: Option<&'a str>,
-    /// Message, relatif à `raw_bytes`.
+    /// Message, relative to `raw_bytes`.
     pub message: Range<u32>,
+    /// Decoded message when it is not a verbatim slice of the raw bytes (for example a JSON
+    /// string with escapes). When set, it takes precedence over `message`, which then covers
+    /// the encoded form.
+    pub decoded_message: Option<&'a str>,
     pub attributes: &'a [(&'a str, AttrValue<'a>)],
     pub parse_quality: ParseQuality,
 }
 
 impl<'a> ParsedEvent<'a> {
-    /// Événement minimal : tout l'enregistrement est le message, aucun champ structuré.
+    /// Minimal event: the whole record is the message, no structured field.
     pub fn text(
         raw: RawSpan,
         lines: LineRange,
@@ -107,13 +112,17 @@ impl<'a> ParsedEvent<'a> {
             process_name: None,
             thread_name: None,
             message: 0..raw.byte_len,
+            decoded_message: None,
             attributes: &[],
             parse_quality: quality,
         }
     }
 
-    /// Octets du message.
+    /// Message bytes: the decoded message if any, otherwise the `message` slice of the raw bytes.
     pub fn message_bytes(&self) -> &'a [u8] {
+        if let Some(decoded) = self.decoded_message {
+            return decoded.as_bytes();
+        }
         let start = self.message.start as usize;
         let end = (self.message.end as usize).min(self.raw_bytes.len());
         &self.raw_bytes[start.min(end)..end]
@@ -136,5 +145,18 @@ mod tests {
         assert_eq!(event.message_bytes(), bytes);
         assert_eq!(event.raw.byte_end(), 18);
         assert_eq!(event.time, EventTime::Unknown);
+    }
+
+    #[test]
+    fn decoded_message_takes_precedence() {
+        let bytes = br#"{"msg":"a\"b"}"#;
+        let raw = RawSpan {
+            byte_start: 0,
+            byte_len: bytes.len() as u32,
+            segment: 0,
+        };
+        let mut event = ParsedEvent::text(raw, LineRange::single(1), bytes, ParseQuality::Full);
+        event.decoded_message = Some("a\"b");
+        assert_eq!(event.message_bytes(), b"a\"b");
     }
 }

@@ -1,8 +1,11 @@
-//! Backends de format, registry et détection (spec sections 5 et 5.1).
+//! Format backends, registry and detection (spec sections 5 and 5.1).
 //!
-//! Ajouter un format = implémenter [`FormatBackend`] et l'enregistrer dans un
-//! [`FormatRegistry`] ; aucun service (classement, requêtes, MCP) n'est modifié.
+//! Adding a format means implementing [`FormatBackend`] and registering it in a
+//! [`FormatRegistry`]; no service (ranking, queries, MCP) changes.
 
+pub mod hints;
+pub mod jsonl;
+pub mod logcat;
 pub mod text;
 
 use std::collections::BTreeMap;
@@ -14,13 +17,13 @@ use serde::Serialize;
 
 use crate::ingest::InputRecord;
 
-/// Résultat d'une sonde de format.
+/// Result of a format probe.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DetectionResult {
-    /// Confiance dans [0, 1].
+    /// Confidence in [0, 1].
     pub score: f32,
     pub reasons: Vec<String>,
-    /// Variante détectée (par exemple `threadtime`).
+    /// Detected variant (for example `threadtime`).
     pub variant: Option<String>,
 }
 
@@ -34,8 +37,8 @@ impl DetectionResult {
     }
 }
 
-/// Configuration d'un parser : options textuelles propres au backend. Ordonnée, donc
-/// hachable de façon stable pour les clés de cache (spec section 6.3).
+/// Parser configuration: backend-specific textual options. Ordered, so it hashes stably for
+/// cache keys (spec section 6.3).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize)]
 pub struct ParserConfig {
     pub options: BTreeMap<String, String>,
@@ -51,7 +54,7 @@ impl ParserConfig {
         self.options.get(key).map(String::as_str)
     }
 
-    /// Refuse les options inconnues : une faute de frappe ne doit pas passer inaperçue.
+    /// Rejects unknown options: a typo must not go unnoticed.
     pub fn reject_unknown(&self, backend: &str, known: &[&str]) -> Result<()> {
         match self.options.keys().find(|k| !known.contains(&k.as_str())) {
             Some(key) => Err(Error::InvalidQuery(format!(
@@ -63,34 +66,38 @@ impl ParserConfig {
     }
 }
 
-/// Reçoit les événements d'un parser. L'événement emprunté n'est valide que pendant l'appel.
+/// Receives the events of a parser. A borrowed event is only valid during the call.
 pub trait EventSink {
     fn accept(&mut self, event: &ParsedEvent<'_>) -> Result<()>;
 }
 
-/// Parser à état : il peut retenir des enregistrements (continuations multilignes) et doit
-/// tout émettre dans [`EventParser::finish`].
+/// Stateful parser: it may hold records back (multi-line continuations) and must emit
+/// everything in [`EventParser::finish`]. Events must be emitted in increasing
+/// `(byte_start, segment)` order.
 pub trait EventParser: Send {
     fn push(&mut self, record: &InputRecord<'_>, out: &mut dyn EventSink) -> Result<()>;
     fn finish(&mut self, out: &mut dyn EventSink) -> Result<()>;
 }
 
-/// Backend de format, enregistré statiquement.
+/// Format backend, registered statically.
 pub trait FormatBackend: Send + Sync {
     fn id(&self) -> &'static str;
     fn version(&self) -> &'static str;
-    /// Évalue un échantillon de lignes complètes.
+    /// Scores a sample made of complete lines.
     fn probe(&self, sample: &[u8]) -> DetectionResult;
     fn create_parser(&self, config: &ParserConfig) -> Result<Box<dyn EventParser>>;
 }
 
-/// Comment le backend a été choisi.
+/// How the backend was chosen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SelectionMode {
     Explicit,
     Detected,
-    /// Aucun candidat suffisamment sûr : texte générique, signalé.
+    /// A non-binding hint (for example from the command that produced the output) was
+    /// confirmed by the content.
+    Hinted,
+    /// No confident candidate: generic text, reported as a warning.
     Fallback,
 }
 
@@ -101,7 +108,7 @@ pub struct Candidate {
     pub detection: DetectionResult,
 }
 
-/// Choix de backend, avec les candidats évalués.
+/// Selected backend, with every evaluated candidate.
 #[derive(Clone)]
 pub struct Selection {
     pub backend: Arc<dyn FormatBackend>,
@@ -121,11 +128,13 @@ impl fmt::Debug for Selection {
     }
 }
 
-/// Seuils de sélection automatique (spec section 5.1).
+/// Automatic selection thresholds (spec section 5.1).
 #[derive(Debug, Clone, Copy)]
 pub struct DetectionThresholds {
     pub min_score: f32,
     pub min_margin: f32,
+    /// Minimum score for a hinted format to be accepted without the margin rule.
+    pub min_hint_score: f32,
 }
 
 impl Default for DetectionThresholds {
@@ -133,14 +142,15 @@ impl Default for DetectionThresholds {
         Self {
             min_score: 0.5,
             min_margin: 0.15,
+            min_hint_score: 0.3,
         }
     }
 }
 
-/// Identifiant du backend de repli, toujours enregistré par [`FormatRegistry::with_builtin`].
+/// Fallback backend, always registered by [`FormatRegistry::with_builtin`].
 pub const FALLBACK_FORMAT: &str = text::TEXT_FORMAT_ID;
 
-/// Registre des backends.
+/// Backend registry.
 #[derive(Clone)]
 pub struct FormatRegistry {
     backends: Vec<Arc<dyn FormatBackend>>,
@@ -157,7 +167,7 @@ impl fmt::Debug for FormatRegistry {
 }
 
 impl FormatRegistry {
-    /// Registre vide (tests, intégrations sur mesure).
+    /// Empty registry (tests, custom integrations).
     pub fn empty() -> Self {
         Self {
             backends: Vec::new(),
@@ -165,12 +175,18 @@ impl FormatRegistry {
         }
     }
 
-    /// Registre avec les backends intégrés. M1 : texte générique.
+    /// Registry with the built-in backends: generic text, Android logcat, JSON Lines.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
-        registry
-            .register(Arc::new(text::TextBackend))
-            .expect("builtin backends have unique ids");
+        for backend in [
+            Arc::new(text::TextBackend) as Arc<dyn FormatBackend>,
+            Arc::new(logcat::LogcatBackend),
+            Arc::new(jsonl::JsonlBackend),
+        ] {
+            registry
+                .register(backend)
+                .expect("built-in backends have unique ids");
+        }
         registry
     }
 
@@ -193,7 +209,7 @@ impl FormatRegistry {
         self.backends.iter().map(|b| b.id()).collect()
     }
 
-    /// Évalue tous les backends ; tri par score décroissant puis par identifiant.
+    /// Scores every backend; sorted by decreasing score, then by id.
     pub fn detect(&self, sample: &[u8]) -> Vec<Candidate> {
         let mut candidates: Vec<Candidate> = self
             .backends
@@ -213,9 +229,23 @@ impl FormatRegistry {
         candidates
     }
 
-    /// Choisit un backend : explicite si `explicit` est donné, sinon par détection avec
-    /// seuils de score et de marge, sinon repli texte signalé.
+    /// Chooses a backend without a hint. See [`FormatRegistry::select_with_hint`].
     pub fn select(&self, sample: &[u8], explicit: Option<&str>) -> Result<Selection> {
+        self.select_with_hint(sample, explicit, None)
+    }
+
+    /// Chooses a backend:
+    /// 1. `explicit` wins if given (unknown id is an error);
+    /// 2. a non-binding `hint` is used if the content scores at least `min_hint_score` for
+    ///    it and no other structured format scores higher;
+    /// 3. otherwise detection with score and margin thresholds;
+    /// 4. otherwise the generic text fallback, with a warning.
+    pub fn select_with_hint(
+        &self,
+        sample: &[u8],
+        explicit: Option<&str>,
+        hint: Option<&str>,
+    ) -> Result<Selection> {
         let candidates = self.detect(sample);
         if let Some(id) = explicit {
             let backend = self.get(id).ok_or_else(|| {
@@ -231,14 +261,29 @@ impl FormatRegistry {
                 warning: None,
             });
         }
-        let best = candidates.iter().find(|c| c.id != FALLBACK_FORMAT);
-        let runner_up = best.and_then(|b| {
-            candidates
-                .iter()
-                .find(|c| c.id != FALLBACK_FORMAT && c.id != b.id)
-        });
+        let structured: Vec<&Candidate> = candidates
+            .iter()
+            .filter(|c| c.id != FALLBACK_FORMAT)
+            .collect();
+        let best = structured.first().copied();
+
+        if let Some(hint) = hint
+            && let Some(hinted) = structured.iter().find(|c| c.id == hint)
+            && hinted.detection.score >= self.thresholds.min_hint_score
+            && best.is_some_and(|b| b.detection.score <= hinted.detection.score)
+            && let Some(backend) = self.get(hinted.id)
+        {
+            return Ok(Selection {
+                backend,
+                mode: SelectionMode::Hinted,
+                candidates,
+                warning: None,
+            });
+        }
+
         if let Some(best) = best {
-            let margin = best.detection.score - runner_up.map_or(0.0, |r| r.detection.score);
+            let runner_up = structured.get(1).map_or(0.0, |r| r.detection.score);
+            let margin = best.detection.score - runner_up;
             if best.detection.score >= self.thresholds.min_score
                 && margin >= self.thresholds.min_margin
             {
@@ -260,7 +305,7 @@ impl FormatRegistry {
         })?;
         let warning = match best {
             Some(b) => format!(
-                "no format detected with enough confidence (best: {} at {:.2}); using generic text. Use --format to choose explicitly.",
+                "no format detected with enough confidence (best: {} at {:.2}); using generic text. Choose a format explicitly to override.",
                 b.id, b.detection.score
             ),
             None => "using generic text (no structured format registered)".to_owned(),
@@ -279,7 +324,7 @@ mod tests {
     use super::*;
     use logscope_model::{LineRange, ParseQuality};
 
-    /// Backend de test : reconnaît les lignes commençant par `FAKE `.
+    /// Test backend: recognises lines starting with `FAKE `.
     struct FakeBackend {
         id: &'static str,
         score: f32,
@@ -332,6 +377,14 @@ mod tests {
     }
 
     #[test]
+    fn builtin_backends_are_registered() {
+        assert_eq!(
+            FormatRegistry::with_builtin().ids(),
+            ["text", "logcat", "jsonl"]
+        );
+    }
+
+    #[test]
     fn detects_confident_backend() {
         let r = registry_with(&[("fake", 0.9)]);
         let s = r.select(b"FAKE line\n", None).unwrap();
@@ -353,6 +406,25 @@ mod tests {
             weak.select(b"FAKE x\n", None).unwrap().mode,
             SelectionMode::Fallback
         );
+    }
+
+    #[test]
+    fn hint_resolves_ambiguity_but_never_overrides_content() {
+        let ambiguous = registry_with(&[("fake_a", 0.8), ("fake_b", 0.8)]);
+        let s = ambiguous
+            .select_with_hint(b"FAKE line\n", None, Some("fake_b"))
+            .unwrap();
+        assert_eq!((s.backend.id(), s.mode), ("fake_b", SelectionMode::Hinted));
+
+        // Hinted format absent from the content: detection or fallback, never the hint.
+        let r = registry_with(&[("fake", 0.9)]);
+        let s = r.select_with_hint(b"plain\n", None, Some("fake")).unwrap();
+        assert_eq!(s.mode, SelectionMode::Fallback);
+
+        // Another format clearly matches better: the hint is ignored.
+        let r = registry_with(&[("strong", 0.95), ("weak", 0.4)]);
+        let s = r.select_with_hint(b"FAKE x\n", None, Some("weak")).unwrap();
+        assert_eq!(s.backend.id(), "strong");
     }
 
     #[test]

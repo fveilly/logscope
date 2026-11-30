@@ -1,14 +1,14 @@
-//! Contrats de capture de processus (spec sections 4.2.1 et 11.4).
+//! Process capture contracts (spec sections 4.2.1 and 11.4).
 //!
-//! Le manifeste décrit une exécution déjà terminée de `logscope run`. Il distingue le succès
-//! d'exécution du processus, la complétude de la capture et l'état d'indexation : aucun des
-//! trois n'implique les autres.
+//! The manifest describes a finished `logscope run` execution. It keeps the process
+//! outcome, the capture completeness and the indexing state apart: none of the three
+//! implies the others.
 
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{CaptureId, InvestigationId, SnapshotId};
 
-/// Version du schéma de manifeste. Incrémentée à chaque changement incompatible.
+/// Manifest schema version. Incremented on every incompatible change.
 pub const MANIFEST_SCHEMA_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -18,38 +18,38 @@ pub enum StreamKind {
     Stderr,
 }
 
-/// Résultat natif du processus.
+/// Native outcome of the process.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ProcessOutcome {
-    /// Fin normale avec le code natif.
+    /// Normal exit with the native code.
     Exited { code: i32 },
-    /// Terminaison par signal (Unix) ou code de terminaison traduit (Windows).
+    /// Terminated by a signal (Unix) or a translated termination code (Windows).
     Signaled { signal: i32, description: String },
-    /// Arrêt après dépassement du délai configuré.
+    /// Stopped after the configured timeout.
     TimedOut { after_ms: u64 },
-    /// Annulation demandée par l'utilisateur ou le client.
+    /// Cancelled by the user or the client.
     Cancelled,
-    /// Le programme n'a pas pu démarrer.
+    /// The program could not start.
     FailedToStart { reason: String },
-    /// Exécution en cours ou état inconnu (manifeste écrit avant la fin).
+    /// Still running or unknown state (manifest written before the end).
     Unknown,
 }
 
-/// Complétude de la capture d'un flux ou d'une exécution.
+/// Completeness of the capture of one stream or of a whole run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum CaptureCompleteness {
-    /// Tous les octets émis ont été capturés.
+    /// Every emitted byte was captured.
     Complete,
-    /// Capture partielle : motifs et plages connues.
+    /// Partial capture: known reasons and ranges.
     Partial {
         reasons: Vec<String>,
         missing_ranges: Vec<ByteRange>,
     },
-    /// Complétude non prouvée (par exemple sortie importée par un hook).
+    /// Completeness not proven (for example output imported by a hook).
     Unknown,
-    /// Aucune donnée disponible.
+    /// No data available.
     Unavailable { reason: String },
 }
 
@@ -59,7 +59,7 @@ pub struct ByteRange {
     pub end: u64,
 }
 
-/// Invocation telle qu'affichable : arguments et chemins déjà redacted, aucun environnement.
+/// Invocation as displayable: arguments and paths already redacted, no environment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RedactedInvocation {
     pub program: String,
@@ -67,21 +67,21 @@ pub struct RedactedInvocation {
     pub cwd: String,
 }
 
-/// Un flux capturé, figé en snapshot. La séquence de réception reflète l'ordre d'observation
-/// par le collecteur, pas l'ordre exact des écritures du processus entre les deux flux.
+/// One captured stream, frozen as a snapshot. The receive sequence reflects the order in
+/// which the collector observed chunks, not the exact write order across both streams.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StreamCapture {
     pub stream: StreamKind,
     pub snapshot: Option<SnapshotId>,
     pub bytes: u64,
     pub chunks: u64,
-    /// Séquence de réception globale (deux flux confondus) du premier et du dernier chunk.
+    /// Global receive sequence (both streams together) of the first and last chunk.
     pub first_receive_seq: Option<u64>,
     pub last_receive_seq: Option<u64>,
     pub completeness: CaptureCompleteness,
 }
 
-/// Manifeste versionné d'une capture.
+/// Versioned manifest of a capture.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CaptureManifest {
     pub schema_version: u32,
@@ -96,7 +96,7 @@ pub struct CaptureManifest {
 }
 
 impl CaptureManifest {
-    /// Succès d'exécution au sens du processus (code 0), indépendamment de la capture.
+    /// Process-level success (exit code 0), regardless of the capture.
     pub fn process_succeeded(&self) -> bool {
         matches!(self.outcome, ProcessOutcome::Exited { code: 0 })
     }

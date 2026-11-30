@@ -1,4 +1,4 @@
-//! Écriture du corpus sur disque et empreintes de reproductibilité.
+//! Writes the corpus to disk and computes reproducibility digests.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -12,7 +12,7 @@ use crate::model::Annotation;
 use crate::noise::{LogcatNoise, buffer_headers};
 use crate::render::{Clock, render};
 
-/// Graine du bruit de baseline (combinée à la taille en MiB).
+/// Seed of the baseline noise (combined with the size in MiB).
 pub const NOISE_SEED: u64 = 0x1065_C09E;
 
 pub fn noise_file_name(mib: u64) -> String {
@@ -50,7 +50,7 @@ fn annotation_for(
     }
 }
 
-/// Écrit les incidents : `logs/` (fourni au système évalué) et `annotations/` (jamais fourni).
+/// Writes the incidents: `logs/` (given to the system under test) and `annotations/` (never given).
 pub fn write_incidents(out: &Path) -> Result<Vec<PathBuf>> {
     let logs = out.join("logs");
     let annotations = out.join("annotations");
@@ -78,7 +78,7 @@ pub fn write_incidents(out: &Path) -> Result<Vec<PathBuf>> {
     Ok(written)
 }
 
-/// Écrit un bruit logcat d'au plus `mib` MiB (lignes complètes uniquement).
+/// Writes logcat noise of at most `mib` MiB (complete lines only).
 pub fn write_noise(out: &Path, mib: u64) -> Result<PathBuf> {
     fs::create_dir_all(out)?;
     let target = mib * 1024 * 1024;
@@ -111,7 +111,7 @@ pub fn sha256_file(path: &Path) -> Result<String> {
         .collect())
 }
 
-/// Empreintes `sha256  chemin/relatif` triées par chemin, chemins avec `/`.
+/// Digests as `sha256  relative/path`, sorted by path, with `/` separators.
 pub fn checksums(root: &Path, files: &[PathBuf]) -> Result<String> {
     let mut entries = BTreeMap::new();
     for file in files {
@@ -130,7 +130,7 @@ pub fn checksums(root: &Path, files: &[PathBuf]) -> Result<String> {
         .collect())
 }
 
-/// Génère l'ensemble vérifié en CI : incidents + bruit de 10 MiB.
+/// Generates the set verified in CI: incidents + 10 MiB of noise.
 pub fn generate_reference_set(out: &Path) -> Result<String> {
     let mut files = write_incidents(out)?;
     files.push(write_noise(&out.join("noise"), 10)?);

@@ -1,9 +1,9 @@
-//! Snapshots immuables d'un contenu (ADR-0002, spec sections 4.2 et 6.1).
+//! Immutable content snapshots (ADR-0002, spec sections 4.2 and 6.1).
 //!
-//! Un snapshot identifie un contenu par son empreinte BLAKE3. Pour un fichier externe, une clé
-//! rapide (taille, date de modification, identité de fichier) détecte les modifications entre
-//! deux lectures ; elle n'est pas une preuve d'identité. Une modification qui conserverait
-//! taille, date et identité ne serait pas détectée sans recalcul de l'empreinte
+//! A snapshot identifies content by its BLAKE3 digest. For an external file, a quick key
+//! (size, modification time, file identity) detects changes between two reads; it is not a
+//! proof of identity. A change that kept the size, time and identity would go unnoticed
+//! without recomputing the digest
 //! ([`Snapshot::verify_content`]).
 
 use std::fs::{File, Metadata};
@@ -16,13 +16,13 @@ use serde::{Deserialize, Serialize};
 
 const HASH_BUFFER: usize = 1 << 20;
 
-/// Clé rapide de détection de modification.
+/// Quick change-detection key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QuickKey {
     pub len: u64,
-    /// Date de modification en nanosecondes Unix, si la plateforme la fournit.
+    /// Modification time in Unix nanoseconds, when the platform provides it.
     pub modified_nanos: Option<i128>,
-    /// Identité de fichier (périphérique, inode) sous Unix.
+    /// File identity (device, inode) on Unix.
     pub file_identity: Option<(u64, u64)>,
 }
 
@@ -49,12 +49,12 @@ fn file_identity(meta: &Metadata) -> Option<(u64, u64)> {
 
 #[cfg(not(unix))]
 fn file_identity(_meta: &Metadata) -> Option<(u64, u64)> {
-    // Windows : l'index de fichier n'est pas exposé par la bibliothèque standard stable ;
-    // traité en M6.2 (ADR-0007).
+    // Windows: the file index is not exposed by the stable standard library; handled in
+    // M6.2 (ADR-0007).
     None
 }
 
-/// Contenu figé et vérifiable.
+/// Frozen, verifiable content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Snapshot {
     pub id: SnapshotId,
@@ -78,7 +78,7 @@ fn regular_file_metadata(path: &Path) -> Result<Metadata> {
     Ok(meta)
 }
 
-/// Empreinte BLAKE3 d'un flux, avec annulation coopérative par bloc de 1 MiB.
+/// BLAKE3 digest of a stream, with cooperative cancellation every 1 MiB block.
 pub fn hash_reader(
     mut reader: impl Read,
     cancel: &CancelToken,
@@ -105,8 +105,8 @@ pub fn hash_reader(
 }
 
 impl Snapshot {
-    /// Crée le snapshot d'un fichier régulier. Échoue avec `SOURCE_CHANGED` si le fichier
-    /// change pendant le calcul de l'empreinte.
+    /// Snapshots a regular file. Fails with `SOURCE_CHANGED` if the file changes while the
+    /// digest is computed.
     pub fn from_file(path: impl AsRef<Path>, cancel: &CancelToken) -> Result<Self> {
         let path = path.as_ref();
         let before = QuickKey::from_metadata(&regular_file_metadata(path)?);
@@ -127,7 +127,7 @@ impl Snapshot {
         })
     }
 
-    /// Vérifie que la clé rapide n'a pas changé.
+    /// Checks that the quick key has not changed.
     pub fn verify_unchanged(&self) -> Result<()> {
         let now = QuickKey::from_metadata(&regular_file_metadata(&self.path)?);
         if now != self.quick_key {
@@ -140,7 +140,7 @@ impl Snapshot {
         Ok(())
     }
 
-    /// Recalcule l'empreinte complète et la compare (vérification forte, coûteuse).
+    /// Recomputes the full digest and compares it (strong, expensive check).
     pub fn verify_content(&self, cancel: &CancelToken) -> Result<()> {
         self.verify_unchanged()?;
         let file = File::open(&self.path).map_err(io_err(&self.path))?;
@@ -155,13 +155,13 @@ impl Snapshot {
         Ok(())
     }
 
-    /// Ouvre le contenu en lecture après vérification de la clé rapide.
+    /// Opens the content for reading after checking the quick key.
     pub fn open(&self) -> Result<File> {
         self.verify_unchanged()?;
         File::open(&self.path).map_err(io_err(&self.path))
     }
 
-    /// Lit exactement `len` octets à partir de `start`. Vérifie la clé rapide avant et après.
+    /// Reads exactly `len` bytes from `start`. Checks the quick key before and after.
     pub fn read_range(&self, start: u64, len: u64) -> Result<Vec<u8>> {
         let end = start
             .checked_add(len)
@@ -206,7 +206,7 @@ mod tests {
         assert_eq!(sa.id, sb.id);
         assert_ne!(sa.id, sc.id);
         assert_eq!(sa.len, 14);
-        // Valeur de référence BLAKE3 : toute dérive casserait la stabilité des IDs publics.
+        // BLAKE3 reference value: any drift would break the stability of public ids.
         assert_eq!(
             sa.id.to_hex(),
             blake3::hash(b"line 1\nline 2\n").to_hex().as_str()

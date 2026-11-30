@@ -1,0 +1,157 @@
+{
+  "case": "logcat-mixed",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 27,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "--------- beginning of main",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "28",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "MediaDrmBridge",
+      "len": 64,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "threadtime line",
+      "native_severity": "W",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "warn",
+      "tid": 2131,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135220000000
+        }
+      }
+    },
+    {
+      "at": "93",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "ORB",
+      "len": 47,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "time line",
+      "native_severity": "I",
+      "pid": 301,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28032135221000000
+        }
+      }
+    },
+    {
+      "at": "141",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": "AndroidRuntime",
+      "len": 35,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "brief line",
+      "native_severity": "E",
+      "pid": 2104,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "177",
+      "attributes": {
+        "android.buffer": "main"
+      },
+      "component": null,
+      "len": 24,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "not a logcat line at all",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "logcat/mixed.log",
+  "report": {
+    "backend": "logcat",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.784",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 202,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 4,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

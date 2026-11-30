@@ -1,0 +1,704 @@
+{
+  "schema_version": 2,
+  "environment": {
+    "machine": "AMD Ryzen 7 7800X3D, 63 GiB RAM, Samsung SSD 990 PRO, Windows 11 Home 26200 (non-reference)",
+    "os": "windows",
+    "arch": "x86_64",
+    "reference_platform": false,
+    "tools": [
+      {
+        "name": "grep",
+        "path": "grep.exe",
+        "version": "grep (GNU grep) 3.0"
+      },
+      {
+        "name": "rg",
+        "path": "rg.exe",
+        "version": "ripgrep 14.1.1 (rev 4649aa9700)"
+      }
+    ]
+  },
+  "truncation_window_chars": 30000,
+  "perf": [
+    {
+      "tool": "grep",
+      "file": "noise-10mib.log",
+      "file_bytes": 10485713,
+      "query": "Waiting for key",
+      "args": [
+        "-c",
+        "-i",
+        "-E",
+        "Waiting for key"
+      ],
+      "runs": 5,
+      "median_ms": 22.4067,
+      "min_ms": 21.919,
+      "max_ms": 23.2869,
+      "output_bytes": 2
+    },
+    {
+      "tool": "grep",
+      "file": "noise-10mib.log",
+      "file_bytes": 10485713,
+      "query": "freeze|stall|buffering|timeout",
+      "args": [
+        "-c",
+        "-i",
+        "-E",
+        "freeze|stall|buffering|timeout"
+      ],
+      "runs": 5,
+      "median_ms": 25.4553,
+      "min_ms": 25.2505,
+      "max_ms": 25.5216,
+      "output_bytes": 2
+    },
+    {
+      "tool": "grep",
+      "file": "noise-10mib.log",
+      "file_bytes": 10485713,
+      "query": " E [A-Za-z_]+ *:",
+      "args": [
+        "-c",
+        "-i",
+        "-E",
+        " E [A-Za-z_]+ *:"
+      ],
+      "runs": 5,
+      "median_ms": 30.8443,
+      "min_ms": 30.1021,
+      "max_ms": 31.645899999999997,
+      "output_bytes": 5
+    },
+    {
+      "tool": "rg",
+      "file": "noise-10mib.log",
+      "file_bytes": 10485713,
+      "query": "Waiting for key",
+      "args": [
+        "-c",
+        "-i",
+        "-e",
+        "Waiting for key"
+      ],
+      "runs": 5,
+      "median_ms": 33.4088,
+      "min_ms": 32.4968,
+      "max_ms": 34.0561,
+      "output_bytes": 0
+    },
+    {
+      "tool": "rg",
+      "file": "noise-10mib.log",
+      "file_bytes": 10485713,
+      "query": "freeze|stall|buffering|timeout",
+      "args": [
+        "-c",
+        "-i",
+        "-e",
+        "freeze|stall|buffering|timeout"
+      ],
+      "runs": 5,
+      "median_ms": 36.1129,
+      "min_ms": 35.3515,
+      "max_ms": 36.7523,
+      "output_bytes": 0
+    },
+    {
+      "tool": "rg",
+      "file": "noise-10mib.log",
+      "file_bytes": 10485713,
+      "query": " E [A-Za-z_]+ *:",
+      "args": [
+        "-c",
+        "-i",
+        "-e",
+        " E [A-Za-z_]+ *:"
+      ],
+      "runs": 5,
+      "median_ms": 34.211400000000005,
+      "min_ms": 33.243300000000005,
+      "max_ms": 70.14,
+      "output_bytes": 5
+    },
+    {
+      "tool": "grep",
+      "file": "noise-100mib.log",
+      "file_bytes": 104857480,
+      "query": "Waiting for key",
+      "args": [
+        "-c",
+        "-i",
+        "-E",
+        "Waiting for key"
+      ],
+      "runs": 5,
+      "median_ms": 116.6634,
+      "min_ms": 112.8932,
+      "max_ms": 118.39420000000001,
+      "output_bytes": 2
+    },
+    {
+      "tool": "grep",
+      "file": "noise-100mib.log",
+      "file_bytes": 104857480,
+      "query": "freeze|stall|buffering|timeout",
+      "args": [
+        "-c",
+        "-i",
+        "-E",
+        "freeze|stall|buffering|timeout"
+      ],
+      "runs": 5,
+      "median_ms": 142.6302,
+      "min_ms": 135.039,
+      "max_ms": 144.56279999999998,
+      "output_bytes": 2
+    },
+    {
+      "tool": "grep",
+      "file": "noise-100mib.log",
+      "file_bytes": 104857480,
+      "query": " E [A-Za-z_]+ *:",
+      "args": [
+        "-c",
+        "-i",
+        "-E",
+        " E [A-Za-z_]+ *:"
+      ],
+      "runs": 5,
+      "median_ms": 196.3801,
+      "min_ms": 190.91140000000001,
+      "max_ms": 199.3345,
+      "output_bytes": 6
+    },
+    {
+      "tool": "rg",
+      "file": "noise-100mib.log",
+      "file_bytes": 104857480,
+      "query": "Waiting for key",
+      "args": [
+        "-c",
+        "-i",
+        "-e",
+        "Waiting for key"
+      ],
+      "runs": 5,
+      "median_ms": 69.6876,
+      "min_ms": 67.52850000000001,
+      "max_ms": 76.08539999999999,
+      "output_bytes": 0
+    },
+    {
+      "tool": "rg",
+      "file": "noise-100mib.log",
+      "file_bytes": 104857480,
+      "query": "freeze|stall|buffering|timeout",
+      "args": [
+        "-c",
+        "-i",
+        "-e",
+        "freeze|stall|buffering|timeout"
+      ],
+      "runs": 5,
+      "median_ms": 97.3564,
+      "min_ms": 95.6984,
+      "max_ms": 100.03370000000001,
+      "output_bytes": 0
+    },
+    {
+      "tool": "rg",
+      "file": "noise-100mib.log",
+      "file_bytes": 104857480,
+      "query": " E [A-Za-z_]+ *:",
+      "args": [
+        "-c",
+        "-i",
+        "-e",
+        " E [A-Za-z_]+ *:"
+      ],
+      "runs": 5,
+      "median_ms": 73.776,
+      "min_ms": 70.7514,
+      "max_ms": 75.2016,
+      "output_bytes": 6
+    }
+  ],
+  "recall": [
+    {
+      "incident": "i01-playback-freeze",
+      "tool": "grep",
+      "query": "freeze|stall|buffer|29240|29\\.24",
+      "output_lines": 1517,
+      "output_bytes": 181081,
+      "rough_tokens": 45271,
+      "essential_total": 5,
+      "essential_found": 2,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "tool": "grep",
+      "query": "error|exception|fail",
+      "output_lines": 4,
+      "output_bytes": 654,
+      "rough_tokens": 164,
+      "essential_total": 5,
+      "essential_found": 3,
+      "essential_found_in_window": 3
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "tool": "rg",
+      "query": "freeze|stall|buffer|29240|29\\.24",
+      "output_lines": 1517,
+      "output_bytes": 181081,
+      "rough_tokens": 45271,
+      "essential_total": 5,
+      "essential_found": 2,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "tool": "rg",
+      "query": "error|exception|fail",
+      "output_lines": 4,
+      "output_bytes": 654,
+      "rough_tokens": 164,
+      "essential_total": 5,
+      "essential_found": 3,
+      "essential_found_in_window": 3
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "tool": "grep",
+      "query": "drm|widevine|license|licence|protect",
+      "output_lines": 21,
+      "output_bytes": 1847,
+      "rough_tokens": 462,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "tool": "grep",
+      "query": "error|exception|fail",
+      "output_lines": 2,
+      "output_bytes": 257,
+      "rough_tokens": 65,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "tool": "rg",
+      "query": "drm|widevine|license|licence|protect",
+      "output_lines": 21,
+      "output_bytes": 1847,
+      "rough_tokens": 462,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "tool": "rg",
+      "query": "error|exception|fail",
+      "output_lines": 2,
+      "output_bytes": 257,
+      "rough_tokens": 65,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "grep",
+      "query": "black|noir|screen|display",
+      "output_lines": 2693,
+      "output_bytes": 273773,
+      "rough_tokens": 68444,
+      "essential_total": 4,
+      "essential_found": 1,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "grep",
+      "query": "error|fail",
+      "output_lines": 2,
+      "output_bytes": 199,
+      "rough_tokens": 50,
+      "essential_total": 4,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "grep",
+      "query": "hdmi",
+      "output_lines": 564,
+      "output_bytes": 48649,
+      "rough_tokens": 12163,
+      "essential_total": 4,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "rg",
+      "query": "black|noir|screen|display",
+      "output_lines": 2693,
+      "output_bytes": 273773,
+      "rough_tokens": 68444,
+      "essential_total": 4,
+      "essential_found": 1,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "rg",
+      "query": "error|fail",
+      "output_lines": 2,
+      "output_bytes": 199,
+      "rough_tokens": 50,
+      "essential_total": 4,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "rg",
+      "query": "hdmi",
+      "output_lines": 564,
+      "output_bytes": 48649,
+      "rough_tokens": 12163,
+      "essential_total": 4,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "grep",
+      "query": "ERROR_UNKNOWN_CHANNEL",
+      "output_lines": 2,
+      "output_bytes": 282,
+      "rough_tokens": 71,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "grep",
+      "query": "error|fail",
+      "output_lines": 3,
+      "output_bytes": 434,
+      "rough_tokens": 109,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "grep",
+      "query": "ccid:12|channel 12",
+      "output_lines": 3,
+      "output_bytes": 366,
+      "rough_tokens": 92,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "rg",
+      "query": "ERROR_UNKNOWN_CHANNEL",
+      "output_lines": 2,
+      "output_bytes": 282,
+      "rough_tokens": 71,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "rg",
+      "query": "error|fail",
+      "output_lines": 3,
+      "output_bytes": 434,
+      "rough_tokens": 109,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "rg",
+      "query": "ccid:12|channel 12",
+      "output_lines": 3,
+      "output_bytes": 366,
+      "rough_tokens": 92,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "grep",
+      "query": "crash|fatal|abort|tombstone|SIGSEGV",
+      "output_lines": 0,
+      "output_bytes": 0,
+      "rough_tokens": 0,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "grep",
+      "query": "codec",
+      "output_lines": 342,
+      "output_bytes": 34812,
+      "rough_tokens": 8703,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "grep",
+      "query": "10:15",
+      "output_lines": 0,
+      "output_bytes": 0,
+      "rough_tokens": 0,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "rg",
+      "query": "crash|fatal|abort|tombstone|SIGSEGV",
+      "output_lines": 0,
+      "output_bytes": 0,
+      "rough_tokens": 0,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "rg",
+      "query": "codec",
+      "output_lines": 342,
+      "output_bytes": 34812,
+      "rough_tokens": 8703,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "rg",
+      "query": "10:15",
+      "output_lines": 0,
+      "output_bytes": 0,
+      "rough_tokens": 0,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "grep",
+      "query": "504|timeout",
+      "output_lines": 161,
+      "output_bytes": 27291,
+      "rough_tokens": 6823,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "grep",
+      "query": "error",
+      "output_lines": 41,
+      "output_bytes": 6668,
+      "rough_tokens": 1667,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "grep",
+      "query": "orders",
+      "output_lines": 3991,
+      "output_bytes": 779827,
+      "rough_tokens": 194957,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "rg",
+      "query": "504|timeout",
+      "output_lines": 161,
+      "output_bytes": 27291,
+      "rough_tokens": 6823,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "rg",
+      "query": "error",
+      "output_lines": 41,
+      "output_bytes": 6668,
+      "rough_tokens": 1667,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "rg",
+      "query": "orders",
+      "output_lines": 3991,
+      "output_bytes": 779827,
+      "rough_tokens": 194957,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_found_in_window": 0
+    }
+  ],
+  "recall_union": [
+    {
+      "incident": "i01-playback-freeze",
+      "tool": "grep",
+      "queries": 2,
+      "total_output_bytes": 181735,
+      "total_rough_tokens": 45434,
+      "essential_total": 5,
+      "essential_found": 5,
+      "essential_found_in_window": 3
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "tool": "rg",
+      "queries": 2,
+      "total_output_bytes": 181735,
+      "total_rough_tokens": 45434,
+      "essential_total": 5,
+      "essential_found": 5,
+      "essential_found_in_window": 3
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "tool": "grep",
+      "queries": 2,
+      "total_output_bytes": 2104,
+      "total_rough_tokens": 526,
+      "essential_total": 3,
+      "essential_found": 3,
+      "essential_found_in_window": 3
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "tool": "rg",
+      "queries": 2,
+      "total_output_bytes": 2104,
+      "total_rough_tokens": 526,
+      "essential_total": 3,
+      "essential_found": 3,
+      "essential_found_in_window": 3
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "grep",
+      "queries": 3,
+      "total_output_bytes": 322621,
+      "total_rough_tokens": 80656,
+      "essential_total": 4,
+      "essential_found": 3,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "tool": "rg",
+      "queries": 3,
+      "total_output_bytes": 322621,
+      "total_rough_tokens": 80656,
+      "essential_total": 4,
+      "essential_found": 3,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "grep",
+      "queries": 3,
+      "total_output_bytes": 1082,
+      "total_rough_tokens": 271,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "tool": "rg",
+      "queries": 3,
+      "total_output_bytes": 1082,
+      "total_rough_tokens": 271,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_found_in_window": 2
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "grep",
+      "queries": 3,
+      "total_output_bytes": 34812,
+      "total_rough_tokens": 8703,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "tool": "rg",
+      "queries": 3,
+      "total_output_bytes": 34812,
+      "total_rough_tokens": 8703,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "grep",
+      "queries": 3,
+      "total_output_bytes": 813786,
+      "total_rough_tokens": 203447,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "tool": "rg",
+      "queries": 3,
+      "total_output_bytes": 813786,
+      "total_rough_tokens": 203447,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_found_in_window": 1
+    }
+  ]
+}

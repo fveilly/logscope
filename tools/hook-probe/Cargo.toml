@@ -1,0 +1,13 @@
+[package]
+name = "hook-probe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Sonde du spike hooks Claude Code (M0) : journalise les entrées et teste réécriture et remplacement"
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

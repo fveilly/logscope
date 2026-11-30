@@ -1,0 +1,47 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "tools/*"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+# MSRV imposée par rmcp 3.x (rust-version = 1.88). Voir docs/adr/0008-toolchain-msrv-dependances.md.
+rust-version = "1.88"
+publish = false
+# Licence : à choisir par le propriétaire (spec section 18). Aucune licence n'est déclarée tant
+# qu'elle n'est pas décidée.
+
+[workspace.dependencies]
+# Les crates internes sont déclarées ici au fur et à mesure de leur première utilisation.
+logscope-mcp = { path = "crates/logscope-mcp" }
+
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "signal"] }
+toml = "0.9"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "std"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+print_stdout = "warn"
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+
+[profile.bench]
+debug = "line-tables-only"

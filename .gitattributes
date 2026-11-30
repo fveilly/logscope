@@ -1,0 +1,6 @@
+# Les sources et documents sont normalisés en LF.
+* text=auto eol=lf
+# Les fixtures de logs doivent rester octet pour octet (CRLF, UTF-8 invalide, binaire).
+tests/fixtures/** -text
+corpus/** -text
+*.png binary

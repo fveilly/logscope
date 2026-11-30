@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "machine": "AMD Ryzen 7 7800X3D, 63 GiB RAM, Samsung SSD 990 PRO, Windows 11 Home 26200 (non-reference)",
+    "os": "windows",
+    "arch": "x86_64",
+    "reference_platform": false,
+    "tools": [
+      {
+        "name": "fixture-cmd",
+        "path": "fixture-cmd.exe",
+        "version": "unknown"
+      },
+      {
+        "name": "grep",
+        "path": "grep.exe",
+        "version": "grep (GNU grep) 3.0"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "case": "small-exit-0",
+      "args": [
+        "exit",
+        "--code",
+        "0"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 36,
+      "stderr_bytes": 20,
+      "runs": 3,
+      "median_ms": 5.315,
+      "redirect_grep_median_ms": 17.373199999999997
+    },
+    {
+      "case": "exit-3",
+      "args": [
+        "exit",
+        "--code",
+        "3"
+      ],
+      "exit_code": 3,
+      "stdout_bytes": 36,
+      "stderr_bytes": 20,
+      "runs": 3,
+      "median_ms": 4.6932,
+      "redirect_grep_median_ms": 17.2376
+    },
+    {
+      "case": "interleave-10k",
+      "args": [
+        "interleave",
+        "--lines",
+        "10000"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 44445,
+      "stderr_bytes": 44445,
+      "runs": 3,
+      "median_ms": 20.3125,
+      "redirect_grep_median_ms": 30.4731
+    },
+    {
+      "case": "flood-stdout-40mib",
+      "args": [
+        "flood",
+        "--bytes",
+        "41943040"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 41943040,
+      "stderr_bytes": 0,
+      "runs": 3,
+      "median_ms": 482.6132,
+      "redirect_grep_median_ms": 1202.1811
+    },
+    {
+      "case": "flood-both-8mib",
+      "args": [
+        "flood",
+        "--bytes",
+        "8388608",
+        "--stream",
+        "both"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 8388608,
+      "stderr_bytes": 8388608,
+      "runs": 3,
+      "median_ms": 189.2728,
+      "redirect_grep_median_ms": 257.4978
+    },
+    {
+      "case": "stderr-only-info",
+      "args": [
+        "stderr-info",
+        "--frames",
+        "2000"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 0,
+      "stderr_bytes": 142179,
+      "runs": 3,
+      "median_ms": 26.3869,
+      "redirect_grep_median_ms": 24.3314
+    },
+    {
+      "case": "failing-test",
+      "args": [
+        "failing-test"
+      ],
+      "exit_code": 101,
+      "stdout_bytes": 429,
+      "stderr_bytes": 42,
+      "runs": 3,
+      "median_ms": 7.6937999999999995,
+      "redirect_grep_median_ms": 17.4453
+    },
+    {
+      "case": "binary-1mib",
+      "args": [
+        "binary",
+        "--bytes",
+        "1048576"
+      ],
+      "exit_code": 0,
+      "stdout_bytes": 1048576,
+      "stderr_bytes": 0,
+      "runs": 3,
+      "median_ms": 6.666,
+      "redirect_grep_median_ms": 19.5369
+    }
+  ]
+}

@@ -35,7 +35,38 @@ fn manifest(id: CaptureId) -> CaptureManifest {
         outcome: ProcessOutcome::Exited { code: 0 },
         streams: vec![],
         completeness: CaptureCompleteness::Complete,
+        format_hint: None,
     }
+}
+
+#[test]
+fn captures_are_listed_aged_and_deleted_per_project() {
+    let (_dir, mut registry) = open();
+    let a = registry.new_capture_id().unwrap();
+    let b = registry.new_capture_id().unwrap();
+    let other = registry.new_capture_id().unwrap();
+    registry.record_capture(&manifest(a.clone()), "/p").unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    registry.record_capture(&manifest(b.clone()), "/p").unwrap();
+    registry
+        .record_capture(&manifest(other.clone()), "/q")
+        .unwrap();
+    assert_eq!(
+        registry.recent_captures("/p", 10).unwrap(),
+        [b.clone(), a.clone()]
+    );
+    assert!(
+        registry
+            .captures_created_before("/p", 0)
+            .unwrap()
+            .is_empty()
+    );
+    let all = registry.captures_created_before("/p", i64::MAX).unwrap();
+    assert_eq!(all, [a.clone(), b.clone()]);
+    assert!(registry.delete_capture(&a).unwrap());
+    assert!(!registry.delete_capture(&a).unwrap());
+    assert_eq!(registry.recent_captures("/p", 10).unwrap(), [b]);
+    assert_eq!(registry.recent_captures("/q", 10).unwrap(), [other]);
 }
 
 #[test]

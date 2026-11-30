@@ -2,7 +2,7 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M5 (timelines and compression) delivered; the live Claude Code runs of M3.5 and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence` and `profiles` commands and the MCP tools `open_investigation`, `rank_components`, `search_events`, `timeline` and `read_evidence` answer with bounded, redacted pages: relevance search, component ranking against symptoms, profiles and anchors ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)). Command capture (M5.1) and the Claude Code plugin (M6) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M5.1 (command capture) delivered; the live Claude Code runs of M3.5 and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the MCP tools `open_investigation`, `rank_components`, `search_events`, `timeline`, `read_evidence` and `manage_captures` answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)). The Claude Code plugin (M6) comes next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
@@ -12,9 +12,9 @@ crates/
   logscope-core/       ingest, formats (text, logcat, jsonl), store (columnar index), engine
                        (search, relevance, rank), profiles (built-in TOML in profiles/), render
   logscope-registry/   SQLite registry: investigations, captures, budget
-  logscope-process/    `logscope run`, command capture (M5.1)
-  logscope-cli/        `logscope` binary: overview, search, evidence, mcp
-  logscope-mcp/        stdio MCP server: open_investigation, search_events, read_evidence
+  logscope-process/    command execution and capture for `logscope run` (M5.1)
+  logscope-cli/        `logscope` binary: analysis commands, run, captures, mcp
+  logscope-mcp/        stdio MCP server (six tools) and capture attachment
 plugin/                Claude Code plugin: MCP server + `investigate` Skill (no hooks)
 tools/
   logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
@@ -62,7 +62,16 @@ logscope search service.jsonl --attr status=504 --json
 
 # Exact original lines, with context.
 logscope evidence android.log -e 9f2c41ab07d3:1048576 --context-lines 5
+
+# Run a command and capture its output: bounded preview, the command's own exit code.
+logscope run -- cargo test
+logscope run --timeout 5m -- adb logcat -d -v threadtime
+logscope captures list
+logscope captures status cap_8d2e71f0a3c94b15
+logscope captures purge --older-than 7d
 ```
+
+`logscope run` starts the program from its argument list (no shell), captures stdout and stderr into a private spool, indexes them and prints a preview: outcome, completeness, severities, first errors, last lines and the capture id. It exits with the command's code (`128 + N` for signal N, 124 on timeout, 130 when cancelled); 125, 126 and 127 mean the wrapper failed before the launch, the program is not executable, or it was not found. Over MCP, `manage_captures` attaches a capture to an investigation so that its streams can be searched.
 
 Every output is bounded (6,000 bytes by default, at most 16 KiB; `--max-bytes`/`--max-tokens` can only lower it) and redacted (Authorization, cookies, JWTs, query-string and `key=value` secrets). Search terms match the message and the component name (`--target` narrows it); results come in file order unless `--sort relevance`; when a page is cut, `next page: --cursor …` (or `next_cursor` in JSON) continues it. The first call on a file builds its index and stores it under `$LOGSCOPE_HOME` (default `~/.local/state/logscope` on Linux, `%LOCALAPPDATA%\LogScope` on Windows); later calls reuse it. Exit codes: 0 success, 1 usage error or invalid query, 2 unreadable or modified source or unsupported format, 3 resource limit, 4 permission denied, 5 cancelled, 10 internal error.
 
@@ -78,6 +87,11 @@ call_target_tokens = 2000           # default output of one call (500 to 4000)
 
 [redaction]
 stable_substitutions = true         # [REDACTED:kind#tag]: same value, same tag (salted)
+
+[capture]
+max_stream_bytes = 1073741824       # per stream; beyond, drained and discarded (partial)
+timeout_secs = 600                  # optional default timeout of `logscope run`
+retention_days = 14                 # older captures of the project purged at the next run
 
 [[redaction.rules]]
 name = "internal_host"

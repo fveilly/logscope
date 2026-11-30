@@ -463,6 +463,54 @@ impl Registry {
             .collect()
     }
 
+    /// Captures of a project, attached or not, most recent first.
+    pub fn recent_captures(&self, project_root: &str, limit: u32) -> Result<Vec<CaptureId>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id FROM captures WHERE project_root = ?1
+                 ORDER BY created_at_ms DESC, id LIMIT ?2",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map(params![project_root, limit], |row| row.get::<_, String>(0))
+            .map_err(db_err)?;
+        rows.map(|r| r.map_err(db_err).and_then(|s| s.parse()))
+            .collect()
+    }
+
+    /// Captures of a project created before `cutoff_ms` (Unix milliseconds).
+    pub fn captures_created_before(
+        &self,
+        project_root: &str,
+        cutoff_ms: i64,
+    ) -> Result<Vec<CaptureId>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id FROM captures WHERE project_root = ?1 AND created_at_ms < ?2
+                 ORDER BY created_at_ms, id",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map(params![project_root, cutoff_ms], |row| {
+                row.get::<_, String>(0)
+            })
+            .map_err(db_err)?;
+        rows.map(|r| r.map_err(db_err).and_then(|s| s.parse()))
+            .collect()
+    }
+
+    /// Deletes a capture record (its spool files are the caller's). Returns whether it
+    /// existed.
+    pub fn delete_capture(&mut self, id: &CaptureId) -> Result<bool> {
+        let n = self
+            .conn
+            .execute("DELETE FROM captures WHERE id = ?1", [id.as_str()])
+            .map_err(db_err)?;
+        Ok(n > 0)
+    }
+
     /// Attaches a capture to an investigation of the same project. Idempotent; a capture
     /// already attached to another investigation yields `CONFLICT`.
     pub fn attach_capture(

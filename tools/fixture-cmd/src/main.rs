@@ -73,6 +73,14 @@ enum Mode {
     },
     /// Mimics `cargo test` with one failing test; exit code 101.
     FailingTest,
+    /// Writes one line, then aborts (SIGABRT on Unix).
+    Abort,
+    /// Starts a copy of itself in `slow` mode that inherits stdout and outlives the parent,
+    /// then exits 0 at once (a descendant keeping the output open).
+    Orphan {
+        #[arg(long, default_value_t = 600)]
+        lines: u64,
+    },
 }
 
 /// SplitMix64 generator: deterministic and identical on every platform.
@@ -260,6 +268,28 @@ fn run(mode: Mode) -> io::Result<u8> {
             let mut err = stderr.lock();
             writeln!(err, "error: test failed, to rerun pass `--lib`")?;
             Ok(101)
+        }
+        Mode::Abort => {
+            let mut out = stdout.lock();
+            writeln!(out, "about to abort")?;
+            out.flush()?;
+            std::process::abort()
+        }
+        Mode::Orphan { lines } => {
+            let exe = std::env::current_exe()?;
+            std::process::Command::new(exe)
+                .args([
+                    "slow",
+                    "--lines",
+                    &lines.to_string(),
+                    "--interval-ms",
+                    "100",
+                ])
+                .spawn()?;
+            let mut out = stdout.lock();
+            writeln!(out, "parent done")?;
+            out.flush()?;
+            Ok(0)
         }
     }
 }

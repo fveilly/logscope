@@ -1,7 +1,9 @@
 # LogScope Claude Code plugin
 
 Minimal plugin: the LogScope MCP server (`open_investigation`, `rank_components`,
-`search_events`, `timeline`, `read_evidence`) and the `investigate` Skill. No hooks.
+`search_events`, `timeline`, `read_evidence`, `manage_captures`) and the `investigate` Skill.
+No hooks: commands are captured explicitly with `logscope run -- <program> <args>` in Bash,
+under the normal permissions (for example a rule `Bash(logscope run -- cargo test:*)`).
 
 | Path | Role |
 |---|---|
@@ -25,7 +27,8 @@ Minimal plugin: the LogScope MCP server (`open_investigation`, `rank_components`
 
 The tools then appear to the model as `mcp__plugin_logscope_logscope__open_investigation`,
 `mcp__plugin_logscope_logscope__rank_components`, `mcp__plugin_logscope_logscope__search_events`,
-`mcp__plugin_logscope_logscope__timeline` and `mcp__plugin_logscope_logscope__read_evidence`.
+`mcp__plugin_logscope_logscope__timeline`, `mcp__plugin_logscope_logscope__read_evidence` and
+`mcp__plugin_logscope_logscope__manage_captures`.
 Claude Code asks for permission on first use, as for any MCP tool; to allow them for a project,
 add these names to `permissions.allow` in `.claude/settings.local.json`.
 

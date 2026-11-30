@@ -10,7 +10,10 @@ description = "Deterministic command programs for capture tests (M0, M5.1)"
 clap.workspace = true
 
 [dev-dependencies]
+logscope-model.workspace = true
+logscope-process.workspace = true
 sha2.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

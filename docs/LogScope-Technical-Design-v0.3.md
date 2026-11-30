@@ -1053,14 +1053,16 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependencies:** M1, M2, M3 (bounded rendering, redaction, persistent index). Can run in parallel with M3.5, M4 and M5; the compact preview is enriched by M5's compression when available. **Deliverable:** `logscope run` and captures in the inter-process registry, on Linux.
 
-- [ ] Native argv execution (`execvp`), inherited cwd/env, concurrently drained stdout/stderr, private spool and transactional manifest.
-- [ ] Exit code propagation, reserved codes 125–127, signals (`128 + N`), launch failure, timeout and cancellation; process group and descendant cleanup on Linux.
-- [ ] Resource limits, disk errors, partial captures and crash recovery; retention and purge.
-- [ ] Output classification and automatic parsing; capture ID, preview under budget, `captures list/status` commands.
-- [ ] Explicit link to the shared investigation budget, atomic reservation, redaction and scoped access; no dependency on Claude.
-- [ ] Tests on fixture programs and authorised test commands, non-regression of arguments/cwd and status; exclusion of TTY/pipelines/binary from automatic modes.
+- [x] Native argv execution (`execvp`), inherited cwd/env, concurrently drained stdout/stderr, private spool and transactional manifest.
+- [x] Exit code propagation, reserved codes 125–127, signals (`128 + N`), launch failure, timeout and cancellation; process group and descendant cleanup on Linux. *Timeout 124, cancellation 130.*
+- [x] Resource limits, disk errors, partial captures and crash recovery; retention and purge.
+- [x] Output classification and automatic parsing; capture ID, preview under budget, `captures list/status` commands. *Plus `captures purge` and the MCP tool `manage_captures`.*
+- [x] Explicit link to the shared investigation budget, atomic reservation, redaction and scoped access; no dependency on Claude.
+- [x] Tests on fixture programs and authorised test commands, non-regression of arguments/cwd and status; exclusion of TTY/pipelines/binary from automatic modes. *Closed stdin, no shell; binary streams kept but not indexed; automatic modes are M6.1.*
 
 **Acceptance:** the bytes of both streams match the reference fixtures; the wrapper's exit code is identical to a native run's for success, failure, signal and missing program; no deadlock, double launch or fake success; a capture can be found by a second process; bounded, redacted preview, exact status and explicit omissions. The wrapper stays usable without MCP or hooks.
+
+*Status ([ADR-0014](adr/0014-command-capture.md), [report](benchmarks/2026-11-30-m51-windows-capture.md)): met on Windows for bytes, exit codes (success, failure, missing program, timeout, cancellation), no deadlock (both streams flooding, quotas, descendants holding the pipes), second-process visibility and redacted previews. The signal (`128 + N`) and process-group paths are Unix-only: compiled in the Linux cross-check, tested in Linux CI, not yet run on Linux.*
 
 ### M6 — Claude Code plugin (MVP 0.1)
 

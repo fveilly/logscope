@@ -334,6 +334,14 @@ pub struct CommandResult {
     pub median_ms: f64,
     /// "Redirect to file, then grep -c" variant: median total duration.
     pub redirect_grep_median_ms: Option<f64>,
+    /// `logscope run --json -- <fixture>`: median total duration (capture, snapshots,
+    /// indexing and preview included), with the wrapper's exit code and stream bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_median_ms: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_exit_code: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_preview_bytes: Option<usize>,
 }
 
 #[derive(Debug, Serialize)]
@@ -360,6 +368,7 @@ const COMMAND_CASES: &[(&str, &[&str])] = &[
 pub fn command_baseline(
     fixture: &str,
     grep: Option<&str>,
+    logscope: Option<&str>,
     runs: usize,
     machine: &str,
     scratch: &Path,
@@ -369,6 +378,10 @@ pub fn command_baseline(
     if let Some(g) = grep {
         tools.push(tool_version("grep", g));
     }
+    if let Some(l) = logscope {
+        tools.push(tool_version("logscope", l));
+    }
+    let wrapper_home = scratch.join("logscope-home");
     let mut commands = Vec::new();
     for (case, args) in COMMAND_CASES {
         let args: Vec<String> = args.iter().map(|s| (*s).to_owned()).collect();
@@ -413,6 +426,25 @@ pub fn command_baseline(
             }
             None => None,
         };
+        let (mut wrapper_median_ms, mut wrapper_exit_code, mut wrapper_preview_bytes) =
+            (None, None, None);
+        if let Some(l) = logscope {
+            let mut wrapper_samples = Vec::with_capacity(runs);
+            for _ in 0..runs {
+                let start = Instant::now();
+                let out = Command::new(l)
+                    .args(["run", "--json", "--", fixture])
+                    .args(&args)
+                    .env("LOGSCOPE_HOME", &wrapper_home)
+                    .env("LOGSCOPE_CONFIG", wrapper_home.join("no-config.toml"))
+                    .stdin(Stdio::null())
+                    .output()?;
+                wrapper_samples.push(start.elapsed().as_secs_f64() * 1000.0);
+                wrapper_exit_code = out.status.code();
+                wrapper_preview_bytes = Some(out.stdout.len());
+            }
+            wrapper_median_ms = Some(stats(wrapper_samples).0);
+        }
         commands.push(CommandResult {
             case: (*case).to_owned(),
             args,
@@ -422,6 +454,9 @@ pub fn command_baseline(
             runs,
             median_ms: stats(samples).0,
             redirect_grep_median_ms,
+            wrapper_median_ms,
+            wrapper_exit_code,
+            wrapper_preview_bytes,
         });
     }
     Ok(CommandReport {

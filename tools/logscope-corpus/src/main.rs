@@ -73,6 +73,9 @@ enum Cmd {
         fixture: String,
         #[arg(long)]
         grep: Option<String>,
+        /// Path of the `logscope` binary: also measures `logscope run` (M5.1).
+        #[arg(long)]
+        logscope: Option<String>,
         #[arg(long, default_value_t = 3)]
         runs: usize,
         #[arg(long)]
@@ -232,6 +235,7 @@ fn main() -> Result<()> {
         Cmd::BaselineCommands {
             fixture,
             grep,
+            logscope,
             runs,
             machine,
             out,
@@ -240,8 +244,14 @@ fn main() -> Result<()> {
                 .parent()
                 .map(|p| p.join("commands-scratch"))
                 .unwrap_or_else(|| PathBuf::from("commands-scratch"));
-            let report =
-                baseline::command_baseline(&fixture, grep.as_deref(), runs, &machine, &scratch)?;
+            let report = baseline::command_baseline(
+                &fixture,
+                grep.as_deref(),
+                logscope.as_deref(),
+                runs,
+                &machine,
+                &scratch,
+            )?;
             write_json(&out, &report)?;
         }
         Cmd::BenchMcp {

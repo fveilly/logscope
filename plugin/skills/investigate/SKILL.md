@@ -4,6 +4,8 @@ description: Investigate large log files with LogScope (open, rank components, r
 ---
 Use the LogScope MCP tools for log analysis. Never read, cat, head/tail or grep-dump a large log into context; never ask a subagent to do it either.
 
+For verbose diagnostic commands (test suites, builds, `adb logcat -d`), run `logscope run -- <program> <args>` through Bash, under the normal permissions; never ask for a blanket permission on the wrapper. Its exit code is the command's exit code; read the preview's outcome and completeness, then `manage_captures` (attach, with the printed `cap_...` id) to search the streams. A compact preview never proves a test passed: check the exit code and the evidence. Do not use the wrapper for interactive programs, pipelines or shell builtins.
+
 1. `open_investigation` with the log file(s). Check format, parse quality and time coverage. Note the suggested `profiles`; components with many warnings/errors are not necessarily the cause (noise is often loud).
 2. Turn the question into symptoms and keywords (English domain words even if the question is in another language), then `rank_components` with those `terms`, the relevant `profiles`, and `anchors` once you know a symptom event. Read the reasons; consider the exploratory candidates (unknown or vendor components) seriously.
 3. `search_events` returns compact rows in relevance order (severe, rare and first occurrences first): `columns` names the fields, an event id is `snapshot:offset`, `[offset, "=qN"]` means already sent by query qN. Search the symptom, then the top components (`components`), with or without `severity_min`.

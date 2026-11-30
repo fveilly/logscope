@@ -13,6 +13,7 @@ publish = false
 [workspace.dependencies]
 # Internal crates are declared here as they are first used by another crate.
 logscope-model = { path = "crates/logscope-model" }
+logscope-process = { path = "crates/logscope-process" }
 logscope-core = { path = "crates/logscope-core" }
 logscope-registry = { path = "crates/logscope-registry" }
 logscope-mcp = { path = "crates/logscope-mcp" }
@@ -25,7 +26,8 @@ clap = { version = "4", features = ["derive"] }
 getrandom = "0.4"
 # RFC 3339 / civil date-time parsing only; no time zone database needed.
 jiff = { version = "1", default-features = false, features = ["std"] }
-memchr = "2.8"
+libc = "0.2"
+memchr ="2.8"
 proptest = "1.12"
 regex = "1.13"
 rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }

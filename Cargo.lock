@@ -414,7 +414,10 @@ name = "fixture-cmd"
 version = "0.0.1"
 dependencies = [
  "clap",
+ "logscope-model",
+ "logscope-process",
  "sha2 0.10.9",
+ "tempfile",
 ]
 
 [[package]]
@@ -699,6 +702,7 @@ dependencies = [
  "logscope-core",
  "logscope-mcp",
  "logscope-model",
+ "logscope-process",
  "logscope-registry",
  "serde_json",
  "tempfile",
@@ -742,8 +746,10 @@ name = "logscope-mcp"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "jiff",
  "logscope-core",
  "logscope-model",
+ "logscope-process",
  "logscope-registry",
  "rmcp",
  "schemars",
@@ -767,6 +773,11 @@ dependencies = [
 [[package]]
 name = "logscope-process"
 version = "0.0.1"
+dependencies = [
+ "libc",
+ "logscope-model",
+ "tempfile",
+]
 
 [[package]]
 name = "logscope-registry"

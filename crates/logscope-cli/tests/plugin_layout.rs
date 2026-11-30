@@ -41,6 +41,8 @@ fn skill_has_frontmatter_and_safety_rules() {
         "search_events",
         "timeline",
         "read_evidence",
+        "manage_captures",
+        "logscope run --",
     ] {
         assert!(text.contains(tool), "{tool}");
     }

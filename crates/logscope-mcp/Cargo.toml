@@ -7,8 +7,10 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+jiff.workspace = true
 logscope-core.workspace = true
 logscope-model.workspace = true
+logscope-process.workspace = true
 logscope-registry.workspace = true
 rmcp.workspace = true
 schemars.workspace = true

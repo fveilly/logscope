@@ -3,9 +3,11 @@
 //! Analysis commands (`overview`, `search`, `evidence`) print a bounded, redacted page on
 //! stdout and use the exit codes of spec section 10.3: 0 success, 1 usage error or invalid
 //! query, 2 unreadable/modified source or unsupported format, 3 resource limit, 4 permission
-//! denied, 5 cancelled, 10 internal error. `mcp` serves MCP on stdio.
+//! denied, 5 cancelled, 10 internal error. `mcp` serves MCP on stdio. `run` exits with the
+//! wrapped command's code (spec section 11.4).
 
 mod analysis;
+mod run;
 
 use std::io::Write as _;
 use std::process::ExitCode;
@@ -38,6 +40,11 @@ enum Command {
     Timeline(Box<analysis::TimelineArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
+    /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
+    /// command's code (125/126/127: wrapper failure, not executable, not found).
+    Run(Box<run::RunArgs>),
+    /// Captures of the project: list, status, purge.
+    Captures(run::CapturesArgs),
     /// Serves the MCP protocol on stdin/stdout (diagnostics go to stderr).
     Mcp,
     /// Prints the version.
@@ -123,6 +130,41 @@ fn setup() -> Result<(), Error> {
     config::install_process(config, &rules, salt)
 }
 
+/// Ctrl-C (and SIGTERM on Unix) cancels the running command instead of killing the wrapper,
+/// so that the child's process group is stopped and the capture recorded as cancelled.
+fn cancel_on_signals(cancel: CancelToken) {
+    std::thread::spawn(move || {
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return;
+        };
+        runtime.block_on(async {
+            #[cfg(unix)]
+            {
+                use tokio::signal::unix::{SignalKind, signal};
+                match signal(SignalKind::terminate()) {
+                    Ok(mut term) => {
+                        tokio::select! {
+                            _ = tokio::signal::ctrl_c() => {}
+                            _ = term.recv() => {}
+                        }
+                    }
+                    Err(_) => {
+                        let _ = tokio::signal::ctrl_c().await;
+                    }
+                }
+            }
+            #[cfg(not(unix))]
+            {
+                let _ = tokio::signal::ctrl_c().await;
+            }
+        });
+        cancel.cancel();
+    });
+}
+
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
@@ -145,6 +187,16 @@ fn main() -> ExitCode {
         _ => {}
     }
     if let Err(e) = setup() {
+        if let Command::Run(_) = &cli.command {
+            // The wrapper failed before the launch: reserved code 125, the command never ran.
+            let raw = e.to_string();
+            let (message, _) = logscope_core::render::redact(&raw);
+            eprintln!(
+                "logscope run: error before launch [{}]: {message}",
+                e.code()
+            );
+            std::process::exit(logscope_process::EXIT_WRAPPER);
+        }
         let json_output = match &cli.command {
             Command::Overview(a) => a.output.json,
             Command::Search(a) => a.output.json,
@@ -152,12 +204,37 @@ fn main() -> ExitCode {
             Command::Rank(a) => a.output.json,
             Command::Timeline(a) => a.output.json,
             Command::Profiles(o) => o.json,
-            Command::Version | Command::Mcp => false,
+            Command::Captures(c) => match &c.action {
+                run::CapturesAction::List { json, .. }
+                | run::CapturesAction::Status { json, .. }
+                | run::CapturesAction::Purge { json, .. } => *json,
+            },
+            Command::Version | Command::Mcp | Command::Run(_) => false,
         };
         return report_error(&e, json_output);
     }
+    if let Command::Run(args) = &cli.command {
+        cancel_on_signals(cancel.clone());
+        let (text, code) = run::run_command(args, &registry, &cancel);
+        let mut out = std::io::stdout().lock();
+        let _ = out.write_all(text.as_bytes());
+        if !text.ends_with('\n') {
+            let _ = out.write_all(b"\n");
+        }
+        let _ = out.flush();
+        // The command's own exit code, whatever its range on the platform.
+        std::process::exit(code);
+    }
     let (result, json_output) = match &cli.command {
-        Command::Version | Command::Mcp => unreachable!("handled above"),
+        Command::Version | Command::Mcp | Command::Run(_) => unreachable!("handled above"),
+        Command::Captures(args) => {
+            let json_output = match &args.action {
+                run::CapturesAction::List { json, .. }
+                | run::CapturesAction::Status { json, .. }
+                | run::CapturesAction::Purge { json, .. } => *json,
+            };
+            (run::run_captures(args), json_output)
+        }
         Command::Overview(args) => (
             analysis::run_overview(args, &registry, &cancel),
             args.output.json,

@@ -17,6 +17,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0011](0011-relevance-ranking-profiles.md) | Relevance ordering, component ranking, compact rows and profiles (M4) | Accepted |
 | [0012](0012-compression-timelines-budgets.md) | Conservative compression, timelines, configuration and redaction (M5) | Accepted |
 | [0013](0013-real-log-evaluation.md) | Evaluation on real logs (loghub) and the fixes it led to | Accepted |
+| [0014](0014-command-capture.md) | Explicit command capture (`logscope run`, M5.1) | Accepted |
 
 ## Template
 

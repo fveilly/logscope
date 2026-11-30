@@ -79,6 +79,17 @@ pub struct StreamCapture {
     pub first_receive_seq: Option<u64>,
     pub last_receive_seq: Option<u64>,
     pub completeness: CaptureCompleteness,
+    /// `text`, `binary` or `empty` (M5.1); binary streams are kept but not indexed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classification: Option<String>,
+    /// Format backend that indexed the stream, when indexed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backend: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub events: Option<u64>,
+    /// `ready`, `skipped: <reason>` or `failed: <reason>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index_status: Option<String>,
 }
 
 /// Versioned manifest of a capture.
@@ -93,6 +104,9 @@ pub struct CaptureManifest {
     pub outcome: ProcessOutcome,
     pub streams: Vec<StreamCapture>,
     pub completeness: CaptureCompleteness,
+    /// Format requested or hinted by the command (`adb logcat` -> logcat), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format_hint: Option<String>,
 }
 
 impl CaptureManifest {
@@ -131,11 +145,16 @@ mod tests {
                 first_receive_seq: Some(0),
                 last_receive_seq: Some(0),
                 completeness: CaptureCompleteness::Complete,
+                classification: Some("text".into()),
+                backend: Some("text".into()),
+                events: Some(12),
+                index_status: Some("ready".into()),
             }],
             completeness: CaptureCompleteness::Partial {
                 reasons: vec!["stderr quota reached".into()],
                 missing_ranges: vec![ByteRange { start: 10, end: 20 }],
             },
+            format_hint: None,
         }
     }
 

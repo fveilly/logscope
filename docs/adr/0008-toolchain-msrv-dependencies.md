@@ -31,4 +31,5 @@ Spec v0.3 planned an MSRV >= 1.85 (2024 edition). The official MCP SDK `rmcp` 3.
 
 - **MSRV raised to 1.89**: `rusqlite` 0.43 (registry, ADR-0006) declares `rust-version = 1.89`. Keeping 1.88 would have required an older `rusqlite` with no concrete benefit, since the working toolchain is 1.100.1.
 - **`blake3` with the `pure` feature**: Rust implementations (SIMD intrinsics) with no C or assembly, so no C compiler is needed for snapshot digests, including for cross-checks.
+- **M5.1:** `libc` (Unix only) for `killpg`, the workspace's single `unsafe` call, justified in `logscope-process` (ADR-0014).
 - **`rusqlite` with `bundled`** compiles SQLite in C: the Linux cross-check from Windows (`cargo clippy --target x86_64-unknown-linux-gnu`) excludes `logscope-registry` for lack of a C cross-compiler, and from M3 also `logscope-cli`, which depends on it, and from M3.5 `logscope-mcp`; Linux CI builds all of them natively.

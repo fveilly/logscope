@@ -161,6 +161,29 @@ pub struct RankParams {
     pub max_tokens: Option<u64>,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureAction {
+    List,
+    Status,
+    Attach,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CapturesParams {
+    pub investigation_id: String,
+    /// list: recent captures of the project; status: details; attach: add the capture's
+    /// streams to the investigation as sources.
+    pub action: CaptureAction,
+    /// Capture ids (`cap_...`, printed by `logscope run`), for status and attach; at most 10.
+    #[serde(default)]
+    pub capture_ids: Vec<String>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ModeParam {
@@ -1093,6 +1116,103 @@ pub fn timeline_events(
     let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
     state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
     Ok(text)
+}
+
+// --- manage_captures -----------------------------------------------------------------------
+
+/// Captures listed per call.
+const MAX_LISTED_CAPTURES: u32 = 20;
+
+pub fn manage_captures(
+    state: &ServerState,
+    params: CapturesParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    use crate::captures::{attach_streams, summary};
+    use logscope_model::CaptureId;
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let call = Call::begin(state, "manage_captures", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let project = state.config.project_key();
+    let ids = || -> Result<Vec<CaptureId>> {
+        if params.capture_ids.is_empty() || params.capture_ids.len() > 10 {
+            return Err(Error::InvalidQuery("give 1 to 10 capture ids".into()));
+        }
+        params.capture_ids.iter().map(|i| i.parse()).collect()
+    };
+    let mut redactions = Redactions::default();
+    let mut items = Vec::new();
+    match params.action {
+        CaptureAction::List => {
+            let records = state.with_registry(|r| {
+                r.recent_captures(&project, MAX_LISTED_CAPTURES)?
+                    .iter()
+                    .map(|id| r.capture(id))
+                    .collect::<Result<Vec<_>>>()
+            })?;
+            items = records
+                .iter()
+                .map(|r| summary(r, &mut redactions))
+                .collect();
+        }
+        CaptureAction::Status => {
+            for id in ids()? {
+                let record = state.with_registry(|r| r.capture(&id))?;
+                if record.project_root != project {
+                    return Err(Error::PermissionDenied(format!(
+                        "capture {id} belongs to another project"
+                    )));
+                }
+                items.push(summary(&record, &mut redactions));
+            }
+        }
+        CaptureAction::Attach => {
+            for id in ids()? {
+                let attached = state.with_registry(|r| {
+                    attach_streams(
+                        r,
+                        &state.config.state_dir,
+                        &project,
+                        &session.id,
+                        &id,
+                        cancel,
+                    )
+                });
+                items.push(match attached {
+                    Ok(streams) => json!({"capture_id": id.as_str(), "attached_streams": streams}),
+                    Err(Error::Cancelled) => return Err(Error::Cancelled),
+                    Err(e) => json!({"capture_id": id.as_str(), "error": {"code": e.code(), "message": state.config.scrub(&e.to_string())}}),
+                });
+            }
+            // Rebuild the session so that the new sources get their labels.
+            state.forget(&session.id);
+            let (rebuilt, more) = state.session(&params.investigation_id, cancel)?;
+            warnings.extend(more);
+            let sources: Vec<Value> = rebuilt
+                .sources
+                .iter()
+                .filter(|s| s.display.starts_with("cap_"))
+                .map(|s| json!({"source": s.label, "file": s.display, "format": s.opened.meta.backend_id, "events": s.opened.index.len()}))
+                .collect();
+            items.push(json!({"capture_sources": sources}));
+        }
+    }
+    let mut e = call.envelope();
+    e.insert(
+        "action".into(),
+        json!(match params.action {
+            CaptureAction::List => "list",
+            CaptureAction::Status => "status",
+            CaptureAction::Attach => "attach",
+        }),
+    );
+    e.insert(
+        "warnings".into(),
+        json!(bounded_warnings(&warnings, &mut redactions)),
+    );
+    e.insert("redactions".into(), json!(redactions.0));
+    let page = call.page(e, items);
+    call.finish(state, &page)
 }
 
 // --- read_evidence -------------------------------------------------------------------------

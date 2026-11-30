@@ -48,18 +48,56 @@ fn root(path: &Path) -> Option<Root> {
     Some(Root { lexical, canonical })
 }
 
+/// Project root of this process: `CLAUDE_PROJECT_DIR` (set by Claude Code), otherwise the
+/// current directory. Shared by the MCP server and `logscope run`, so that a capture and an
+/// investigation of the same project carry the same registry key.
+pub fn project_root_from_env() -> Result<Root> {
+    let project = match std::env::var_os("CLAUDE_PROJECT_DIR") {
+        Some(dir) if !dir.is_empty() => PathBuf::from(dir),
+        _ => std::env::current_dir().map_err(|e| Error::io("<current directory>", e))?,
+    };
+    root(&project)
+        .ok_or_else(|| Error::PermissionDenied("the project directory cannot be resolved".into()))
+}
+
+impl Root {
+    /// Registry key of a project root.
+    pub fn key(&self) -> String {
+        self.canonical.to_string_lossy().into_owned()
+    }
+}
+
+/// Registry record of a source: its snapshot and how it was opened (format, options), so
+/// that the session can be rebuilt with the same parser.
+pub fn source_record(
+    snapshot: &logscope_core::ingest::Snapshot,
+    request: &SourceRequest,
+    kind: &str,
+) -> Result<SnapshotRecord> {
+    let key = StoredKey {
+        v: 1,
+        quick_key: snapshot.quick_key,
+        request: request.clone(),
+    };
+    Ok(SnapshotRecord {
+        id: snapshot.id,
+        path: snapshot.path.clone(),
+        byte_len: snapshot.len,
+        quick_key: serde_json::to_string(&key).map_err(|e| Error::Internal(e.to_string()))?,
+        source_kind: kind.into(),
+    })
+}
+
+/// Directory of the capture spools in a state directory.
+pub fn captures_dir(state_dir: &Path) -> PathBuf {
+    state_dir.join("captures")
+}
+
 impl Config {
-    /// Project directory from `CLAUDE_PROJECT_DIR` (set by Claude Code), otherwise the current
-    /// directory; extra roots from [`EXTRA_ROOTS_ENV`]; state under `LOGSCOPE_HOME` or the
-    /// platform default.
+    /// Project root from [`project_root_from_env`]; extra roots from [`EXTRA_ROOTS_ENV`];
+    /// state under `LOGSCOPE_HOME` or the platform default.
     pub fn from_env() -> Result<Self> {
-        let project = match std::env::var_os("CLAUDE_PROJECT_DIR") {
-            Some(dir) if !dir.is_empty() => PathBuf::from(dir),
-            _ => std::env::current_dir().map_err(|e| Error::io("<current directory>", e))?,
-        };
-        let mut roots = vec![root(&project).ok_or_else(|| {
-            Error::PermissionDenied("the project directory cannot be resolved".into())
-        })?];
+        let mut roots = vec![project_root_from_env()?];
         if let Some(extra) = std::env::var_os(EXTRA_ROOTS_ENV) {
             roots.extend(std::env::split_paths(&extra).filter_map(|p| root(&p)));
         }
@@ -76,7 +114,19 @@ impl Config {
 
     /// Registry key of the project.
     pub fn project_key(&self) -> String {
-        self.project().canonical.to_string_lossy().into_owned()
+        self.project().key()
+    }
+
+    /// Whether a canonical path is a capture spool of this installation (produced by
+    /// `logscope run`, reachable only through `manage_captures`).
+    pub fn is_capture_spool(&self, path: &Path) -> bool {
+        match (
+            std::fs::canonicalize(captures_dir(&self.state_dir)),
+            std::fs::canonicalize(path),
+        ) {
+            (Ok(dir), Ok(path)) => is_within(&path, &dir),
+            _ => false,
+        }
     }
 
     /// Resolves a client path to a canonical file path under an allowed root.
@@ -118,6 +168,16 @@ impl Config {
     /// Short display form of a source path: relative to the project when possible, the file
     /// name otherwise. Full paths are never shown.
     pub fn display(&self, canonical: &Path) -> String {
+        if self.is_capture_spool(canonical) {
+            // `<capture id>/stdout.log`
+            let parts: Vec<String> = canonical
+                .components()
+                .rev()
+                .take(2)
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect();
+            return parts.into_iter().rev().collect::<Vec<_>>().join("/");
+        }
         match canonical.strip_prefix(&self.project().canonical) {
             Ok(rel) => rel
                 .components()
@@ -280,22 +340,22 @@ impl ServerState {
         request: &SourceRequest,
     ) -> Result<()> {
         let snapshot = &source.opened.snapshot;
-        let key = StoredKey {
-            v: 1,
-            quick_key: snapshot.quick_key,
-            request: request.clone(),
+        let kind = if self.config.is_capture_spool(&snapshot.path) {
+            "capture"
+        } else {
+            "file"
         };
-        let record = SnapshotRecord {
-            id: snapshot.id,
-            path: snapshot.path.clone(),
-            byte_len: snapshot.len,
-            quick_key: serde_json::to_string(&key).map_err(|e| Error::Internal(e.to_string()))?,
-            source_kind: "file".into(),
-        };
+        let record = source_record(snapshot, request, kind)?;
         self.with_registry(|r| {
             r.register_snapshot(&record)?;
             r.attach_snapshot(investigation, &snapshot.id)
         })
+    }
+
+    /// Drops the in-memory session of an investigation: the next call rebuilds it from the
+    /// registry (after sources were attached by another path).
+    pub fn forget(&self, id: &InvestigationId) {
+        lock(&self.sessions).retain(|s| &s.id != id);
     }
 
     pub fn store_session(&self, session: Arc<Session>) {
@@ -364,7 +424,10 @@ impl ServerState {
         label: String,
         cancel: &CancelToken,
     ) -> Result<LoadedSource> {
-        self.config.check_canonical(&record.path)?;
+        // Sources come from the allowed roots or from this installation's capture spools.
+        if !self.config.is_capture_spool(&record.path) {
+            self.config.check_canonical(&record.path)?;
+        }
         let key: StoredKey = serde_json::from_str(&record.quick_key)
             .map_err(|e| Error::Registry(format!("unreadable source request: {e}")))?;
         let source = self.open_source(&record.path, &key.request, label, cancel)?;

@@ -71,11 +71,37 @@ impl Default for RedactionConfig {
     }
 }
 
+/// `logscope run` limits (spec section 11.4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct CaptureConfig {
+    /// Bytes kept per stream; beyond, output is drained and discarded (partial capture).
+    pub max_stream_bytes: u64,
+    /// Default timeout in seconds; none by default.
+    pub timeout_secs: Option<u64>,
+    /// Time between SIGTERM and SIGKILL, and given to descendants holding the output.
+    pub grace_ms: u64,
+    /// Captures of the project older than this are purged at the next run (0: never).
+    pub retention_days: u64,
+}
+
+impl Default for CaptureConfig {
+    fn default() -> Self {
+        Self {
+            max_stream_bytes: 1 << 30,
+            timeout_secs: None,
+            grace_ms: 2_000,
+            retention_days: 14,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub budget: BudgetConfig,
     pub redaction: RedactionConfig,
+    pub capture: CaptureConfig,
 }
 
 impl Config {
@@ -92,6 +118,15 @@ impl Config {
             return bad(format!(
                 "budget.call_target_tokens must be between 500 and {POLICY_MAX_TOKENS}"
             ));
+        }
+        let c = &self.capture;
+        if c.max_stream_bytes < 1 << 20 {
+            return bad("capture.max_stream_bytes must be at least 1048576".into());
+        }
+        if c.timeout_secs == Some(0) || c.grace_ms > 60_000 {
+            return bad(
+                "capture.timeout_secs must be positive and capture.grace_ms at most 60000".into(),
+            );
         }
         validate_rules(&self.redaction.rules, origin)
     }
@@ -240,6 +275,8 @@ mod tests {
         assert!(!c.redaction.stable_substitutions);
         for bad in [
             "[budget]\ncall_target_tokens = 99999\n",
+            "[capture]\nmax_stream_bytes = 10\n",
+            "[capture]\ntimeout_secs = 0\n",
             "[budget]\ninvestigation_soft_tokens = 10\n",
             "[budgets]\n",
             "[[redaction.rules]]\nname = \"x\"\npattern = '('\n",

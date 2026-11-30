@@ -8,6 +8,7 @@
 //! stderr); log content is data, never instructions; every response goes through the
 //! bounded, redacting renderer.
 
+pub mod captures;
 pub mod state;
 pub mod tools;
 
@@ -25,7 +26,8 @@ use rmcp::{
 
 pub use state::{Config, ServerState};
 pub use tools::{
-    EvidenceParams, OpenParams, RankParams, SearchParams, SourceParam, TimelineParams,
+    CapturesParams, EvidenceParams, OpenParams, RankParams, SearchParams, SourceParam,
+    TimelineParams,
 };
 
 /// Name announced by the server during MCP initialisation.
@@ -166,6 +168,23 @@ impl LogScopeServer {
             "timeline",
             async move { ct.cancelled().await },
             move |state, cancel| tools::timeline_events(state, params, cancel),
+        )
+        .await
+    }
+
+    #[tool(
+        description = "Captures made by `logscope run -- <command>` in this project: list them, show their status (exit code, completeness, streams), or attach them to the investigation so that their stdout/stderr become searchable sources. Never runs anything."
+    )]
+    async fn manage_captures(
+        &self,
+        Parameters(params): Parameters<CapturesParams>,
+        ctx: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let ct = ctx.ct.clone();
+        self.run(
+            "manage_captures",
+            async move { ct.cancelled().await },
+            move |state, cancel| tools::manage_captures(state, params, cancel),
         )
         .await
     }

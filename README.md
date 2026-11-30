@@ -2,14 +2,15 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M3.5 (MCP vertical slice) delivered; its live Claude Code runs are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index; the `overview`, `search` and `evidence` commands and the MCP tools `open_investigation`, `search_events` and `read_evidence` answer with bounded, redacted pages. Per [ADR-0010](docs/adr/0010-m35-decision.md), relevance ordering and compact rows (M4) come next, then compression and timelines (M5); command capture (M5.1) can proceed in parallel. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M4 (ranking and profiles) delivered; the live Claude Code runs of M3.5 are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `evidence` and `profiles` commands and the MCP tools `open_investigation`, `rank_components`, `search_events` and `read_evidence` answer with bounded, redacted pages; search can order by relevance, and components are ranked against symptoms, domain profiles and anchors ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)). Compression and timelines (M5) come next; command capture (M5.1) can proceed in parallel. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
 ```text
 crates/
   logscope-model/      ids, time, events, errors, capture manifests
-  logscope-core/       ingest, formats (text, logcat, jsonl), store (columnar index), engine, render
+  logscope-core/       ingest, formats (text, logcat, jsonl), store (columnar index), engine
+                       (search, relevance, rank), profiles (built-in TOML in profiles/), render
   logscope-registry/   SQLite registry: investigations, captures, budget
   logscope-process/    `logscope run`, command capture (M5.1)
   logscope-cli/        `logscope` binary: overview, search, evidence, mcp
@@ -47,13 +48,18 @@ logscope overview android.log
 logscope search android.log -t "no key" -t timeout --severity-min warn
 logscope search android.log -c MediaCodec --regex -t 'dequeue|timeout'
 logscope search android.log --around 9f2c41ab07d3:1048576 --before 10s --after 5s
+logscope search android.log -t buffer --sort relevance      # severe, rare, first occurrences first
+
+# Components ranked against symptoms, profiles and anchors; part of the top-k is exploratory.
+logscope rank android.log -t "freeze,no key" -p android.playback --anchor 9f2c41ab07d3:1048576
+logscope profiles
 logscope search service.jsonl --attr status=504 --json
 
 # Exact original lines, with context.
 logscope evidence android.log -e 9f2c41ab07d3:1048576 --context-lines 5
 ```
 
-Every output is bounded (6,000 bytes by default, at most 16 KiB; `--max-bytes`/`--max-tokens` can only lower it) and redacted (Authorization, cookies, JWTs, query-string and `key=value` secrets). Results come in file order; when a page is cut, `next page: --cursor …` (or `next_cursor` in JSON) continues it. The first call on a file builds its index and stores it under `$LOGSCOPE_HOME` (default `~/.local/state/logscope` on Linux, `%LOCALAPPDATA%\LogScope` on Windows); later calls reuse it. Exit codes: 0 success, 1 usage error or invalid query, 2 unreadable or modified source or unsupported format, 3 resource limit, 4 permission denied, 5 cancelled, 10 internal error.
+Every output is bounded (6,000 bytes by default, at most 16 KiB; `--max-bytes`/`--max-tokens` can only lower it) and redacted (Authorization, cookies, JWTs, query-string and `key=value` secrets). Search terms match the message and the component name (`--target` narrows it); results come in file order unless `--sort relevance`; when a page is cut, `next page: --cursor …` (or `next_cursor` in JSON) continues it. The first call on a file builds its index and stores it under `$LOGSCOPE_HOME` (default `~/.local/state/logscope` on Linux, `%LOCALAPPDATA%\LogScope` on Windows); later calls reuse it. Exit codes: 0 success, 1 usage error or invalid query, 2 unreadable or modified source or unsupported format, 3 resource limit, 4 permission denied, 5 cancelled, 10 internal error.
 
 ## Platforms
 

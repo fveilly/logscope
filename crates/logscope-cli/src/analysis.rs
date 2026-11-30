@@ -11,12 +11,15 @@ use logscope_core::engine::display::event_line;
 use logscope_core::engine::evidence::evidence;
 use logscope_core::engine::overview::overview;
 use logscope_core::engine::query::{
-    Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, SearchTarget, TermOperator,
+    Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, SearchTarget, SortOrder,
+    TermOperator,
 };
+use logscope_core::engine::rank::{GroupBy, RankSpec, rank};
 use logscope_core::engine::views::{PageState, evidence_item, fit_search_page, search_item};
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index, search};
 use logscope_core::formats::{FormatRegistry, ParserConfig};
 use logscope_core::ingest::IngestOptions;
+use logscope_core::profiles::{ProfileSet, default_profiles_dir};
 use logscope_core::render::{Limits, Page, Redactions, bounded_warnings, json_page, text_page};
 use logscope_core::store::persist::IndexCache;
 use logscope_model::{CancelToken, Error, EventRef, Result, Severity};
@@ -88,9 +91,15 @@ pub struct SearchArgs {
     pub regex: bool,
     #[arg(long)]
     pub case_sensitive: bool,
-    /// Match terms against the whole raw record instead of the message.
+    /// Match terms against the whole raw record (same as `--target raw`).
     #[arg(long)]
     pub raw: bool,
+    /// What terms match: message_or_component (default), message, component or raw.
+    #[arg(long, value_parser = ["message_or_component", "message", "component", "raw"])]
+    pub target: Option<String>,
+    /// Result order: file (default) or relevance.
+    #[arg(long, value_parser = ["file", "relevance"], default_value = "file")]
+    pub sort: String,
     /// Only these components (repeatable, exact name).
     #[arg(long = "component", short = 'c')]
     pub components: Vec<String>,
@@ -444,10 +453,19 @@ fn query_from_args(args: &SearchArgs) -> Result<QuerySpec> {
             MatchMode::Literal
         },
         case_sensitive: args.case_sensitive,
-        target: if args.raw {
-            SearchTarget::Raw
+        target: match (args.raw, args.target.as_deref()) {
+            (true, Some(t)) if t != "raw" => {
+                return Err(Error::InvalidQuery("--raw conflicts with --target".into()));
+            }
+            (true, _) => SearchTarget::Raw,
+            (false, Some(t)) => serde_json::from_value(json!(t))
+                .map_err(|_| Error::InvalidQuery(format!("unknown target `{t}`")))?,
+            (false, None) => SearchTarget::default(),
+        },
+        sort: if args.sort == "relevance" {
+            SortOrder::Relevance
         } else {
-            SearchTarget::Message
+            SortOrder::File
         },
         attributes,
         pids: args.pids.clone(),
@@ -594,6 +612,196 @@ pub fn run_evidence(
         .map(|w| format!("warning: {w}"))
         .collect();
     Ok(text_page(&header, &blocks, &footer, &limits))
+}
+
+#[derive(Debug, Args)]
+pub struct RankArgs {
+    #[command(flatten)]
+    pub source: SourceArgs,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Symptom or keyword (repeatable or comma-separated; literal, case-insensitive).
+    #[arg(long = "terms", short = 't', value_delimiter = ',')]
+    pub terms: Vec<String>,
+    /// Profile id (repeatable or comma-separated); see `logscope profiles`.
+    #[arg(long = "profile", short = 'p', value_delimiter = ',')]
+    pub profiles: Vec<String>,
+    /// Event id known to be part of the incident (repeatable).
+    #[arg(long = "anchor")]
+    pub anchors: Vec<String>,
+    /// Half-width of the window around each anchor (`500ms`, `10s`, `2m`).
+    #[arg(long, default_value = "30s")]
+    pub window: String,
+    /// Rank components or processes.
+    #[arg(long = "by", value_parser = ["component", "pid"], default_value = "component")]
+    pub group_by: String,
+    /// Number of groups returned (1 to 50).
+    #[arg(long, default_value_t = 12)]
+    pub top: usize,
+    /// No exploratory reserve for candidates unknown to the profiles.
+    #[arg(long)]
+    pub no_explore: bool,
+}
+
+fn profile_set() -> ProfileSet {
+    ProfileSet::load(default_profiles_dir().as_deref())
+}
+
+pub fn run_rank(args: &RankArgs, registry: &FormatRegistry, cancel: &CancelToken) -> Result<Page> {
+    let spec = RankSpec {
+        terms: args
+            .terms
+            .iter()
+            .filter(|t| !t.trim().is_empty())
+            .cloned()
+            .collect(),
+        profiles: args.profiles.clone(),
+        anchors: args.anchors.clone(),
+        window_ms: parse_duration_ms(&args.window)?,
+        group_by: if args.group_by == "pid" {
+            GroupBy::Pid
+        } else {
+            GroupBy::Component
+        },
+        top_k: args.top,
+        include_unknown: !args.no_explore,
+    };
+    let profiles = profile_set();
+    let opened = open(&args.source, registry, cancel)?;
+    let outcome = rank(&opened.snapshot, &opened.index, &profiles, &spec, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let items: Vec<Value> = outcome
+        .groups
+        .iter()
+        .map(|g| {
+            let refs: Vec<String> = g
+                .refs
+                .iter()
+                .map(|r| opened.index.event(*r).id().to_string())
+                .collect();
+            let reasons: Vec<String> = g.reasons.iter().map(|r| redactions.clean(r)).collect();
+            json!({
+                "key": redactions.clean(&g.key),
+                "score": g.score,
+                "features": g.features,
+                "matched_events": g.matched_events,
+                "total_events": g.total_events,
+                "warn": g.warn, "error": g.error, "fatal": g.fatal,
+                "profiles": g.profiles,
+                "components": g.components.iter().map(|c| redactions.clean(c)).collect::<Vec<_>>(),
+                "refs": refs,
+                "reasons": reasons,
+                "exploratory": g.exploratory,
+            })
+        })
+        .collect();
+    let mut warnings = source_warnings(&opened);
+    warnings.extend(outcome.warnings.iter().cloned());
+    warnings.extend(profiles.warnings.iter().cloned());
+    let warnings = bounded_warnings(&warnings, &mut redactions);
+    if args.output.json {
+        let mut e = envelope("rank", &args.source, &opened);
+        e.insert(
+            "stats".into(),
+            json!({"groups_total": outcome.groups_total, "complete": true, "profiles_used": outcome.profiles_used, "terms_used": outcome.terms_used}),
+        );
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let header = vec![
+        header_line(&opened, &args.source),
+        format!(
+            "{} group(s) scored; profiles: {}; {} term(s)",
+            outcome.groups_total,
+            if outcome.profiles_used.is_empty() {
+                "none".to_owned()
+            } else {
+                outcome.profiles_used.join(", ")
+            },
+            outcome.terms_used
+        ),
+    ];
+    let lines: Vec<String> = items
+        .iter()
+        .enumerate()
+        .map(|(i, g)| {
+            let refs: Vec<&str> = g["refs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            let reasons: Vec<&str> = g["reasons"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            format!(
+                "{:>2}. {:.3} {}{}  matched {}/{}  refs {}\n    {}",
+                i + 1,
+                g["score"].as_f64().unwrap_or(0.0),
+                g["key"].as_str().unwrap_or(""),
+                if g["exploratory"] == json!(true) {
+                    " [exploratory]"
+                } else {
+                    ""
+                },
+                g["matched_events"],
+                g["total_events"],
+                refs.join(" "),
+                reasons.join("; ")
+            )
+        })
+        .collect();
+    let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
+    Ok(text_page(&header, &lines, &footer, &limits))
+}
+
+/// `logscope profiles`: available profiles, with their origin.
+pub fn run_profiles(output: &OutputArgs) -> Result<Page> {
+    let set = profile_set();
+    let limits = output.limits();
+    let items: Vec<Value> = set
+        .iter()
+        .map(|p| {
+            json!({
+                "id": p.id(),
+                "name": p.spec.name,
+                "origin": p.origin,
+                "overrides_builtin": p.overrides_builtin,
+                "related": p.spec.related_profiles,
+                "terms": p.spec.terms.len(),
+                "component_patterns": p.spec.component_patterns.len(),
+            })
+        })
+        .collect();
+    let mut redactions = Redactions::default();
+    let warnings = bounded_warnings(&set.warnings, &mut redactions);
+    if output.json {
+        let mut e = Map::new();
+        e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
+        e.insert("kind".into(), json!("profiles"));
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let lines: Vec<String> = set
+        .iter()
+        .map(|p| {
+            format!(
+                "{:<18} {:<8} {}{}",
+                p.id(),
+                format!("{:?}", p.origin).to_lowercase(),
+                p.spec.name,
+                if p.overrides_builtin {
+                    " (overrides built-in)"
+                } else {
+                    ""
+                }
+            )
+        })
+        .collect();
+    let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
+    Ok(text_page(&[], &lines, &footer, &limits))
 }
 
 /// Exit codes of the analysis commands (spec section 10.3).

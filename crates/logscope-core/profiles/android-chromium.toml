@@ -1,0 +1,37 @@
+schema_version = 1
+id = "android.chromium"
+name = "Chromium and WebView"
+description = "Chromium, WebView and the web runtime: JavaScript errors, renderer crashes, network errors."
+component_patterns = [
+  '(?i)^chromium$|^cr_|webview|blink|^v8',
+]
+related_profiles = ["android.network"]
+protected_fields = ["url_host", "error_code"]
+
+[[terms]]
+value = "Uncaught"
+weight = 1.2
+
+[[terms]]
+value = "net::ERR_"
+weight = 1.2
+
+[[terms]]
+value = "renderer process"
+weight = 1.0
+
+[[terms]]
+value = "crashed"
+weight = 1.2
+
+[[terms]]
+value = "CORS"
+weight = 1.0
+
+[[terms]]
+value = "JavaScript"
+weight = 0.6
+
+[[terms]]
+value = "console"
+weight = 0.4

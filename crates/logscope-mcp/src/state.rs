@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index};
 use logscope_core::formats::{FormatRegistry, ParserConfig};
 use logscope_core::ingest::{IngestOptions, QuickKey};
+use logscope_core::profiles::{ProfileSet, default_profiles_dir};
 use logscope_core::store::persist::IndexCache;
 use logscope_model::{CancelToken, Error, InvestigationId, Result};
 use logscope_registry::{Registry, SnapshotRecord};
@@ -36,6 +37,9 @@ pub struct Config {
     pub state_dir: PathBuf,
     /// The first root is the project: investigations belong to it.
     pub roots: Vec<Root>,
+    /// User profile directory (never the project: project profiles need an explicit
+    /// authorisation, spec section 12).
+    pub profiles_dir: Option<PathBuf>,
 }
 
 fn root(path: &Path) -> Option<Root> {
@@ -62,6 +66,7 @@ impl Config {
         Ok(Self {
             state_dir: logscope_registry::default_state_dir()?,
             roots,
+            profiles_dir: default_profiles_dir(),
         })
     }
 
@@ -206,6 +211,8 @@ pub struct Session {
 pub struct ServerState {
     pub config: Config,
     pub formats: FormatRegistry,
+    /// Built-in and user profiles, loaded once at start.
+    pub profiles: ProfileSet,
     cache: IndexCache,
     registry: Mutex<Option<Registry>>,
     sessions: Mutex<Vec<Arc<Session>>>,
@@ -220,6 +227,7 @@ impl ServerState {
     pub fn new(config: Config) -> Self {
         let cache = IndexCache::new(config.state_dir.join("index"));
         Self {
+            profiles: ProfileSet::load(config.profiles_dir.as_deref()),
             config,
             formats: FormatRegistry::with_builtin(),
             cache,
@@ -378,6 +386,7 @@ mod tests {
         Config {
             state_dir: dir.join("state"),
             roots: vec![root(&dir.join("project")).unwrap()],
+            profiles_dir: None,
         }
     }
 

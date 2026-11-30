@@ -29,7 +29,7 @@ This document defines how LogScope measurements are produced and published (spec
 | grep / ripgrep: recall | same | For each naive query of an incident: lines, bytes, rough tokens (bytes/4), essential evidence found, and found within a 30,000-character window; then the union per incident |
 | Commands | `logscope-corpus baseline-commands` | Native run of the `fixture-cmd` fixtures: exit code, stdout/stderr bytes, duration; variant with redirection to a file, then `grep -c` |
 
-| MCP slice (M3.5) | `logscope-corpus bench-mcp` | Scripted investigations through `logscope mcp`, several fixed strategies per incident: calls, bytes and estimated tokens returned, essential evidence surfaced by any response |
+| MCP slice (M3.5, M4) | `logscope-corpus bench-mcp` | Scripted investigations through `logscope mcp`, several fixed strategies per incident (file and relevance order, component ranking then evidence): calls, bytes and estimated tokens returned, essential evidence surfaced by any response, component recall@10 |
 | Live Claude Code runs (M3.5) | `logscope-corpus agentic-prompts`, then `agentic-report` | See [agentic-protocol.md](benchmarks/agentic-protocol.md): tool calls, tool result bytes, model usage, direct log reads, evidence cited, hand-graded diagnosis |
 
 The naive queries are derived from the wording of the question only (`naive_queries` field of the annotations). The 30,000-character window approximates the output truncation of Claude Code's Bash tool; it is not a measurement of the client. "Rough tokens" (bytes/4) are not a tokenizer measurement.

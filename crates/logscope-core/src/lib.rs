@@ -11,6 +11,7 @@
 pub mod engine;
 pub mod formats;
 pub mod ingest;
+pub mod profiles;
 pub mod render;
 pub mod store;
 

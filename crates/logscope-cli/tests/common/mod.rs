@@ -27,6 +27,11 @@ impl McpChild {
             .arg("mcp")
             .env("LOGSCOPE_LOG", "info")
             .env_remove("LOGSCOPE_ALLOWED_ROOTS")
+            // Built-in profiles only, whatever the machine's user profiles.
+            .env(
+                "LOGSCOPE_PROFILES_DIR",
+                std::env::temp_dir().join("logscope-test-no-user-profiles"),
+            )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());

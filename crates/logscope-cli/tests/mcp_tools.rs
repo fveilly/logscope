@@ -1,5 +1,6 @@
-//! M3.5 MCP tools end to end over stdio: open, search, evidence, roots, seen history,
-//! pagination, budget, redaction and resumption by a new server process.
+//! MCP tools end to end over stdio: open, rank, search (compact rows, relevance and file
+//! order), evidence, roots, seen history, pagination, budget, redaction and resumption by a
+//! new server process.
 
 mod common;
 
@@ -37,13 +38,27 @@ fn assert_no_secret(text: &str) {
     }
 }
 
+/// Event ids of a search page: `<snapshot>:<offset>` for every compact row.
 fn ids(envelope: &Value) -> Vec<String> {
+    let snapshot = envelope["snapshot"].as_str().unwrap();
     envelope["data"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|i| i["id"].as_str().unwrap().to_owned())
+        .map(|row| {
+            let offset = match &row[0] {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            format!("{snapshot}:{offset}")
+        })
         .collect()
+}
+
+fn unique(mut ids: Vec<String>) -> usize {
+    ids.sort();
+    ids.dedup();
+    ids.len()
 }
 
 #[test]
@@ -83,41 +98,84 @@ fn investigation_round_trip_over_stdio() {
     assert_eq!(source["format"], "logcat");
     assert_eq!(source["events"], 200);
     assert_eq!(source["most_warnings_errors"][0]["name"], "Pool", "{open}");
+    assert!(source["profiles"].is_array());
     assert!(open["budget"]["used_estimated_tokens"].as_u64().unwrap() > 0);
     assert_eq!(open["budget"]["soft_limit_estimated_tokens"], 20000);
+    assert_eq!(open["schema_version"], 2);
     assert!(!open.to_string().contains(&*project.to_string_lossy()));
 
-    // Errors only.
+    // Errors only, in file order: compact rows [offset, line, time, sev, component, ...].
     let (errors, _) = server.ok(
         "search_events",
-        json!({"investigation_id": inv, "severity_min": "error"}),
+        json!({"investigation_id": inv, "severity_min": "error", "order": "file"}),
     );
     assert_eq!(errors["stats"]["matched"], 2, "{errors}");
     assert_eq!(errors["complete"], true);
-    assert_eq!(errors["data"][1]["component"], "Pool");
-    assert_eq!(errors["data"][1]["lines"], json!([151, 151]));
-    let pool_error = errors["data"][1]["id"].as_str().unwrap().to_owned();
+    assert_eq!(errors["order"], "file");
+    assert_eq!(errors["columns"][4], "component");
+    let row = &errors["data"][1];
+    assert_eq!(row[4], "Pool");
+    assert_eq!(row[1], 151);
+    assert_eq!(row[3], "E");
+    assert_eq!(row[5], 1000);
+    assert!(row[7].as_str().unwrap().contains("exhausted"));
+    let pool_error = ids(&errors)[1].clone();
 
-    // The same query again: events already sent come back as short references.
+    // The same query again: events already sent come back as two-element rows.
     let (again, _) = server.ok(
         "search_events",
-        json!({"investigation_id": inv, "severity_min": "error"}),
+        json!({"investigation_id": inv, "severity_min": "error", "order": "file"}),
     );
     assert_eq!(again["stats"]["already_seen"], 2);
-    assert_eq!(
-        again["data"][1],
-        json!({"id": pool_error, "seen_in": errors["query_id"]})
-    );
+    let query = errors["query_id"].as_str().unwrap();
+    assert_eq!(again["data"][1], json!([row[0], format!("={query}")]));
     let (full, _) = server.ok(
         "search_events",
-        json!({"investigation_id": inv, "severity_min": "error", "include_seen": true}),
+        json!({"investigation_id": inv, "severity_min": "error", "include_seen": true, "order": "file"}),
     );
     assert_eq!(full["stats"]["already_seen"], 0);
+    assert!(full["data"][1][7].as_str().unwrap().contains("exhausted"));
+
+    // Relevance order (default): the single severe exhaustion before 38 repeated slow
+    // acquires, although it comes later in the file.
+    let (ranked, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["acquire", "exhausted"], "include_seen": true, "limit": 3}),
+    );
+    assert_eq!(ranked["order"], "relevance");
     assert!(
-        full["data"][1]["message"]
-            .as_str()
-            .unwrap()
-            .contains("exhausted")
+        ranked["data"][0][7].as_str().unwrap().contains("exhausted"),
+        "{ranked}"
+    );
+
+    // Terms also match component names.
+    let (by_name, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["payment"], "include_seen": true}),
+    );
+    assert_eq!(by_name["stats"]["matched"], 1);
+    let (message_only, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["payment"], "target": "message"}),
+    );
+    assert_eq!(message_only["stats"]["matched"], 0);
+
+    // Component ranking: the pool is where the symptom is.
+    let (ranking, len) = server.ok(
+        "rank_components",
+        json!({"investigation_id": inv, "terms": ["exhausted", "pool"], "top_k": 3}),
+    );
+    assert!(len <= 6_000);
+    assert_eq!(ranking["data"][0]["key"], "Pool", "{ranking}");
+    let first_ref = ranking["data"][0]["refs"][0].as_str().unwrap();
+    assert!(first_ref.starts_with(&pool_error[..12]));
+    assert!(!ranking["data"][0]["reasons"].as_array().unwrap().is_empty());
+    assert_eq!(
+        server.err(
+            "rank_components",
+            json!({"investigation_id": inv, "profiles": ["nope"]})
+        ),
+        "INVALID_QUERY"
     );
 
     // Complete, stable pagination through cursors.
@@ -138,9 +196,7 @@ fn investigation_round_trip_over_stdio() {
     }
     // Multiples of 5 except 120 (Payment): 38 slow acquires + the exhausted pool at 150.
     assert_eq!(seen.len(), 39);
-    let mut dedup = seen.clone();
-    dedup.dedup();
-    assert_eq!(dedup.len(), seen.len());
+    assert_eq!(unique(seen), 39);
 
     // A changed query invalidates the cursor.
     let pool_cursor = cursor_of(&mut server, &inv);
@@ -173,7 +229,7 @@ fn investigation_round_trip_over_stdio() {
     // Redaction everywhere, including evidence context and raw-target search.
     let (secret_search, _) = server.ok(
         "search_events",
-        json!({"investigation_id": inv, "terms": ["Bearer", "password"], "raw": true, "include_seen": true}),
+        json!({"investigation_id": inv, "terms": ["Bearer", "password"], "target": "raw", "include_seen": true}),
     );
     assert_eq!(secret_search["stats"]["matched"], 2);
     assert!(secret_search["redactions"].as_u64().unwrap() >= 2);
@@ -311,5 +367,6 @@ fn tight_call_budget_paginates_without_skipping() {
         }
     }
     assert_eq!(all.len(), 200);
+    assert_eq!(unique(all), 200);
     assert!(server.close().success());
 }

@@ -27,6 +27,8 @@ fn run(home: &Path, args: &[&str]) -> Run {
     let out = Command::new(env!("CARGO_BIN_EXE_logscope"))
         .args(args)
         .env("LOGSCOPE_HOME", home)
+        // Built-in profiles only, whatever the machine's user profiles.
+        .env("LOGSCOPE_PROFILES_DIR", home.join("no-user-profiles"))
         .output()
         .expect("run logscope");
     Run {
@@ -255,6 +257,98 @@ fn output_never_exceeds_the_byte_cap_and_pages_continue() {
         assert!(cursor.is_some());
     }
     assert!(seen.windows(2).all(|w| w[0] < w[1]));
+}
+
+#[test]
+fn rank_profiles_and_relevance_search() {
+    let home = tempfile::tempdir().unwrap();
+    let file = fixture("logcat/threadtime.log");
+
+    let profiles = run(home.path(), &["profiles", "--json"]);
+    assert_eq!(profiles.code, 0, "{}", profiles.stderr);
+    let ids: Vec<String> = json(&profiles)["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["id"].as_str().unwrap().to_owned())
+        .collect();
+    for id in [
+        "android.playback",
+        "android.drm",
+        "android.hdmi",
+        "android.network",
+    ] {
+        assert!(ids.iter().any(|i| i == id), "{id}");
+    }
+
+    let ranked = run(
+        home.path(),
+        &[
+            "rank",
+            &file,
+            "-t",
+            "no key,codec",
+            "-p",
+            "android.drm",
+            "--top",
+            "4",
+            "--json",
+        ],
+    );
+    assert_eq!(ranked.code, 0, "{}", ranked.stderr);
+    let v = json(&ranked);
+    let groups = v["data"].as_array().unwrap();
+    assert_eq!(groups.len(), 4);
+    assert_eq!(groups[0]["key"], "MediaDrmBridge", "{v}");
+    assert!(groups[0]["refs"][0].as_str().unwrap().contains(':'));
+    assert!(
+        v["stats"]["profiles_used"]
+            .to_string()
+            .contains("android.drm")
+    );
+
+    let text = run(home.path(), &["rank", &file, "-t", "no key", "--top", "3"]);
+    assert_eq!(text.code, 0);
+    assert!(text.stdout.contains("matched"));
+
+    let bad = run(home.path(), &["rank", &file, "-p", "nope"]);
+    assert_eq!(bad.code, 1);
+
+    // Relevance order puts the fatal crash before the earlier warnings.
+    let search = json(&run(
+        home.path(),
+        &[
+            "search",
+            &file,
+            "--severity-min",
+            "warn",
+            "--sort",
+            "relevance",
+            "--limit",
+            "1",
+            "--json",
+        ],
+    ));
+    assert_eq!(search["data"][0]["severity"], "fatal", "{search}");
+    // Terms match component names unless the target says otherwise.
+    let by_name = json(&run(
+        home.path(),
+        &["search", &file, "-t", "MediaDrmBridge", "--json"],
+    ));
+    assert_eq!(by_name["stats"]["matched"], 1);
+    let message_only = json(&run(
+        home.path(),
+        &[
+            "search",
+            &file,
+            "-t",
+            "MediaDrmBridge",
+            "--target",
+            "message",
+            "--json",
+        ],
+    ));
+    assert_eq!(message_only["stats"]["matched"], 0);
 }
 
 #[test]

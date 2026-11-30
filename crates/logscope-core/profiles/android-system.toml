@@ -1,0 +1,38 @@
+schema_version = 1
+id = "android.system"
+name = "Android system services"
+description = "system_server and core services: memory, thermal, watchdog, input, power, storage."
+component_patterns = [
+  '(?i)activitymanager|packagemanager|system_?server|windowmanager|inputdispatcher',
+  '(?i)powermanager|thermal|vold|storagemanager|servicemanager|^init$',
+]
+related_profiles = ["android.crash"]
+protected_fields = ["pid", "uid"]
+
+[[terms]]
+value = "low memory"
+weight = 1.0
+
+[[terms]]
+value = "throttl"
+weight = 1.0
+
+[[terms]]
+value = "watchdog"
+weight = 1.0
+
+[[terms]]
+value = "not responding"
+weight = 1.2
+
+[[terms]]
+value = "slow operation"
+weight = 0.8
+
+[[terms]]
+value = "reboot"
+weight = 1.0
+
+[[terms]]
+value = "OOM"
+weight = 1.0

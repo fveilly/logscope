@@ -1,0 +1,64 @@
+schema_version = 1
+id = "android.playback"
+name = "Android media playback"
+description = "Players, codecs and audio output: buffering, stalls, decoder errors."
+component_patterns = [
+  '(?i)mediacodec|acodec|ccodec|codec2|omx|videodecoder|audiodecoder',
+  '(?i)exoplayer|mediaplayer|nuplayer|player|renderer|mediaextractor',
+  '(?i)audiotrack|audioflinger|audiosink|audiopolicy',
+]
+related_profiles = ["android.drm", "android.network"]
+protected_fields = ["error_code", "state", "session_id"]
+
+[[terms]]
+value = "buffering"
+weight = 1.2
+
+[[terms]]
+value = "rebuffer"
+weight = 1.2
+
+[[terms]]
+value = "stall"
+weight = 1.2
+
+[[terms]]
+value = "freeze"
+weight = 1.0
+
+[[terms]]
+value = "underrun"
+weight = 1.2
+
+[[terms]]
+value = "dropped frames"
+weight = 1.0
+
+[[terms]]
+value = "dequeue"
+weight = 1.0
+
+[[terms]]
+value = "playback error"
+weight = 1.3
+
+[[terms]]
+value = "end of stream"
+weight = 0.6
+
+[[terms]]
+value = "bufferedDuration"
+weight = 0.8
+
+[[terms]]
+value = "decoder"
+weight = 0.6
+
+[[terms]]
+value = "seek"
+weight = 0.5
+
+[[metrics]]
+name = "buffered_duration"
+unit = "us"
+pattern = 'bufferedDurationUs=(?P<value>[0-9]+)'

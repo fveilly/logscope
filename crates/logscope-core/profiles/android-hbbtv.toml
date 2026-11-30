@@ -1,0 +1,38 @@
+schema_version = 1
+id = "android.hbbtv"
+name = "HbbTV, ORB and OpApp"
+description = "Broadcast-related applications: HbbTV/OIPF bridge, AIT, channel lists, tuning."
+component_patterns = [
+  '(?i)hbbtv|^orb$|opapp|oipf|dsmcc|\bait\b',
+  '(?i)tvinput|channel|tuner|dvb|broadcast|epg',
+]
+related_profiles = ["android.chromium"]
+protected_fields = ["ccid", "onid", "tsid", "sid", "error_code"]
+
+[[terms]]
+value = "unknown channel"
+weight = 1.2
+
+[[terms]]
+value = "channel list"
+weight = 1.2
+
+[[terms]]
+value = "ccid"
+weight = 1.0
+
+[[terms]]
+value = "AIT"
+weight = 1.0
+
+[[terms]]
+value = "tune"
+weight = 0.8
+
+[[terms]]
+value = "broadcast"
+weight = 0.6
+
+[[terms]]
+value = "application"
+weight = 0.5

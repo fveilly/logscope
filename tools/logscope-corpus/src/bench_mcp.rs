@@ -10,7 +10,7 @@
 //! as the M0 grep baseline are used, so both can be compared. Live Claude Code runs are
 //! measured separately from their transcripts (`agentic-report`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -28,6 +28,8 @@ const TIMEOUT: Duration = Duration::from_secs(120);
 #[derive(Debug, Clone, Deserialize)]
 pub struct EvidenceAnn {
     pub line: u64,
+    #[serde(default)]
+    pub byte_offset: Option<u64>,
     pub role: String,
     pub summary: String,
 }
@@ -38,6 +40,8 @@ pub struct Annotation {
     pub log_file: String,
     pub question: String,
     pub naive_queries: Vec<String>,
+    #[serde(default)]
+    pub relevant_components: Vec<String>,
     pub evidence: Vec<EvidenceAnn>,
 }
 
@@ -49,6 +53,24 @@ impl Annotation {
             .map(|e| e.line)
             .collect()
     }
+
+    /// Byte offset → line of the essential evidence, to score event ids.
+    pub fn essential_offsets(&self) -> BTreeMap<u64, u64> {
+        self.evidence
+            .iter()
+            .filter(|e| e.role == "essential")
+            .filter_map(|e| e.byte_offset.map(|o| (o, e.line)))
+            .collect()
+    }
+}
+
+/// Mechanical keywords of a naive query: its alphanumeric words of 3 characters or more.
+pub fn keywords(query: &str) -> Vec<String> {
+    query
+        .split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|w| w.chars().count() >= 3)
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Annotations of the corpus, sorted by id.
@@ -67,12 +89,30 @@ pub fn annotations(corpus: &Path) -> Result<Vec<Annotation>> {
         .collect()
 }
 
-/// Line numbers covered by a response: item line ranges and evidence context lines.
-pub fn covered_lines(envelope: &Value) -> BTreeSet<u64> {
+/// Line numbers covered by a response: compact search rows (`[offset, line, ...]`), item
+/// line ranges, evidence context lines, and ranking references whose offset is known.
+pub fn covered_lines(envelope: &Value, offsets: &BTreeMap<u64, u64>) -> BTreeSet<u64> {
     let mut lines = BTreeSet::new();
     for item in envelope["data"].as_array().into_iter().flatten() {
+        if let Some(row) = item.as_array() {
+            if row.len() > 2
+                && let Some(line) = row[1].as_u64()
+            {
+                lines.insert(line);
+            }
+            continue;
+        }
         if let (Some(a), Some(b)) = (item["lines"][0].as_u64(), item["lines"][1].as_u64()) {
             lines.extend(a..=b.min(a + 1_000));
+        }
+        for r in item["refs"].as_array().into_iter().flatten() {
+            let offset = r
+                .as_str()
+                .and_then(|id| id.split_once(':'))
+                .and_then(|(_, o)| o.parse::<u64>().ok());
+            if let Some(line) = offset.and_then(|o| offsets.get(&o)) {
+                lines.insert(*line);
+            }
         }
         for side in ["before", "after"] {
             for l in item[side].as_array().into_iter().flatten() {
@@ -196,6 +236,12 @@ pub struct StrategyResult {
     pub essential_total: usize,
     pub essential_found: usize,
     pub essential_missed: Vec<String>,
+    /// `rank-evidence` only: annotated relevant components within the top 10.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relevant_components_in_top10: Option<(usize, usize)>,
+    /// `rank-evidence` only: the ranked keys, exploratory ones marked with `*`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ranked_components: Option<Vec<String>>,
     pub elapsed_ms: f64,
     pub log: Vec<CallRecord>,
 }
@@ -212,9 +258,12 @@ pub struct McpReport {
 struct Run<'a> {
     client: &'a mut Client,
     essential: BTreeSet<u64>,
+    offsets: BTreeMap<u64, u64>,
     found: BTreeSet<u64>,
     log: Vec<CallRecord>,
     investigation: Option<String>,
+    component_recall: Option<(usize, usize)>,
+    ranked: Option<Vec<String>>,
 }
 
 impl Run<'_> {
@@ -224,7 +273,7 @@ impl Run<'_> {
         }
         let (is_error, text) = self.client.call(tool, arguments.clone())?;
         let envelope: Value = serde_json::from_str(&text)?;
-        let covered = covered_lines(&envelope);
+        let covered = covered_lines(&envelope, &self.offsets);
         let hits: Vec<u64> = self.essential.intersection(&covered).copied().collect();
         self.found.extend(&hits);
         if tool == "open_investigation" && !is_error {
@@ -247,28 +296,104 @@ impl Run<'_> {
     }
 }
 
+/// Event id of the first row of a search page (compact rows: `[offset, ...]`).
 fn first_id(envelope: &Value) -> Option<String> {
-    envelope["data"][0]["id"].as_str().map(str::to_owned)
+    let snapshot = envelope["snapshot"].as_str()?;
+    let offset = match &envelope["data"][0][0] {
+        Value::Null => return None,
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    Some(format!("{snapshot}:{offset}"))
 }
 
 /// Strategy names, in report order.
 pub const STRATEGIES: &[&str] = &[
+    "same-queries-file",
     "same-queries",
     "same-queries-warn",
     "same-queries-exhaustive",
     "symptom-window",
+    "rank-evidence",
 ];
 
 fn run_strategy(run: &mut Run<'_>, strategy: &str, ann: &Annotation) -> Result<()> {
-    run.call(
+    let open = run.call(
         "open_investigation",
         json!({"sources": [{"path": ann.log_file}], "goal": ann.question}),
     )?;
     match strategy {
-        // The M0 naive queries, first page each, no other filter.
+        // The M0 naive queries, first page each, in file order (the M3.5 behaviour, with
+        // compact rows and component matching).
+        "same-queries-file" => {
+            for q in &ann.naive_queries {
+                run.call(
+                    "search_events",
+                    json!({"terms": [q], "regex": true, "order": "file"}),
+                )?;
+            }
+        }
+        // The same, in relevance order (the server's default).
         "same-queries" => {
             for q in &ann.naive_queries {
                 run.call("search_events", json!({"terms": [q], "regex": true}))?;
+            }
+        }
+        // Components ranked from the queries' words and the profiles the server suggests,
+        // then the evidence of the top 5 components' representative events.
+        "rank-evidence" => {
+            let mut terms: Vec<String> = Vec::new();
+            for q in &ann.naive_queries {
+                for k in keywords(q) {
+                    if !terms.iter().any(|t| t.eq_ignore_ascii_case(&k)) {
+                        terms.push(k);
+                    }
+                }
+            }
+            let profiles = open["data"][0]["profiles"].clone();
+            let ranking = run.call(
+                "rank_components",
+                json!({"terms": terms, "profiles": profiles, "top_k": 10}),
+            )?;
+            let keys: Vec<&str> = ranking["data"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|g| g["key"].as_str())
+                .collect();
+            run.ranked = Some(
+                ranking["data"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|g| {
+                        let key = g["key"].as_str().unwrap_or("?");
+                        if g["exploratory"] == json!(true) {
+                            format!("{key}*")
+                        } else {
+                            key.to_owned()
+                        }
+                    })
+                    .collect(),
+            );
+            run.component_recall = Some((
+                ann.relevant_components
+                    .iter()
+                    .filter(|c| keys.contains(&c.as_str()))
+                    .count(),
+                ann.relevant_components.len(),
+            ));
+            let refs: Vec<String> = ranking["data"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(5)
+                .flat_map(|g| g["refs"].as_array().cloned().unwrap_or_default())
+                .filter_map(|r| r.as_str().map(str::to_owned))
+                .take(15)
+                .collect();
+            if !refs.is_empty() {
+                run.call("read_evidence", json!({"events": refs, "context_lines": 2}))?;
             }
         }
         // The same queries restricted to warnings and errors.
@@ -355,9 +480,12 @@ pub fn mcp_benchmark(
             let mut run = Run {
                 client: &mut client,
                 essential: essential.clone(),
+                offsets: ann.essential_offsets(),
                 found: BTreeSet::new(),
                 log: Vec::new(),
                 investigation: None,
+                component_recall: None,
+                ranked: None,
             };
             run_strategy(&mut run, strategy, ann)
                 .with_context(|| format!("{} / {strategy}", ann.id))?;
@@ -376,6 +504,8 @@ pub fn mcp_benchmark(
                 essential_total: essential.len(),
                 essential_found: run.found.len(),
                 essential_missed: missed,
+                relevant_components_in_top10: run.component_recall,
+                ranked_components: run.ranked,
                 elapsed_ms: started.elapsed().as_secs_f64() * 1000.0,
                 log: run.log,
             });
@@ -383,7 +513,7 @@ pub fn mcp_benchmark(
     }
     client.close();
     Ok(McpReport {
-        schema_version: 1,
+        schema_version: 2,
         environment: environment(machine, vec![tool_version("logscope", logscope)]),
         tools_list_bytes,
         results,
@@ -398,10 +528,21 @@ mod tests {
     fn covered_lines_include_ranges_and_context() {
         let envelope = json!({"data": [
             {"id": "a:1", "lines": [10, 12]},
-            {"id": "a:2", "seen_in": "q1"},
-            {"id": "a:3", "lines": [40, 40], "before": [{"line": 38}, {"line": 39}], "after": [{"line": 41}]}
+            [7, "=q1"],
+            [900, 77, "t", "W", "C", 1, 2, "m"],
+            {"id": "a:3", "lines": [40, 40], "before": [{"line": 38}, {"line": 39}], "after": [{"line": 41}]},
+            {"key": "C", "refs": ["abc:5000", "abc:6000"]}
         ]});
-        let lines: Vec<u64> = covered_lines(&envelope).into_iter().collect();
-        assert_eq!(lines, [10, 11, 12, 38, 39, 40, 41]);
+        let offsets: BTreeMap<u64, u64> = [(5000, 500)].into_iter().collect();
+        let lines: Vec<u64> = covered_lines(&envelope, &offsets).into_iter().collect();
+        assert_eq!(lines, [10, 11, 12, 38, 39, 40, 41, 77, 500]);
+    }
+
+    #[test]
+    fn keywords_are_words_of_three_characters() {
+        assert_eq!(
+            keywords(r"freeze|stall|29240|29\.24|ccid:12"),
+            ["freeze", "stall", "29240", "ccid"]
+        );
     }
 }

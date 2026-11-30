@@ -34,7 +34,12 @@ fn mcp_stdio_initialize_and_list_tools() {
     names.sort_unstable();
     assert_eq!(
         names,
-        ["open_investigation", "read_evidence", "search_events"],
+        [
+            "open_investigation",
+            "rank_components",
+            "read_evidence",
+            "search_events"
+        ],
         "{list}"
     );
     // The tool list is paid for in every session: keep it small.

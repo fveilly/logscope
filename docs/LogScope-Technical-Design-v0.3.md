@@ -1020,17 +1020,19 @@ Delivered beyond the minimum: the `seen` history with short references, the soft
 
 Order set by ADR-0010: the first three items come first.
 
-- [ ] Compact search rows (shared header, positional rows, ids and lines kept), at most 1.3 times the raw line bytes per event; envelope `schema_version` bumped and Skill updated.
-- [ ] Terms also match component names by default; explicit message-only and raw-only targets.
-- [ ] Relevance ordering of `search_events` (severity, template rarity, burstiness, anchor proximity), file order still available. Target: first pages of the naive queries find at least 14 of the 19 essential lines for at most 60 KB (`logscope-corpus bench-mcp`).
-- [ ] TOML schema, composable profiles, validation and priority rules.
-- [ ] Implement global relevance search, normalised frequency and name/term scoring.
-- [ ] Add simple time/severity/correlation features, renormalised available weights and explanations.
-- [ ] Implement the exploratory reserve for unknown tags; avoid the chatty-tag bias.
-- [ ] Provide Android profiles for playback, DRM, Chromium, HbbTV, network, crash, system and HDMI.
-- [ ] Implement the `rank` CLI, top-k outputs with references and recall benchmarks.
+- [x] Compact search rows (shared header, positional rows, ids and lines kept), at most 1.3 times the raw line bytes per event; envelope `schema_version` bumped and Skill updated. *1.17 (logcat), 1.05 (JSONL).*
+- [x] Terms also match component names by default; explicit message-only and raw-only targets.
+- [x] Relevance ordering of `search_events` (severity, template rarity, burstiness, anchor proximity), file order still available. Target: first pages of the naive queries find at least 14 of the 19 essential lines for at most 60 KB (`logscope-corpus bench-mcp`). *14/19 for 55 KB.*
+- [x] TOML schema, composable profiles, validation and priority rules. *Built-in and user profiles; project profiles await an authorisation design.*
+- [x] Implement global relevance search, normalised frequency and name/term scoring.
+- [x] Add simple time/severity/correlation features, renormalised available weights and explanations. *Correlation stays absent until M7.*
+- [x] Implement the exploratory reserve for unknown tags; avoid the chatty-tag bias.
+- [x] Provide Android profiles for playback, DRM, Chromium, HbbTV, network, crash, system and HDMI.
+- [x] Implement the `rank` CLI, top-k outputs with references and recall benchmarks. *Also the `rank_components` MCP tool and `logscope profiles`.*
 
 **Acceptance:** find a vendor tag absent from the profiles and an INFO-only cause; deterministic rankings; recall@10 measured and section 15 targets assessed; no tag implicitly excluded by a profile.
+
+*Status ([ADR-0011](adr/0011-relevance-ranking-profiles.md), [M4 report](benchmarks/2026-11-30-m4-windows-ranking.md)): vendor tag `vhal_dpx` ranked 5th and the INFO-only cause of i04 reached; rankings deterministic (tests); recall@10 13/13; essential evidence 17/19 (89 %) at most 4,200 estimated tokens per incident; profiles never filter. Indicative only: six synthetic incidents, weights not validated on a separate set.*
 
 ### M5 — Compression, timelines and budgets
 

@@ -1,9 +1,10 @@
-//! The M3.5 tools (spec section 10.1): `open_investigation`, `search_events` and
-//! `read_evidence`.
+//! The MCP tools (spec section 10.1): `open_investigation`, `search_events`,
+//! `rank_components` and `read_evidence`.
 //!
 //! Every response is a compact JSON envelope (section 10.2) rendered by
-//! `logscope_core::render`: strict byte cap, redaction, omission counts. The investigation
-//! budget is debited in the registry with the size actually returned.
+//! `logscope_core::render`: strict byte cap, redaction, omission counts. Search results are
+//! compact positional rows (ADR-0011). The investigation budget is debited in the registry
+//! with the size actually returned.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -13,10 +14,14 @@ use logscope_core::engine::evidence::{MAX_CONTEXT_LINES, evidence};
 use logscope_core::engine::overview::{ComponentStat, overview};
 use logscope_core::engine::query::{
     Around, AttributeFilter, ComponentFilter, DEFAULT_LIMIT, MatchMode, QuerySpec, SearchTarget,
-    TermOperator,
+    SortOrder, TermOperator,
 };
+use logscope_core::engine::rank::{DEFAULT_TOP_K, DEFAULT_WINDOW_MS, GroupBy, RankSpec, rank};
 use logscope_core::engine::search;
-use logscope_core::engine::views::{PageState, evidence_item, fit_search_page, search_item};
+use logscope_core::engine::views::{
+    PageState, ROW_COLUMNS, compact_row, evidence_item, fit_search_page, hoist_common_attributes,
+    offset_value,
+};
 use logscope_core::render::{
     DEFAULT_TARGET_TOKENS, Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len,
     json_page_reserving, truncate,
@@ -103,6 +108,61 @@ impl From<SeverityParam> for Severity {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TargetParam {
+    #[default]
+    MessageOrComponent,
+    Message,
+    Component,
+    Raw,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum OrderParam {
+    #[default]
+    Relevance,
+    File,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum GroupByParam {
+    #[default]
+    Component,
+    Pid,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RankParams {
+    pub investigation_id: String,
+    /// Source label (s1, s2...); needed only when the investigation has several sources.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Symptoms and keywords (literal, case-insensitive), e.g. ["freeze", "no key"].
+    #[serde(default)]
+    pub terms: Vec<String>,
+    /// Domain profile ids (see open_investigation `profiles`); they add terms and patterns.
+    #[serde(default)]
+    pub profiles: Vec<String>,
+    /// Event ids known to be part of the incident.
+    #[serde(default)]
+    pub anchors: Vec<String>,
+    /// Half-width of the window around anchors, in milliseconds (default 30000).
+    #[serde(default)]
+    pub window_ms: Option<u64>,
+    #[serde(default)]
+    pub group_by: Option<GroupByParam>,
+    /// Groups returned, 1 to 50 (default 12); 20 % are exploratory candidates.
+    #[serde(default)]
+    pub top_k: Option<usize>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SearchParams {
@@ -120,9 +180,12 @@ pub struct SearchParams {
     pub regex: bool,
     #[serde(default)]
     pub case_sensitive: bool,
-    /// Match terms against the whole raw record (headers included) instead of the message.
+    /// What terms match (default message_or_component).
     #[serde(default)]
-    pub raw: bool,
+    pub target: Option<TargetParam>,
+    /// relevance (default: severe, rare and first occurrences first) or file order.
+    #[serde(default)]
+    pub order: Option<OrderParam>,
     /// Only these components (exact names, as listed by open_investigation).
     #[serde(default)]
     pub components: Vec<String>,
@@ -146,7 +209,7 @@ pub struct SearchParams {
     /// Window after `around`, in milliseconds.
     #[serde(default)]
     pub after_ms: Option<u64>,
-    /// Page size, 1 to 100 (default 30). Events are in file order.
+    /// Page size, 1 to 100 (default 30).
     #[serde(default)]
     pub limit: Option<u32>,
     /// `next_cursor` of the previous page, with the same filters.
@@ -185,10 +248,15 @@ impl SearchParams {
                 MatchMode::Literal
             },
             case_sensitive: self.case_sensitive,
-            target: if self.raw {
-                SearchTarget::Raw
-            } else {
-                SearchTarget::Message
+            target: match self.target.unwrap_or_default() {
+                TargetParam::MessageOrComponent => SearchTarget::MessageOrComponent,
+                TargetParam::Message => SearchTarget::Message,
+                TargetParam::Component => SearchTarget::Component,
+                TargetParam::Raw => SearchTarget::Raw,
+            },
+            sort: match self.order.unwrap_or_default() {
+                OrderParam::Relevance => SortOrder::Relevance,
+                OrderParam::File => SortOrder::File,
             },
             attributes: self
                 .attributes
@@ -360,11 +428,19 @@ fn component(c: &ComponentStat, redactions: &mut Redactions) -> Value {
     json!({"name": redactions.clean(&c.name), "events": c.events, "warn": c.warn, "error": c.error, "fatal": c.fatal})
 }
 
-/// Compact description of a source: format, coverage, severities, notable components.
-fn source_summary(source: &LoadedSource, redactions: &mut Redactions) -> Value {
+/// Compact description of a source: format, coverage, severities, notable components and
+/// the profiles whose component patterns match some of its components.
+fn source_summary(
+    state: &ServerState,
+    source: &LoadedSource,
+    redactions: &mut Redactions,
+) -> Value {
     let opened = &source.opened;
     let report = &opened.meta.ingest_report;
     let ov = overview(&opened.index, usize::MAX);
+    let profiles = state
+        .profiles
+        .matching(ov.top_components.iter().map(|c| c.name.as_str()));
     let top: Vec<Value> = ov
         .top_components
         .iter()
@@ -413,6 +489,7 @@ fn source_summary(source: &LoadedSource, redactions: &mut Redactions) -> Value {
         "top_components": top,
         "most_warnings_errors": noisy,
         "attribute_keys": attribute_keys,
+        "profiles": profiles,
         "index": cache,
     })
 }
@@ -527,11 +604,12 @@ pub fn open_investigation(
         params.max_tokens,
     )?;
     warnings.extend(call.warnings.iter().cloned());
+    warnings.extend(state.profiles.warnings.iter().cloned());
     let mut redactions = Redactions::default();
     let items: Vec<Value> = session
         .sources
         .iter()
-        .map(|s| source_summary(s, &mut redactions))
+        .map(|s| source_summary(state, s, &mut redactions))
         .collect();
     let mut e = call.envelope();
     e.insert("resumed".into(), json!(existing.is_some()));
@@ -629,31 +707,50 @@ pub fn search_events(
     let mut items = Vec::with_capacity(outcome.rows.len());
     let mut fresh = Vec::with_capacity(outcome.rows.len());
     for row in &outcome.rows {
-        let id = opened.index.event(*row).id().to_string();
+        let event_id = opened.index.event(*row).id();
+        let id = event_id.to_string();
         let seen = if params.include_seen {
             None
         } else {
             state.with_registry(|r| r.seen_in(&session.id, &id))?
         };
         match seen {
-            // Already sent: a short reference instead of the content (spec section 9.3).
+            // Already sent: a short row instead of the content (spec section 9.3).
             Some(query) => {
-                items.push(json!({"id": id, "seen_in": query}));
+                items.push(json!([offset_value(&event_id), format!("={query}")]));
                 fresh.push(None);
             }
             None => {
-                items.push(search_item(&state.formats, opened, *row, &mut redactions)?);
+                items.push(compact_row(&state.formats, opened, *row, &mut redactions)?);
                 fresh.push(Some(id));
             }
         }
     }
 
-    let render = |items: Vec<Value>, page_state: &PageState| -> Page {
-        let already_seen = items.iter().filter(|i| i.get("seen_in").is_some()).count();
+    let render = |mut items: Vec<Value>, page_state: &PageState| -> Page {
+        let common = hoist_common_attributes(&mut items);
+        let already_seen = items
+            .iter()
+            .filter(|i| i.as_array().is_some_and(|r| r.len() == 2))
+            .count();
         let mut all_warnings = warnings.clone();
         all_warnings.extend(page_state.warning.clone());
         let mut e = call.envelope();
         e.insert("source".into(), json!(source.label));
+        e.insert("snapshot".into(), json!(opened.snapshot.id.short()));
+        e.insert("columns".into(), json!(ROW_COLUMNS));
+        if let Some(common) = common {
+            // Attributes every row of the page has, with the same value.
+            e.insert("common".into(), json!({"attributes": common}));
+        }
+        e.insert(
+            "order".into(),
+            json!(if spec.sort == SortOrder::Relevance {
+                "relevance"
+            } else {
+                "file"
+            }),
+        );
         e.insert(
             "stats".into(),
             json!({"matched": outcome.matched, "candidates": outcome.candidates, "already_seen": already_seen}),
@@ -673,6 +770,99 @@ pub fn search_events(
     let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
     state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
     Ok(text)
+}
+
+// --- rank_components -----------------------------------------------------------------------
+
+pub fn rank_components(
+    state: &ServerState,
+    params: RankParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let source = pick_source(
+        &session,
+        params.source.as_deref(),
+        params.anchors.first().map(String::as_str),
+    )?;
+    let call = Call::begin(state, "rank_components", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let spec = RankSpec {
+        terms: params.terms.clone(),
+        profiles: params.profiles.clone(),
+        anchors: params.anchors.clone(),
+        window_ms: params.window_ms.unwrap_or(DEFAULT_WINDOW_MS),
+        group_by: match params.group_by.unwrap_or_default() {
+            GroupByParam::Component => GroupBy::Component,
+            GroupByParam::Pid => GroupBy::Pid,
+        },
+        top_k: params.top_k.unwrap_or(DEFAULT_TOP_K),
+        include_unknown: true,
+    };
+    let opened = &source.opened;
+    let outcome = rank(
+        &opened.snapshot,
+        &opened.index,
+        &state.profiles,
+        &spec,
+        cancel,
+    )?;
+    warnings.extend(outcome.warnings.iter().cloned());
+    let mut redactions = Redactions::default();
+    let items: Vec<Value> = outcome
+        .groups
+        .iter()
+        .map(|g| {
+            let mut item = Map::new();
+            item.insert("key".into(), json!(redactions.clean(&g.key)));
+            item.insert("score".into(), json!(g.score));
+            item.insert("features".into(), json!(g.features));
+            item.insert("matched".into(), json!(g.matched_events));
+            item.insert("events".into(), json!(g.total_events));
+            item.insert("wef".into(), json!([g.warn, g.error, g.fatal]));
+            if !g.profiles.is_empty() {
+                item.insert("profiles".into(), json!(g.profiles));
+            }
+            if !g.components.is_empty() {
+                let names: Vec<String> = g.components.iter().map(|c| redactions.clean(c)).collect();
+                item.insert("components".into(), json!(names));
+            }
+            let refs: Vec<String> = g
+                .refs
+                .iter()
+                .map(|r| opened.index.event(*r).id().to_string())
+                .collect();
+            item.insert("refs".into(), json!(refs));
+            let reasons: Vec<String> = g
+                .reasons
+                .iter()
+                .map(|r| truncate(&redactions.clean(r), 200).0)
+                .collect();
+            item.insert("reasons".into(), json!(reasons));
+            if g.exploratory {
+                item.insert("exploratory".into(), json!(true));
+            }
+            Value::Object(item)
+        })
+        .collect();
+    let mut e = call.envelope();
+    e.insert("source".into(), json!(source.label));
+    e.insert(
+        "stats".into(),
+        json!({
+            "groups_total": outcome.groups_total,
+            "complete": true,
+            "profiles_used": outcome.profiles_used,
+            "terms_used": outcome.terms_used,
+        }),
+    );
+    e.insert(
+        "warnings".into(),
+        json!(bounded_warnings(&warnings, &mut redactions)),
+    );
+    e.insert("redactions".into(), json!(redactions.0));
+    let page = call.page(e, items);
+    call.finish(state, &page)
 }
 
 // --- read_evidence -------------------------------------------------------------------------

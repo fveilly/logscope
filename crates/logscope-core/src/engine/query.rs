@@ -1,17 +1,21 @@
 //! `QuerySpec` and its execution over a columnar index (spec section 7.1).
 //!
 //! Structured filters are combined with AND and evaluated as column scans; terms are matched
-//! against bytes re-read from the snapshot. Results are ordered by position in the file
-//! (stable); relevance ranking arrives in M4. Pagination uses an opaque cursor bound to the
-//! snapshot and to the query, so a changed query cannot silently reuse an old cursor.
+//! against bytes re-read from the snapshot. Results come in file order or by relevance
+//! (severity, template rarity, first occurrence, term coverage, component rarity, anchor
+//! proximity; ADR-0011). Pagination uses an opaque cursor bound to the snapshot and to the
+//! query, so a changed query cannot silently reuse an old cursor.
+
+use std::collections::HashMap;
 
 use logscope_model::{CancelToken, Error, EventRef, Result, Severity, SnapshotId};
 use regex::bytes::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
 
 use super::raw::RawReader;
+use super::relevance::{combine, rarity, severity_weight, template_key};
 use crate::ingest::Snapshot;
-use crate::store::index::{ATTR_TAGS, EventIndex, NONE_U16, severity_code};
+use crate::store::index::{ATTR_TAGS, EventIndex, NONE_U16, NONE_U32, severity_code};
 
 pub const QUERY_SCHEMA_VERSION: u32 = 1;
 pub const DEFAULT_LIMIT: u32 = 30;
@@ -42,12 +46,31 @@ pub enum MatchMode {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SearchTarget {
-    /// The message part of the raw record (for JSON Lines, the whole object).
+    /// The message or the component name (default): `hdmi` finds the `hdmi_cec` tag.
     #[default]
+    MessageOrComponent,
+    /// The message part of the raw record only (for JSON Lines, the whole object).
     Message,
+    /// The component name only.
+    Component,
     /// The whole raw record, headers included.
     Raw,
 }
+
+/// Order of the results.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SortOrder {
+    /// Position in the file.
+    #[default]
+    File,
+    /// Most relevant first (ADR-0011); ties in file order.
+    Relevance,
+}
+
+/// Matches kept with their relevance features; beyond, matches are still returned (after
+/// the ranked ones, in file order) but not ranked.
+pub const MAX_RANKED: usize = 2_000_000;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ComponentFilter {
@@ -89,6 +112,7 @@ pub struct QuerySpec {
     pub pids: Vec<u32>,
     pub tids: Vec<u32>,
     pub around: Option<Around>,
+    pub sort: SortOrder,
     pub limit: u32,
     pub cursor: Option<String>,
 }
@@ -103,11 +127,12 @@ impl Default for QuerySpec {
             term_operator: TermOperator::Any,
             match_mode: MatchMode::Literal,
             case_sensitive: false,
-            target: SearchTarget::Message,
+            target: SearchTarget::MessageOrComponent,
             attributes: Vec::new(),
             pids: Vec::new(),
             tids: Vec::new(),
             around: None,
+            sort: SortOrder::File,
             limit: DEFAULT_LIMIT,
             cursor: None,
         }
@@ -156,7 +181,8 @@ fn hex16(bytes: &[u8]) -> String {
     bytes[..8].iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Opaque cursor: `c1.<result hash>.<last row>`.
+/// Opaque cursor: `c1.<result hash>.<key>`, the key being the last row shown (file order)
+/// or the last position shown (relevance order); the hash covers the order.
 fn encode_cursor(hash: &str, row: usize) -> String {
     format!("c1.{hash}.{row}")
 }
@@ -229,12 +255,67 @@ impl Matcher {
             Matcher::All(rs) => rs.iter().all(|r| r.is_match(haystack)),
         }
     }
+
+    /// Term coverage of a matching haystack: distinct matched texts (case-folded unless the
+    /// query is case-sensitive), at most 3. `None` without terms.
+    fn coverage(&self, haystack: &[u8], case_sensitive: bool) -> Option<usize> {
+        match self {
+            Matcher::None => None,
+            Matcher::All(rs) => Some(rs.len().min(3)),
+            Matcher::Any(r) => {
+                let mut seen: Vec<Vec<u8>> = Vec::new();
+                for m in r.find_iter(haystack).take(16) {
+                    let text = if case_sensitive {
+                        m.as_bytes().to_vec()
+                    } else {
+                        m.as_bytes().to_ascii_lowercase()
+                    };
+                    if !seen.contains(&text) {
+                        seen.push(text);
+                        if seen.len() == 3 {
+                            break;
+                        }
+                    }
+                }
+                Some(seen.len().max(1))
+            }
+        }
+    }
+}
+
+/// Bytes a target matches against; `buffer` holds `component \n message` when both apply.
+fn haystack<'a>(
+    target: SearchTarget,
+    component: Option<&'a str>,
+    raw: &'a [u8],
+    message_offset: usize,
+    buffer: &'a mut Vec<u8>,
+) -> &'a [u8] {
+    let message = &raw[message_offset.min(raw.len())..];
+    match target {
+        SearchTarget::Raw => raw,
+        SearchTarget::Message => message,
+        SearchTarget::Component => component.unwrap_or("").as_bytes(),
+        SearchTarget::MessageOrComponent => match component {
+            None => message,
+            Some(c) => {
+                buffer.clear();
+                buffer.extend_from_slice(c.as_bytes());
+                buffer.push(b'\n');
+                buffer.extend_from_slice(message);
+                buffer
+            }
+        },
+    }
 }
 
 /// Result of a search: one page of rows plus exact counts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SearchOutcome {
     pub rows: Vec<usize>,
+    /// Cursor key of each row (its row in file order, its position in relevance order).
+    pub cursor_keys: Vec<usize>,
+    pub sort: SortOrder,
     /// Events matching the whole query (all pages).
     pub matched: u64,
     /// Events passing the structured filters (before term matching).
@@ -251,6 +332,8 @@ struct Filters {
     severity_min: u8,
     attr_sets: Option<Vec<bool>>,
     window: Option<(u16, i128, i128)>,
+    /// Anchor domain, time and half-width of the window, for proximity.
+    anchor: Option<(u16, i128, i128)>,
 }
 
 fn prepare_filters(
@@ -331,12 +414,21 @@ fn prepare_filters(
             Some((domain_id, centre - before, centre + after))
         }
     };
+    let anchor = window.map(|(domain, from, to)| {
+        let centre = from + i128::from(spec.around.as_ref().map_or(0, |a| a.before_ms)) * 1_000_000;
+        (
+            domain,
+            centre,
+            (centre - from).max(to - centre).max(1_000_000),
+        )
+    });
     Ok(Filters {
         include,
         exclude,
         severity_min: spec.severity_min.map_or(0, |s| severity_code(Some(s))),
         attr_sets,
         window,
+        anchor,
     })
 }
 
@@ -394,21 +486,30 @@ pub fn search(
     spec.validate()?;
     let matcher = Matcher::new(spec)?;
     let query_hash = spec.result_hash(&index.snapshot);
-    let after_row = match &spec.cursor {
+    let after_key = match &spec.cursor {
         Some(c) => Some(decode_cursor(c, &query_hash)?),
         None => None,
     };
     let mut warnings = Vec::new();
     let filters = prepare_filters(index, spec, &mut warnings)?;
-    let mut reader = match matcher {
-        Matcher::None => None,
-        _ => Some(RawReader::new(snapshot)?),
+    let relevance = spec.sort == SortOrder::Relevance;
+    let has_terms = !matches!(matcher, Matcher::None);
+    // Relevance needs every message (templates), terms need it unless they target the
+    // component name only.
+    let needs_raw = relevance || (has_terms && spec.target != SearchTarget::Component);
+    let mut reader = if needs_raw {
+        Some(RawReader::new(snapshot)?)
+    } else {
+        None
     };
     let limit = spec.limit as usize;
     let mut rows = Vec::with_capacity(limit);
+    let mut hits: Vec<Hit> = Vec::new();
+    let mut unranked: Vec<usize> = Vec::new();
     let mut matched = 0u64;
     let mut candidates = 0u64;
     let mut has_more = false;
+    let mut buffer = Vec::new();
     for row in 0..index.len() {
         if row % 65_536 == 0 {
             cancel.check()?;
@@ -417,19 +518,42 @@ pub fn search(
             continue;
         }
         candidates += 1;
-        if let Some(reader) = reader.as_mut() {
-            let view = index.event(row);
-            let raw = reader.read(view.byte_start(), view.byte_len())?;
-            let haystack = match spec.target {
-                SearchTarget::Raw => raw,
-                SearchTarget::Message => &raw[view.message_offset().min(raw.len())..],
-            };
-            if !matcher.is_match(haystack) {
+        let view = index.event(row);
+        let raw: &[u8] = match reader.as_mut() {
+            Some(reader) => reader.read(view.byte_start(), view.byte_len())?,
+            None => &[],
+        };
+        let mut coverage = None;
+        if has_terms {
+            let hay = haystack(
+                spec.target,
+                view.component(),
+                raw,
+                view.message_offset(),
+                &mut buffer,
+            );
+            if !matcher.is_match(hay) {
                 continue;
+            }
+            if relevance {
+                coverage = matcher.coverage(hay, spec.case_sensitive);
             }
         }
         matched += 1;
-        if after_row.is_some_and(|a| row <= a) {
+        if relevance {
+            if hits.len() < MAX_RANKED {
+                let message = &raw[view.message_offset().min(raw.len())..];
+                hits.push(Hit {
+                    row,
+                    template: template_key(index.columns.component[row], message),
+                    coverage: coverage.map(|c| c as u8),
+                });
+            } else {
+                unranked.push(row);
+            }
+            continue;
+        }
+        if after_key.is_some_and(|a| row <= a) {
             continue;
         }
         if rows.len() < limit {
@@ -441,16 +565,98 @@ pub fn search(
     if let Some(reader) = reader {
         reader.finish()?;
     }
-    let next_cursor = (has_more && !rows.is_empty())
-        .then(|| encode_cursor(&query_hash, *rows.last().expect("non-empty")));
+    let cursor_keys = if relevance {
+        if !unranked.is_empty() {
+            warnings.push(format!(
+                "only the first {MAX_RANKED} matches are ranked; the {} others follow in file order",
+                unranked.len()
+            ));
+        }
+        let mut order = rank_hits(index, &filters, hits);
+        order.extend(unranked);
+        let start = after_key.map_or(0, |a| a.saturating_add(1));
+        let positions: Vec<usize> = (start..order.len()).take(limit).collect();
+        has_more = start.saturating_add(limit) < order.len();
+        rows = positions.iter().map(|p| order[*p]).collect();
+        positions
+    } else {
+        rows.clone()
+    };
+    let next_cursor = (has_more && !cursor_keys.is_empty())
+        .then(|| encode_cursor(&query_hash, *cursor_keys.last().expect("non-empty")));
     Ok(SearchOutcome {
         rows,
+        cursor_keys,
+        sort: spec.sort,
         matched,
         candidates,
         query_hash,
         next_cursor,
         warnings,
     })
+}
+
+/// A match kept for relevance ordering.
+struct Hit {
+    row: usize,
+    template: u64,
+    /// Distinct matched texts (1 to 3); `None` without terms.
+    coverage: Option<u8>,
+}
+
+/// Relevance weights (ADR-0011): severity, template rarity among the matches, first
+/// occurrence of the template, term coverage, rarity of the component in the whole source,
+/// proximity to the anchor. Missing features are left out, not counted as zero.
+const W_SEVERITY: f64 = 0.30;
+const W_TEMPLATE: f64 = 0.25;
+const W_FIRST: f64 = 0.15;
+const W_COVERAGE: f64 = 0.15;
+const W_COMPONENT: f64 = 0.05;
+const W_PROXIMITY: f64 = 0.10;
+
+/// Orders matches (given in file order) by relevance, ties in file order.
+fn rank_hits(index: &EventIndex, filters: &Filters, hits: Vec<Hit>) -> Vec<usize> {
+    let c = &index.columns;
+    let mut templates: HashMap<u64, (u64, usize)> = HashMap::new();
+    for h in &hits {
+        templates.entry(h.template).or_insert((0, h.row)).0 += 1;
+    }
+    let mut component_totals: HashMap<u32, u64> = HashMap::new();
+    for component in &c.component {
+        *component_totals.entry(*component).or_default() += 1;
+    }
+    let mut scored: Vec<(f64, usize)> = hits
+        .iter()
+        .map(|h| {
+            let (count, first) = templates[&h.template];
+            let component = c.component[h.row];
+            let proximity = filters.anchor.map(|(domain, centre, span)| {
+                let d = c.time_domain[h.row];
+                if d == NONE_U16
+                    || !index.domains[usize::from(d)]
+                        .comparable_with(&index.domains[usize::from(domain)])
+                {
+                    return 0.0;
+                }
+                let v = index.domains[usize::from(d)].order_value(c.time_key[h.row]);
+                1.0 - ((v - centre).abs() as f64 / span as f64).min(1.0)
+            });
+            let score = combine(&[
+                (W_SEVERITY, Some(severity_weight(c.severity[h.row]))),
+                (W_TEMPLATE, Some(rarity(count))),
+                (W_FIRST, Some(if first == h.row { 1.0 } else { 0.0 })),
+                (W_COVERAGE, h.coverage.map(|n| f64::from(n) / 3.0)),
+                (
+                    W_COMPONENT,
+                    (component != NONE_U32).then(|| rarity(component_totals[&component])),
+                ),
+                (W_PROXIMITY, proximity),
+            ]);
+            (score, h.row)
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    scored.into_iter().map(|(_, row)| row).collect()
 }
 
 /// Cursor continuing after `row`, for callers that cut a page short (for example to fit the

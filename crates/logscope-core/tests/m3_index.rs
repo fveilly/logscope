@@ -6,7 +6,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use logscope_core::engine::query::{
-    Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, SearchTarget, TermOperator,
+    Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, SearchTarget, SortOrder,
+    TermOperator,
 };
 use logscope_core::engine::{OpenOptions, open_index, search};
 use logscope_core::formats::{EventSink, FormatRegistry, ParserConfig};
@@ -143,9 +144,19 @@ fn reference_matches(events: &[RefEvent], spec: &QuerySpec) -> Vec<(u64, u16)> {
                         .is_some_and(|(d, v)| d == *domain && v >= *from && v <= *to)
                 })
                 && {
-                    let hay = match spec.target {
+                    let message = &e.raw[e.message_offset.min(e.raw.len())..];
+                    let joined;
+                    let hay: &[u8] = match spec.target {
                         SearchTarget::Raw => &e.raw[..],
-                        SearchTarget::Message => &e.raw[e.message_offset.min(e.raw.len())..],
+                        SearchTarget::Message => message,
+                        SearchTarget::Component => e.component.as_deref().unwrap_or("").as_bytes(),
+                        SearchTarget::MessageOrComponent => match &e.component {
+                            None => message,
+                            Some(c) => {
+                                joined = [c.as_bytes(), b"\n", message].concat();
+                                &joined
+                            }
+                        },
                     };
                     match spec.term_operator {
                         _ if regexes.is_empty() => true,
@@ -156,6 +167,31 @@ fn reference_matches(events: &[RefEvent], spec: &QuerySpec) -> Vec<(u64, u16)> {
         })
         .map(|e| e.id)
         .collect()
+}
+
+/// All pages of a query in the order returned.
+fn pages_in_any_order(
+    opened: &logscope_core::engine::OpenedIndex,
+    spec: &QuerySpec,
+) -> (Vec<(u64, u16)>, u64) {
+    let cancel = CancelToken::new();
+    let mut spec = spec.clone();
+    let mut ids = Vec::new();
+    let matched;
+    loop {
+        let out = search(&opened.snapshot, &opened.index, &spec, &cancel).unwrap();
+        for row in &out.rows {
+            let id: EventId = opened.index.event(*row).id();
+            ids.push((id.byte_start, id.segment));
+        }
+        if let Some(c) = out.next_cursor {
+            spec.cursor = Some(c);
+            continue;
+        }
+        matched = out.matched;
+        break;
+    }
+    (ids, matched)
 }
 
 /// All pages of a query, checking order and absence of duplicates.
@@ -215,6 +251,21 @@ fn queries(events: &[RefEvent]) -> Vec<QuerySpec> {
         QuerySpec {
             terms: vec!["11-20".into()],
             target: SearchTarget::Raw,
+            ..QuerySpec::default()
+        },
+        QuerySpec {
+            terms: vec!["codec".into(), "orb".into()],
+            target: SearchTarget::Component,
+            ..QuerySpec::default()
+        },
+        QuerySpec {
+            terms: vec!["codec".into()],
+            target: SearchTarget::Message,
+            ..QuerySpec::default()
+        },
+        QuerySpec {
+            terms: vec!["^(MediaCodec|Cronet)\\n".into()],
+            match_mode: MatchMode::Regex,
             ..QuerySpec::default()
         },
     ];
@@ -299,6 +350,18 @@ fn check_file(path: &Path, config: ParserConfig, limits: &[u32]) {
                 let (got, matched) = all_pages(&opened, &spec);
                 assert_eq!(got, expected, "{} {spec:?}", path.display());
                 assert_eq!(matched as usize, expected.len());
+                // Relevance order: the same events, each once, in a deterministic order.
+                let ranked = QuerySpec {
+                    sort: SortOrder::Relevance,
+                    ..spec.clone()
+                };
+                let (first, matched) = pages_in_any_order(&opened, &ranked);
+                let (second, _) = pages_in_any_order(&opened, &ranked);
+                assert_eq!(first, second, "relevance order must be deterministic");
+                assert_eq!(matched as usize, expected.len());
+                let mut sorted = first.clone();
+                sorted.sort_unstable();
+                assert_eq!(sorted, expected, "{} {ranked:?}", path.display());
             } else {
                 let out =
                     search(&opened.snapshot, &opened.index, &spec, &CancelToken::new()).unwrap();

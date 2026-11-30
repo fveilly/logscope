@@ -1,7 +1,7 @@
-# LogScope Claude Code plugin (M3.5)
+# LogScope Claude Code plugin
 
-Minimal plugin for the M3.5 vertical slice: the LogScope MCP server (three tools) and the
-`investigate` Skill. No hooks.
+Minimal plugin: the LogScope MCP server (`open_investigation`, `rank_components`,
+`search_events`, `read_evidence`) and the `investigate` Skill. No hooks.
 
 | Path | Role |
 |---|---|
@@ -24,7 +24,8 @@ Minimal plugin for the M3.5 vertical slice: the LogScope MCP server (three tools
    ```
 
 The tools then appear to the model as `mcp__plugin_logscope_logscope__open_investigation`,
-`mcp__plugin_logscope_logscope__search_events` and `mcp__plugin_logscope_logscope__read_evidence`.
+`mcp__plugin_logscope_logscope__rank_components`, `mcp__plugin_logscope_logscope__search_events`
+and `mcp__plugin_logscope_logscope__read_evidence`.
 Claude Code asks for permission on first use, as for any MCP tool; to allow them for a project,
 add these names to `permissions.allow` in `.claude/settings.local.json`.
 
@@ -34,6 +35,11 @@ Files under the project directory that Claude Code gives the server (`CLAUDE_PRO
 otherwise its working directory), plus the directories listed in `LOGSCOPE_ALLOWED_ROOTS`
 (OS path-list syntax) until the configuration file arrives in M6. Any other path is refused
 with `PERMISSION_DENIED`, without saying whether it exists.
+
+Domain profiles: the built-in Android profiles, plus user profiles (`*.toml`) from
+`LOGSCOPE_PROFILES_DIR`, by default `$XDG_CONFIG_HOME/logscope/profiles` on Linux and
+`%APPDATA%\LogScope\profiles` on Windows; a user profile replaces the built-in one with the same
+id. Profiles inside the project are never loaded.
 
 State (registry, index cache) lives under `LOGSCOPE_HOME`, by default
 `$XDG_STATE_HOME/logscope` (`~/.local/state/logscope`) on Linux and `%LOCALAPPDATA%\LogScope`

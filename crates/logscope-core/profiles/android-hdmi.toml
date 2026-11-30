@@ -1,0 +1,46 @@
+schema_version = 1
+id = "android.hdmi"
+name = "HDMI, HDCP and display"
+description = "Display output: HDMI hotplug and CEC, HDCP authentication, composition and secure layers."
+component_patterns = [
+  '(?i)hdmi|hdcp|\bcec\b|edid',
+  '(?i)hwcomposer|^hwc|surfaceflinger|displaymanager|display',
+]
+related_profiles = ["android.playback"]
+protected_fields = ["error_code", "state"]
+
+[[terms]]
+value = "HDCP"
+weight = 1.5
+
+[[terms]]
+value = "authentication"
+weight = 1.2
+
+[[terms]]
+value = "hotplug"
+weight = 1.0
+
+[[terms]]
+value = "EDID"
+weight = 1.0
+
+[[terms]]
+value = "blank"
+weight = 1.0
+
+[[terms]]
+value = "secure layer"
+weight = 1.0
+
+[[terms]]
+value = "mute"
+weight = 0.8
+
+[[terms]]
+value = "protected"
+weight = 0.8
+
+[[terms]]
+value = "mode change"
+weight = 0.6

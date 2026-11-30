@@ -1,0 +1,50 @@
+schema_version = 1
+id = "android.crash"
+name = "Crashes and ANRs"
+description = "Java and native crashes, tombstones, ANRs, processes killed or restarted."
+component_patterns = [
+  '(?i)androidruntime|debuggerd|crash_dump|tombstone|^libc$|^DEBUG$',
+  '(?i)lowmemorykiller|lmkd|watchdog|\banr\b',
+]
+related_profiles = ["android.system"]
+protected_fields = ["pid", "signal", "fault_addr"]
+
+[[terms]]
+value = "FATAL EXCEPTION"
+weight = 1.5
+
+[[terms]]
+value = "Fatal signal"
+weight = 1.5
+
+[[terms]]
+value = "SIGSEGV"
+weight = 1.5
+
+[[terms]]
+value = "SIGABRT"
+weight = 1.5
+
+[[terms]]
+value = "tombstone"
+weight = 1.3
+
+[[terms]]
+value = "ANR in"
+weight = 1.5
+
+[[terms]]
+value = "has died"
+weight = 1.2
+
+[[terms]]
+value = "binder died"
+weight = 1.2
+
+[[terms]]
+value = "abort"
+weight = 1.0
+
+[[terms]]
+value = "restart"
+weight = 0.8

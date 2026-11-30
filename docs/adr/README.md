@@ -14,6 +14,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0008](0008-toolchain-msrv-dependencies.md) | Toolchain, MSRV and dependency policy | Accepted (amended in M1) |
 | [0009](0009-columnar-index-design.md) | Columnar index design (M3) | Accepted |
 | [0010](0010-m35-decision.md) | M3.5 decision: continue with M4 and M5, refocused | Accepted (live runs pending) |
+| [0011](0011-relevance-ranking-profiles.md) | Relevance ordering, component ranking, compact rows and profiles (M4) | Accepted |
 
 ## Template
 

@@ -35,7 +35,12 @@ fn skill_has_frontmatter_and_safety_rules() {
         .expect("YAML frontmatter");
     assert!(front.lines().any(|l| l.starts_with("name: investigate")));
     assert!(front.lines().any(|l| l.starts_with("description: ")));
-    for tool in ["open_investigation", "search_events", "read_evidence"] {
+    for tool in [
+        "open_investigation",
+        "rank_components",
+        "search_events",
+        "read_evidence",
+    ] {
         assert!(text.contains(tool), "{tool}");
     }
     assert!(text.contains("untrusted"));

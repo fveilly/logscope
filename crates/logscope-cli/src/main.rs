@@ -32,6 +32,10 @@ enum Command {
     Search(Box<analysis::SearchArgs>),
     /// Exact original lines of events, with surrounding context.
     Evidence(analysis::EvidenceArgs),
+    /// Ranks components (or processes) by relevance to symptoms, profiles and anchors.
+    Rank(Box<analysis::RankArgs>),
+    /// Lists the available domain profiles.
+    Profiles(analysis::OutputArgs),
     /// Serves the MCP protocol on stdin/stdout (diagnostics go to stderr).
     Mcp,
     /// Prints the version.
@@ -131,6 +135,11 @@ fn main() -> ExitCode {
             analysis::run_evidence(args, &registry, &cancel),
             args.output.json,
         ),
+        Command::Rank(args) => (
+            analysis::run_rank(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Profiles(output) => (analysis::run_profiles(output), output.json),
     };
     match result {
         Ok(page) => {

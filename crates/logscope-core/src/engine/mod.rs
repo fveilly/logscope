@@ -7,6 +7,7 @@ pub mod open;
 pub mod overview;
 pub mod query;
 pub mod raw;
+pub mod views;
 
 pub use open::{OpenOptions, OpenedIndex, open_index};
 pub use query::{QuerySpec, SearchOutcome, search};

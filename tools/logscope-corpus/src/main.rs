@@ -1,8 +1,10 @@
-//! `logscope-corpus`: deterministic incident corpus and M0 baselines.
+//! `logscope-corpus`: deterministic incident corpus, M0 baselines and the M3.5 benchmark.
 
 #![allow(clippy::print_stdout)]
 
+mod agentic;
 mod baseline;
+mod bench_mcp;
 mod generate;
 mod incidents;
 mod model;
@@ -76,6 +78,64 @@ enum Cmd {
         #[arg(long, default_value = "bench-out/baseline-commands.json")]
         out: PathBuf,
     },
+    /// M3.5: scripted investigations of every incident through `logscope mcp`.
+    BenchMcp {
+        /// Path of the `logscope` binary.
+        #[arg(long)]
+        logscope: String,
+        #[arg(long, default_value = "corpus/generated")]
+        corpus: PathBuf,
+        #[arg(long)]
+        machine: String,
+        #[arg(long, default_value = "bench-out/m35-mcp.json")]
+        out: PathBuf,
+    },
+    /// M3.5: prepares live Claude Code runs: one prompt per incident in `<out>/prompts`, and
+    /// `<out>/workdir` holding the logs only (never the annotations, which give the answers).
+    AgenticPrompts {
+        #[arg(long, default_value = "corpus/generated")]
+        corpus: PathBuf,
+        #[arg(long, default_value = "bench-out/agentic")]
+        out: PathBuf,
+    },
+    /// M3.5: scores one live Claude Code run from its transcript (JSONL).
+    AgenticReport {
+        #[arg(long, default_value = "corpus/generated")]
+        corpus: PathBuf,
+        /// Incident id, e.g. i01-playback-freeze.
+        #[arg(long)]
+        incident: String,
+        /// Condition label: native, grep or logscope.
+        #[arg(long)]
+        condition: String,
+        #[arg(long)]
+        transcript: PathBuf,
+        /// Words of the expected cause to look for in the final answer (repeatable).
+        #[arg(long = "keyword")]
+        keywords: Vec<String>,
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+/// Neutral file name of an incident's log in the live-run workdir: the corpus names
+/// (`i06-jsonl-pool-exhaustion.jsonl`) would give the answer away.
+fn neutral_log_name(position: usize, ann: &bench_mcp::Annotation) -> String {
+    let ext = std::path::Path::new(&ann.log_file)
+        .extension()
+        .map_or("log".into(), |e| e.to_string_lossy().into_owned());
+    format!("incident-{:02}.{ext}", position + 1)
+}
+
+/// Prompt of a live run: the incident question only, never its title or annotation.
+fn agentic_prompt(log_name: &str, ann: &bench_mcp::Annotation) -> String {
+    format!(
+        "The log file `logs/{log_name}` was captured during an incident.\n\n\
+         Question: {}\n\n\
+         Investigate the log and answer with: the probable cause, the supporting evidence \
+         (line numbers), the alternatives you ruled out and why, and what remains uncertain.\n",
+        ann.question
+    )
 }
 
 fn write_json(path: &PathBuf, value: &impl serde::Serialize) -> Result<()> {
@@ -156,6 +216,65 @@ fn main() -> Result<()> {
             let report =
                 baseline::command_baseline(&fixture, grep.as_deref(), runs, &machine, &scratch)?;
             write_json(&out, &report)?;
+        }
+        Cmd::BenchMcp {
+            logscope,
+            corpus,
+            machine,
+            out,
+        } => {
+            let home = out
+                .parent()
+                .map(|p| p.join("m35-state"))
+                .unwrap_or_else(|| PathBuf::from("m35-state"));
+            let report = bench_mcp::mcp_benchmark(&logscope, &corpus, &machine, &home)?;
+            for r in &report.results {
+                println!(
+                    "{:<34} {:<18} calls {:>2}  {:>7} B  {:>6} est. tokens  essential {}/{}",
+                    r.incident,
+                    r.strategy,
+                    r.calls,
+                    r.total_bytes,
+                    r.total_estimated_tokens,
+                    r.essential_found,
+                    r.essential_total
+                );
+            }
+            write_json(&out, &report)?;
+        }
+        Cmd::AgenticPrompts { corpus, out } => {
+            let prompts = out.join("prompts");
+            let logs = out.join("workdir/logs");
+            fs::create_dir_all(&prompts)?;
+            fs::create_dir_all(&logs)?;
+            fs::create_dir_all(out.join("runs"))?;
+            for (position, ann) in bench_mcp::annotations(&corpus)?.iter().enumerate() {
+                let name = neutral_log_name(position, ann);
+                let path = prompts.join(format!("{}.md", ann.id));
+                fs::write(&path, agentic_prompt(&name, ann))?;
+                let log = corpus.join(&ann.log_file);
+                fs::copy(&log, logs.join(&name)).with_context(|| log.display().to_string())?;
+                println!("wrote {} (logs/{name})", path.display());
+            }
+            println!("logs copied to {}", logs.display());
+        }
+        Cmd::AgenticReport {
+            corpus,
+            incident,
+            condition,
+            transcript,
+            keywords,
+            out,
+        } => {
+            let anns = bench_mcp::annotations(&corpus)?;
+            let position = anns
+                .iter()
+                .position(|a| a.id == incident)
+                .with_context(|| format!("unknown incident {incident}"))?;
+            let ann = &anns[position];
+            let log_name = neutral_log_name(position, ann);
+            let result = agentic::score(&transcript, ann, &log_name, &condition, &keywords)?;
+            write_json(&out, &result)?;
         }
     }
     Ok(())

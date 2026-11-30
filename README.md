@@ -2,7 +2,7 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M3 complete.** Logcat, JSON Lines and text are indexed into a columnar, persisted index; the `overview`, `search` and `evidence` commands answer with bounded, redacted pages. Relevance ranking (M4), compression and timelines (M5), command capture (M5.1) and the full MCP server (M3.5, M6) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M3.5 (MCP vertical slice) delivered; its live Claude Code runs are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index; the `overview`, `search` and `evidence` commands and the MCP tools `open_investigation`, `search_events` and `read_evidence` answer with bounded, redacted pages. Per [ADR-0010](docs/adr/0010-m35-decision.md), relevance ordering and compact rows (M4) come next, then compression and timelines (M5); command capture (M5.1) can proceed in parallel. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
@@ -13,9 +13,10 @@ crates/
   logscope-registry/   SQLite registry: investigations, captures, budget
   logscope-process/    `logscope run`, command capture (M5.1)
   logscope-cli/        `logscope` binary: overview, search, evidence, mcp
-  logscope-mcp/        stdio MCP server (M0: `ping` tool only)
+  logscope-mcp/        stdio MCP server: open_investigation, search_events, read_evidence
+plugin/                Claude Code plugin: MCP server + `investigate` Skill (no hooks)
 tools/
-  logscope-corpus/     deterministic incident corpus and baselines
+  logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
   fixture-cmd/         deterministic commands for capture tests
   hook-probe/          probe for the Claude Code hooks spike
 tests/fixtures/        hand-written format fixtures (M2)
@@ -91,13 +92,14 @@ cargo run --release -p logscope-corpus -- generate --noise-mib 100
 
 Generated logs go to `corpus/generated/logs/`; annotations, which must never be given to the system under test, go to `corpus/generated/annotations/`. See [docs/benchmarks.md](docs/benchmarks.md).
 
-### MCP server
+### MCP server and Claude Code plugin
 
 ```bash
-cargo run -p logscope-cli -- mcp
+cargo install --path crates/logscope-cli --locked
+claude --plugin-dir ./plugin
 ```
 
-stdout is reserved for the protocol; diagnostics go to stderr (`LOGSCOPE_LOG=info`).
+The server reads files under the project directory only (`CLAUDE_PROJECT_DIR`, plus `LOGSCOPE_ALLOWED_ROOTS`); investigations, their budget and the history of evidence already sent live in the registry, so a new server process resumes them. stdout is reserved for the protocol; diagnostics go to stderr (`LOGSCOPE_LOG=info`). See [plugin/README.md](plugin/README.md).
 
 ## License
 

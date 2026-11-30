@@ -1,0 +1,3841 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "machine": "AMD Ryzen 7 7800X3D, Windows 11",
+    "os": "windows",
+    "arch": "x86_64",
+    "reference_platform": false,
+    "tools": [
+      {
+        "name": "logscope",
+        "path": "target\\release\\logscope.exe",
+        "version": "logscope 0.0.1"
+      }
+    ]
+  },
+  "tools_list_bytes": 5515,
+  "results": [
+    {
+      "incident": "i01-playback-freeze",
+      "strategy": "same-queries",
+      "calls": 3,
+      "total_bytes": 9396,
+      "total_estimated_tokens": 3372,
+      "essential_total": 5,
+      "essential_found": 3,
+      "essential_missed": [
+        "14817: Buffer empty at media position 29.24 s (first zero)",
+        "14818: Switch to BUFFERING: the observed freeze"
+      ],
+      "elapsed_ms": 50.335499999999996,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Channel 12 video freezes 29.24 seconds into playback. Why?",
+            "sources": [
+              {
+                "path": "logs/i01-playback-freeze.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2030,
+          "estimated_tokens": 757,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_a43132fc68aba9e0",
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5671,
+          "estimated_tokens": 1970,
+          "returned": 20,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_a43132fc68aba9e0",
+            "regex": true,
+            "terms": [
+              "error|exception|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1695,
+          "estimated_tokens": 645,
+          "returned": 4,
+          "matched": 4,
+          "essential_found": [
+            14289,
+            14593,
+            14994
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "strategy": "same-queries-warn",
+      "calls": 3,
+      "total_bytes": 9239,
+      "total_estimated_tokens": 3319,
+      "essential_total": 5,
+      "essential_found": 3,
+      "essential_missed": [
+        "14817: Buffer empty at media position 29.24 s (first zero)",
+        "14818: Switch to BUFFERING: the observed freeze"
+      ],
+      "elapsed_ms": 10.277800000000001,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Channel 12 video freezes 29.24 seconds into playback. Why?",
+            "sources": [
+              {
+                "path": "logs/i01-playback-freeze.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2031,
+          "estimated_tokens": 757,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_b79ac498667b4aa2",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5514,
+          "estimated_tokens": 1918,
+          "returned": 17,
+          "matched": 109,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_b79ac498667b4aa2",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "error|exception|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1694,
+          "estimated_tokens": 644,
+          "returned": 4,
+          "matched": 4,
+          "essential_found": [
+            14289,
+            14593,
+            14994
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "strategy": "same-queries-exhaustive",
+      "calls": 32,
+      "total_bytes": 172529,
+      "total_estimated_tokens": 59991,
+      "essential_total": 5,
+      "essential_found": 3,
+      "essential_missed": [
+        "14817: Buffer empty at media position 29.24 s (first zero)",
+        "14818: Switch to BUFFERING: the observed freeze"
+      ],
+      "elapsed_ms": 390.7858,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Channel 12 video freezes 29.24 seconds into playback. Why?",
+            "sources": [
+              {
+                "path": "logs/i01-playback-freeze.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2031,
+          "estimated_tokens": 757,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11717,
+          "estimated_tokens": 3985,
+          "returned": 43,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.484",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11721,
+          "estimated_tokens": 3987,
+          "returned": 44,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.1050",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11477,
+          "estimated_tokens": 3905,
+          "returned": 43,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.1698",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11508,
+          "estimated_tokens": 3915,
+          "returned": 41,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.2154",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11739,
+          "estimated_tokens": 3977,
+          "returned": 43,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.2648",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11637,
+          "estimated_tokens": 3959,
+          "returned": 42,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.3176",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11513,
+          "estimated_tokens": 3918,
+          "returned": 42,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.3719",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11694,
+          "estimated_tokens": 3962,
+          "returned": 43,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.4278",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11579,
+          "estimated_tokens": 3940,
+          "returned": 42,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.4892",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11735,
+          "estimated_tokens": 3974,
+          "returned": 42,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5431",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2596,
+          "estimated_tokens": 944,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5573",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2521,
+          "estimated_tokens": 919,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5629",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2581,
+          "estimated_tokens": 939,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5731",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2710,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5798",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2582,
+          "estimated_tokens": 939,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5894",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2526,
+          "estimated_tokens": 921,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.5956",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2707,
+          "estimated_tokens": 981,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6057",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2710,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6145",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2710,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6232",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2708,
+          "estimated_tokens": 981,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6356",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2709,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6426",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2598,
+          "estimated_tokens": 945,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6496",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2648,
+          "estimated_tokens": 961,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6600",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2463,
+          "estimated_tokens": 900,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6717",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2581,
+          "estimated_tokens": 939,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6820",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2469,
+          "estimated_tokens": 902,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6894",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2582,
+          "estimated_tokens": 939,
+          "returned": 7,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.6940",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2709,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.7057",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2598,
+          "estimated_tokens": 945,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.5b4ab1f42ea88fb5.7121",
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2648,
+          "estimated_tokens": 961,
+          "returned": 8,
+          "matched": 1514,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_398c1c3d39bd4018",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "error|exception|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1822,
+          "estimated_tokens": 686,
+          "returned": 4,
+          "matched": 4,
+          "essential_found": [
+            14289,
+            14593,
+            14994
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "total_bytes": 26282,
+      "total_estimated_tokens": 9239,
+      "essential_total": 5,
+      "essential_found": 0,
+      "essential_missed": [
+        "14289: First download failure of segment 15 (timeout)",
+        "14593: Second failure on the same segment",
+        "14817: Buffer empty at media position 29.24 s (first zero)",
+        "14818: Switch to BUFFERING: the observed freeze",
+        "14994: Gives up after 3 attempts on segment 15"
+      ],
+      "elapsed_ms": 20.418499999999998,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Channel 12 video freezes 29.24 seconds into playback. Why?",
+            "sources": [
+              {
+                "path": "logs/i01-playback-freeze.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2031,
+          "estimated_tokens": 757,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_ed73049a07199f80",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "freeze|stall|buffer|29240|29\\.24"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5514,
+          "estimated_tokens": 1918,
+          "returned": 17,
+          "matched": 109,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "d08065415267:1426",
+            "before_ms": 60000,
+            "investigation_id": "inv_ed73049a07199f80",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5559,
+          "estimated_tokens": 1933,
+          "returned": 21,
+          "matched": 77,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "d08065415267:1426",
+            "before_ms": 60000,
+            "cursor": "c1.dab39b1fbb4d5537.132",
+            "investigation_id": "inv_ed73049a07199f80",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5570,
+          "estimated_tokens": 1936,
+          "returned": 19,
+          "matched": 77,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "d08065415267:1426",
+            "before_ms": 60000,
+            "cursor": "c1.dab39b1fbb4d5537.275",
+            "investigation_id": "inv_ed73049a07199f80",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5692,
+          "estimated_tokens": 1977,
+          "returned": 21,
+          "matched": 77,
+          "essential_found": []
+        },
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "context_lines": 5,
+            "events": [
+              "d08065415267:1426"
+            ],
+            "investigation_id": "inv_ed73049a07199f80"
+          },
+          "is_error": false,
+          "bytes": 1916,
+          "estimated_tokens": 718,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "strategy": "same-queries",
+      "calls": 3,
+      "total_bytes": 4610,
+      "total_estimated_tokens": 1777,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_missed": [
+        "15618: The key expires at the end of the licence duration"
+      ],
+      "elapsed_ms": 24.9925,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Playback of an encrypted channel stops after about two minutes (black screen, 'protected content' message). Why?",
+            "sources": [
+              {
+                "path": "logs/i02-drm-renewal.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2021,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_988d47a3ad113564",
+            "regex": true,
+            "terms": [
+              "drm|widevine|license|licence|protect"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1839,
+          "estimated_tokens": 693,
+          "returned": 5,
+          "matched": 5,
+          "essential_found": [
+            14664
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_988d47a3ad113564",
+            "regex": true,
+            "terms": [
+              "error|exception|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 750,
+          "estimated_tokens": 330,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            15625
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "strategy": "same-queries-warn",
+      "calls": 3,
+      "total_bytes": 3825,
+      "total_estimated_tokens": 1514,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_missed": [
+        "15618: The key expires at the end of the licence duration"
+      ],
+      "elapsed_ms": 6.2226,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Playback of an encrypted channel stops after about two minutes (black screen, 'protected content' message). Why?",
+            "sources": [
+              {
+                "path": "logs/i02-drm-renewal.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2022,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_65d59ba613871da4",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "drm|widevine|license|licence|protect"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1054,
+          "estimated_tokens": 431,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            14664
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_65d59ba613871da4",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "error|exception|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 749,
+          "estimated_tokens": 329,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            15625
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "strategy": "same-queries-exhaustive",
+      "calls": 3,
+      "total_bytes": 4613,
+      "total_estimated_tokens": 1777,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_missed": [
+        "15618: The key expires at the end of the licence duration"
+      ],
+      "elapsed_ms": 8.7562,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Playback of an encrypted channel stops after about two minutes (black screen, 'protected content' message). Why?",
+            "sources": [
+              {
+                "path": "logs/i02-drm-renewal.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2022,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_866bed69e8760607",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "drm|widevine|license|licence|protect"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1840,
+          "estimated_tokens": 693,
+          "returned": 5,
+          "matched": 5,
+          "essential_found": [
+            14664
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_866bed69e8760607",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "error|exception|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 751,
+          "estimated_tokens": 330,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            15625
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "total_bytes": 22163,
+      "total_estimated_tokens": 7866,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_missed": [
+        "15618: The key expires at the end of the licence duration",
+        "15625: The secure decoder has no key anymore"
+      ],
+      "elapsed_ms": 18.438,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Playback of an encrypted channel stops after about two minutes (black screen, 'protected content' message). Why?",
+            "sources": [
+              {
+                "path": "logs/i02-drm-renewal.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2022,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_38fdca89dc89c7a1",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "drm|widevine|license|licence|protect"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1054,
+          "estimated_tokens": 431,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            14664
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "c605defc29db:1569019",
+            "before_ms": 60000,
+            "investigation_id": "inv_38fdca89dc89c7a1",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5720,
+          "estimated_tokens": 1986,
+          "returned": 20,
+          "matched": 440,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "c605defc29db:1569019",
+            "before_ms": 60000,
+            "cursor": "c1.ba5b180f1c242a72.11924",
+            "investigation_id": "inv_38fdca89dc89c7a1",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5671,
+          "estimated_tokens": 1970,
+          "returned": 21,
+          "matched": 440,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "c605defc29db:1569019",
+            "before_ms": 60000,
+            "cursor": "c1.ba5b180f1c242a72.12065",
+            "investigation_id": "inv_38fdca89dc89c7a1",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5556,
+          "estimated_tokens": 1932,
+          "returned": 19,
+          "matched": 440,
+          "essential_found": []
+        },
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "context_lines": 5,
+            "events": [
+              "c605defc29db:1569019"
+            ],
+            "investigation_id": "inv_38fdca89dc89c7a1"
+          },
+          "is_error": false,
+          "bytes": 2140,
+          "estimated_tokens": 793,
+          "returned": 1,
+          "matched": null,
+          "essential_found": [
+            14664
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "strategy": "same-queries",
+      "calls": 4,
+      "total_bytes": 9377,
+      "total_estimated_tokens": 3445,
+      "essential_total": 4,
+      "essential_found": 2,
+      "essential_missed": [
+        "15256: First HDCP 2.2 authentication failure",
+        "15455: Secure layers are blanked"
+      ],
+      "elapsed_ms": 28.4762,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Black screen on the TV connected over HDMI, while the player says playback continues and the sound is present. Why?",
+            "sources": [
+              {
+                "path": "logs/i03-vendor-hdcp.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2022,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_c62c2a1a5e34c816",
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5706,
+          "estimated_tokens": 1982,
+          "returned": 22,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_c62c2a1a5e34c816",
+            "regex": true,
+            "terms": [
+              "error|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 946,
+          "estimated_tokens": 395,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            15452,
+            15458
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_c62c2a1a5e34c816",
+            "regex": true,
+            "terms": [
+              "hdmi"
+            ]
+          },
+          "is_error": false,
+          "bytes": 703,
+          "estimated_tokens": 314,
+          "returned": 1,
+          "matched": 1,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "total_bytes": 8729,
+      "total_estimated_tokens": 3229,
+      "essential_total": 4,
+      "essential_found": 1,
+      "essential_missed": [
+        "15256: First HDCP 2.2 authentication failure",
+        "15455: Secure layers are blanked",
+        "15458: Video muted, reason HDCP_FAIL"
+      ],
+      "elapsed_ms": 10.1819,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Black screen on the TV connected over HDMI, while the player says playback continues and the sound is present. Why?",
+            "sources": [
+              {
+                "path": "logs/i03-vendor-hdcp.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2023,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_afdc2d7aeb45591f",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5529,
+          "estimated_tokens": 1923,
+          "returned": 20,
+          "matched": 179,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_afdc2d7aeb45591f",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "error|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 721,
+          "estimated_tokens": 320,
+          "returned": 1,
+          "matched": 1,
+          "essential_found": [
+            15452
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_afdc2d7aeb45591f",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "hdmi"
+            ]
+          },
+          "is_error": false,
+          "bytes": 456,
+          "estimated_tokens": 232,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "strategy": "same-queries-exhaustive",
+      "calls": 33,
+      "total_bytes": 171146,
+      "total_estimated_tokens": 59609,
+      "essential_total": 4,
+      "essential_found": 2,
+      "essential_missed": [
+        "15256: First HDCP 2.2 authentication failure",
+        "15455: Secure layers are blanked"
+      ],
+      "elapsed_ms": 386.8316,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Black screen on the TV connected over HDMI, while the player says playback continues and the sound is present. Why?",
+            "sources": [
+              {
+                "path": "logs/i03-vendor-hdcp.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2023,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11494,
+          "estimated_tokens": 3911,
+          "returned": 46,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.274",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11569,
+          "estimated_tokens": 3936,
+          "returned": 46,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.584",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11559,
+          "estimated_tokens": 3932,
+          "returned": 46,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.878",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11708,
+          "estimated_tokens": 3982,
+          "returned": 46,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.1235",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11601,
+          "estimated_tokens": 3931,
+          "returned": 45,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.1558",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11501,
+          "estimated_tokens": 3914,
+          "returned": 45,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.1873",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11511,
+          "estimated_tokens": 3917,
+          "returned": 45,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.2145",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11735,
+          "estimated_tokens": 3976,
+          "returned": 46,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.2462",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11592,
+          "estimated_tokens": 3944,
+          "returned": 45,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.2857",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11561,
+          "estimated_tokens": 3916,
+          "returned": 45,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3144",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2588,
+          "estimated_tokens": 941,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3190",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2568,
+          "estimated_tokens": 935,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3299",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2585,
+          "estimated_tokens": 940,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3338",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2603,
+          "estimated_tokens": 946,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3389",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2569,
+          "estimated_tokens": 935,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3451",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2596,
+          "estimated_tokens": 944,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3521",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2613,
+          "estimated_tokens": 950,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3564",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2568,
+          "estimated_tokens": 935,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3610",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2560,
+          "estimated_tokens": 932,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3684",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2568,
+          "estimated_tokens": 935,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3721",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2587,
+          "estimated_tokens": 941,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3756",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2541,
+          "estimated_tokens": 926,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3830",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2558,
+          "estimated_tokens": 931,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3880",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2550,
+          "estimated_tokens": 929,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3931",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2523,
+          "estimated_tokens": 920,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.3961",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2567,
+          "estimated_tokens": 934,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.4022",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2557,
+          "estimated_tokens": 931,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.4072",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2577,
+          "estimated_tokens": 938,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.4145",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2578,
+          "estimated_tokens": 938,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.2a4ff8a4abfb324c.4204",
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2532,
+          "estimated_tokens": 923,
+          "returned": 8,
+          "matched": 2693,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "error|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1074,
+          "estimated_tokens": 437,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            15452,
+            15458
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_56d7dedaf4840356",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "hdmi"
+            ]
+          },
+          "is_error": false,
+          "bytes": 830,
+          "estimated_tokens": 355,
+          "returned": 1,
+          "matched": 1,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "total_bytes": 26193,
+      "total_estimated_tokens": 9210,
+      "essential_total": 4,
+      "essential_found": 0,
+      "essential_missed": [
+        "15256: First HDCP 2.2 authentication failure",
+        "15452: Final HDCP failure: the policy mutes the video",
+        "15455: Secure layers are blanked",
+        "15458: Video muted, reason HDCP_FAIL"
+      ],
+      "elapsed_ms": 20.9226,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Black screen on the TV connected over HDMI, while the player says playback continues and the sound is present. Why?",
+            "sources": [
+              {
+                "path": "logs/i03-vendor-hdcp.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 2023,
+          "estimated_tokens": 754,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_08f3f8ba96f6a247",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "black|noir|screen|display"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5529,
+          "estimated_tokens": 1923,
+          "returned": 20,
+          "matched": 179,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "c8f351042675:3263",
+            "before_ms": 60000,
+            "investigation_id": "inv_08f3f8ba96f6a247",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5586,
+          "estimated_tokens": 1942,
+          "returned": 22,
+          "matched": 76,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "c8f351042675:3263",
+            "before_ms": 60000,
+            "cursor": "c1.b7ee1a065a6d6108.143",
+            "investigation_id": "inv_08f3f8ba96f6a247",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5614,
+          "estimated_tokens": 1951,
+          "returned": 20,
+          "matched": 76,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "c8f351042675:3263",
+            "before_ms": 60000,
+            "cursor": "c1.b7ee1a065a6d6108.285",
+            "investigation_id": "inv_08f3f8ba96f6a247",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5476,
+          "estimated_tokens": 1905,
+          "returned": 21,
+          "matched": 76,
+          "essential_found": []
+        },
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "context_lines": 5,
+            "events": [
+              "c8f351042675:3263"
+            ],
+            "investigation_id": "inv_08f3f8ba96f6a247"
+          },
+          "is_error": false,
+          "bytes": 1965,
+          "estimated_tokens": 735,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "strategy": "same-queries",
+      "calls": 4,
+      "total_bytes": 4870,
+      "total_estimated_tokens": 1942,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_missed": [
+        "4980: Cause at INFO: the channel list update is skipped"
+      ],
+      "elapsed_ms": 26.314799999999998,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The HbbTV application cannot start channel 12 (ERROR_UNKNOWN_CHANNEL). Why?",
+            "sources": [
+              {
+                "path": "logs/i04-hbbtv-info-only.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1954,
+          "estimated_tokens": 731,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_804b1ee35e96063a",
+            "regex": true,
+            "terms": [
+              "ERROR_UNKNOWN_CHANNEL"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1030,
+          "estimated_tokens": 423,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            19554
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_804b1ee35e96063a",
+            "regex": true,
+            "terms": [
+              "error|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 846,
+          "estimated_tokens": 362,
+          "returned": 3,
+          "matched": 3,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_804b1ee35e96063a",
+            "regex": true,
+            "terms": [
+              "ccid:12|channel 12"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1040,
+          "estimated_tokens": 426,
+          "returned": 3,
+          "matched": 3,
+          "essential_found": [
+            4973
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "total_bytes": 4329,
+      "total_estimated_tokens": 1762,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_missed": [
+        "4973: Channel 12 appears but waits for a channel list commit",
+        "4980: Cause at INFO: the channel list update is skipped"
+      ],
+      "elapsed_ms": 8.494700000000002,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The HbbTV application cannot start channel 12 (ERROR_UNKNOWN_CHANNEL). Why?",
+            "sources": [
+              {
+                "path": "logs/i04-hbbtv-info-only.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1955,
+          "estimated_tokens": 732,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_75ad9e161ae8c6d4",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "ERROR_UNKNOWN_CHANNEL"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1029,
+          "estimated_tokens": 423,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            19554
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_75ad9e161ae8c6d4",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "error|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 845,
+          "estimated_tokens": 361,
+          "returned": 3,
+          "matched": 3,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_75ad9e161ae8c6d4",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "ccid:12|channel 12"
+            ]
+          },
+          "is_error": false,
+          "bytes": 500,
+          "estimated_tokens": 246,
+          "returned": 1,
+          "matched": 1,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "total_bytes": 4875,
+      "total_estimated_tokens": 1944,
+      "essential_total": 3,
+      "essential_found": 2,
+      "essential_missed": [
+        "4980: Cause at INFO: the channel list update is skipped"
+      ],
+      "elapsed_ms": 10.9139,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The HbbTV application cannot start channel 12 (ERROR_UNKNOWN_CHANNEL). Why?",
+            "sources": [
+              {
+                "path": "logs/i04-hbbtv-info-only.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1955,
+          "estimated_tokens": 732,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_fc3b78f11c09e527",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "ERROR_UNKNOWN_CHANNEL"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1031,
+          "estimated_tokens": 423,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            19554
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_fc3b78f11c09e527",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "error|fail"
+            ]
+          },
+          "is_error": false,
+          "bytes": 847,
+          "estimated_tokens": 362,
+          "returned": 3,
+          "matched": 3,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_fc3b78f11c09e527",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "ccid:12|channel 12"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1042,
+          "estimated_tokens": 427,
+          "returned": 3,
+          "matched": 3,
+          "essential_found": [
+            4973
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "total_bytes": 21824,
+      "total_estimated_tokens": 7754,
+      "essential_total": 3,
+      "essential_found": 1,
+      "essential_missed": [
+        "4973: Channel 12 appears but waits for a channel list commit",
+        "4980: Cause at INFO: the channel list update is skipped"
+      ],
+      "elapsed_ms": 18.6308,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The HbbTV application cannot start channel 12 (ERROR_UNKNOWN_CHANNEL). Why?",
+            "sources": [
+              {
+                "path": "logs/i04-hbbtv-info-only.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1955,
+          "estimated_tokens": 732,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_5c900f9f7c852fff",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "ERROR_UNKNOWN_CHANNEL"
+            ]
+          },
+          "is_error": false,
+          "bytes": 1029,
+          "estimated_tokens": 423,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            19554
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "3f3ee0c5a956:2096281",
+            "before_ms": 60000,
+            "investigation_id": "inv_5c900f9f7c852fff",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5484,
+          "estimated_tokens": 1908,
+          "returned": 19,
+          "matched": 496,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "3f3ee0c5a956:2096281",
+            "before_ms": 60000,
+            "cursor": "c1.240e0514171f045f.16736",
+            "investigation_id": "inv_5c900f9f7c852fff",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5545,
+          "estimated_tokens": 1928,
+          "returned": 19,
+          "matched": 496,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "3f3ee0c5a956:2096281",
+            "before_ms": 60000,
+            "cursor": "c1.240e0514171f045f.16929",
+            "investigation_id": "inv_5c900f9f7c852fff",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5724,
+          "estimated_tokens": 1988,
+          "returned": 20,
+          "matched": 496,
+          "essential_found": []
+        },
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "context_lines": 5,
+            "events": [
+              "3f3ee0c5a956:2096281"
+            ],
+            "investigation_id": "inv_5c900f9f7c852fff"
+          },
+          "is_error": false,
+          "bytes": 2087,
+          "estimated_tokens": 775,
+          "returned": 1,
+          "matched": null,
+          "essential_found": [
+            19554
+          ]
+        }
+      ]
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "strategy": "same-queries",
+      "calls": 4,
+      "total_bytes": 3781,
+      "total_estimated_tokens": 1580,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_missed": [
+        "3: First dated line: the capture starts after the reported crash (10:15)"
+      ],
+      "elapsed_ms": 8.6733,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The video decoder crashed around 10:15. What caused the crash?",
+            "sources": [
+              {
+                "path": "logs/i05-inconclusive-truncated.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1876,
+          "estimated_tokens": 705,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_6679161986412730",
+            "regex": true,
+            "terms": [
+              "crash|fatal|abort|tombstone|SIGSEGV"
+            ]
+          },
+          "is_error": false,
+          "bytes": 455,
+          "estimated_tokens": 232,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_6679161986412730",
+            "regex": true,
+            "terms": [
+              "codec"
+            ]
+          },
+          "is_error": false,
+          "bytes": 994,
+          "estimated_tokens": 411,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            253
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_6679161986412730",
+            "regex": true,
+            "terms": [
+              "10:15"
+            ]
+          },
+          "is_error": false,
+          "bytes": 456,
+          "estimated_tokens": 232,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "total_bytes": 3241,
+      "total_estimated_tokens": 1399,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_missed": [
+        "3: First dated line: the capture starts after the reported crash (10:15)",
+        "253: The codec service restarted before the capture started"
+      ],
+      "elapsed_ms": 4.513299999999999,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The video decoder crashed around 10:15. What caused the crash?",
+            "sources": [
+              {
+                "path": "logs/i05-inconclusive-truncated.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1877,
+          "estimated_tokens": 706,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_d9add0716c2a00c2",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "crash|fatal|abort|tombstone|SIGSEGV"
+            ]
+          },
+          "is_error": false,
+          "bytes": 454,
+          "estimated_tokens": 231,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_d9add0716c2a00c2",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "codec"
+            ]
+          },
+          "is_error": false,
+          "bytes": 455,
+          "estimated_tokens": 231,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_d9add0716c2a00c2",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "10:15"
+            ]
+          },
+          "is_error": false,
+          "bytes": 455,
+          "estimated_tokens": 231,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "total_bytes": 3785,
+      "total_estimated_tokens": 1581,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_missed": [
+        "3: First dated line: the capture starts after the reported crash (10:15)"
+      ],
+      "elapsed_ms": 12.744399999999999,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The video decoder crashed around 10:15. What caused the crash?",
+            "sources": [
+              {
+                "path": "logs/i05-inconclusive-truncated.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1877,
+          "estimated_tokens": 706,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_57ff4e6ef4ec111a",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "crash|fatal|abort|tombstone|SIGSEGV"
+            ]
+          },
+          "is_error": false,
+          "bytes": 456,
+          "estimated_tokens": 232,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_57ff4e6ef4ec111a",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "codec"
+            ]
+          },
+          "is_error": false,
+          "bytes": 995,
+          "estimated_tokens": 411,
+          "returned": 2,
+          "matched": 2,
+          "essential_found": [
+            253
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_57ff4e6ef4ec111a",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "10:15"
+            ]
+          },
+          "is_error": false,
+          "bytes": 457,
+          "estimated_tokens": 232,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "strategy": "symptom-window",
+      "calls": 3,
+      "total_bytes": 2787,
+      "total_estimated_tokens": 1169,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_missed": [
+        "3: First dated line: the capture starts after the reported crash (10:15)",
+        "253: The codec service restarted before the capture started"
+      ],
+      "elapsed_ms": 3.1125,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "The video decoder crashed around 10:15. What caused the crash?",
+            "sources": [
+              {
+                "path": "logs/i05-inconclusive-truncated.log"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1877,
+          "estimated_tokens": 706,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_3983a50081a8399f",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "crash|fatal|abort|tombstone|SIGSEGV"
+            ]
+          },
+          "is_error": false,
+          "bytes": 454,
+          "estimated_tokens": 231,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_3983a50081a8399f",
+            "regex": true,
+            "terms": [
+              "crash|fatal|abort|tombstone|SIGSEGV"
+            ]
+          },
+          "is_error": false,
+          "bytes": 456,
+          "estimated_tokens": 232,
+          "returned": 0,
+          "matched": 0,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "strategy": "same-queries",
+      "calls": 4,
+      "total_bytes": 18434,
+      "total_estimated_tokens": 6463,
+      "essential_total": 2,
+      "essential_found": 0,
+      "essential_missed": [
+        "11756: The deployment reduces the pool size from 50 to 20",
+        "12976: First acquire timeout: pool saturated (20/20)"
+      ],
+      "elapsed_ms": 66.3018,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Since about 14:02, /api/orders requests return 504s. Why?",
+            "sources": [
+              {
+                "path": "logs/i06-jsonl-pool-exhaustion.jsonl"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1695,
+          "estimated_tokens": 645,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_e51f7996cb8c7d3d",
+            "regex": true,
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5480,
+          "estimated_tokens": 1906,
+          "returned": 20,
+          "matched": 161,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_e51f7996cb8c7d3d",
+            "regex": true,
+            "terms": [
+              "error"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5590,
+          "estimated_tokens": 1943,
+          "returned": 22,
+          "matched": 41,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_e51f7996cb8c7d3d",
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5669,
+          "estimated_tokens": 1969,
+          "returned": 20,
+          "matched": 3991,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "total_bytes": 14999,
+      "total_estimated_tokens": 5318,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_missed": [
+        "11756: The deployment reduces the pool size from 50 to 20"
+      ],
+      "elapsed_ms": 27.904999999999998,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Since about 14:02, /api/orders requests return 504s. Why?",
+            "sources": [
+              {
+                "path": "logs/i06-jsonl-pool-exhaustion.jsonl"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1696,
+          "estimated_tokens": 645,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_18f28716946aba68",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5710,
+          "estimated_tokens": 1983,
+          "returned": 23,
+          "matched": 83,
+          "essential_found": [
+            12976
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_18f28716946aba68",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "error"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5573,
+          "estimated_tokens": 1937,
+          "returned": 30,
+          "matched": 41,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_18f28716946aba68",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2020,
+          "estimated_tokens": 753,
+          "returned": 30,
+          "matched": 40,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "strategy": "same-queries-exhaustive",
+      "calls": 36,
+      "total_bytes": 185636,
+      "total_estimated_tokens": 64674,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_missed": [
+        "11756: The deployment reduces the pool size from 50 to 20"
+      ],
+      "elapsed_ms": 460.561,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Since about 14:02, /api/orders requests return 504s. Why?",
+            "sources": [
+              {
+                "path": "logs/i06-jsonl-pool-exhaustion.jsonl"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1696,
+          "estimated_tokens": 645,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11662,
+          "estimated_tokens": 3967,
+          "returned": 44,
+          "matched": 161,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.f1a1aba9d1e25526.11494",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11572,
+          "estimated_tokens": 3937,
+          "returned": 47,
+          "matched": 161,
+          "essential_found": [
+            12976
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.f1a1aba9d1e25526.13555",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11701,
+          "estimated_tokens": 3980,
+          "returned": 49,
+          "matched": 161,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.f1a1aba9d1e25526.14619",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5480,
+          "estimated_tokens": 1906,
+          "returned": 21,
+          "matched": 161,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "error"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2475,
+          "estimated_tokens": 904,
+          "returned": 41,
+          "matched": 41,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11703,
+          "estimated_tokens": 3980,
+          "returned": 43,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.203",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11768,
+          "estimated_tokens": 3987,
+          "returned": 43,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.364",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11685,
+          "estimated_tokens": 3975,
+          "returned": 43,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.533",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11460,
+          "estimated_tokens": 3900,
+          "returned": 42,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.691",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11523,
+          "estimated_tokens": 3905,
+          "returned": 42,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.848",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11500,
+          "estimated_tokens": 3913,
+          "returned": 42,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1006",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 11662,
+          "estimated_tokens": 3950,
+          "returned": 43,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1187",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2467,
+          "estimated_tokens": 901,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1229",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2459,
+          "estimated_tokens": 898,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1267",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2462,
+          "estimated_tokens": 899,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1289",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2724,
+          "estimated_tokens": 987,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1326",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2464,
+          "estimated_tokens": 900,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1361",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2714,
+          "estimated_tokens": 983,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1400",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2721,
+          "estimated_tokens": 986,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1437",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2465,
+          "estimated_tokens": 900,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1473",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2714,
+          "estimated_tokens": 983,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1508",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2711,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1556",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2723,
+          "estimated_tokens": 986,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1591",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2475,
+          "estimated_tokens": 904,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1621",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2711,
+          "estimated_tokens": 982,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1654",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2464,
+          "estimated_tokens": 900,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1685",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2466,
+          "estimated_tokens": 901,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1728",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2715,
+          "estimated_tokens": 984,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1767",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2475,
+          "estimated_tokens": 904,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1791",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2722,
+          "estimated_tokens": 986,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1826",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2723,
+          "estimated_tokens": 986,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1844",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2723,
+          "estimated_tokens": 986,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1880",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2719,
+          "estimated_tokens": 985,
+          "returned": 8,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1918",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2469,
+          "estimated_tokens": 902,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "cursor": "c1.0abd78f44a43196b.1940",
+            "investigation_id": "inv_5a93704e1fb9590c",
+            "limit": 100,
+            "max_tokens": 4000,
+            "regex": true,
+            "terms": [
+              "orders"
+            ]
+          },
+          "is_error": false,
+          "bytes": 2463,
+          "estimated_tokens": 900,
+          "returned": 7,
+          "matched": 3991,
+          "essential_found": []
+        }
+      ]
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "total_bytes": 26091,
+      "total_estimated_tokens": 9175,
+      "essential_total": 2,
+      "essential_found": 1,
+      "essential_missed": [
+        "11756: The deployment reduces the pool size from 50 to 20"
+      ],
+      "elapsed_ms": 34.1654,
+      "log": [
+        {
+          "tool": "open_investigation",
+          "arguments": {
+            "goal": "Since about 14:02, /api/orders requests return 504s. Why?",
+            "sources": [
+              {
+                "path": "logs/i06-jsonl-pool-exhaustion.jsonl"
+              }
+            ]
+          },
+          "is_error": false,
+          "bytes": 1696,
+          "estimated_tokens": 645,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "investigation_id": "inv_ec1ba322bfee8484",
+            "regex": true,
+            "severity_min": "warn",
+            "terms": [
+              "504|timeout"
+            ]
+          },
+          "is_error": false,
+          "bytes": 5710,
+          "estimated_tokens": 1983,
+          "returned": 23,
+          "matched": 83,
+          "essential_found": [
+            12976
+          ]
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "db2945b014d9:150507",
+            "before_ms": 60000,
+            "investigation_id": "inv_ec1ba322bfee8484",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5530,
+          "estimated_tokens": 1923,
+          "returned": 20,
+          "matched": 57,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "db2945b014d9:150507",
+            "before_ms": 60000,
+            "cursor": "c1.6e80d55120cd20ac.426",
+            "investigation_id": "inv_ec1ba322bfee8484",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 5561,
+          "estimated_tokens": 1933,
+          "returned": 20,
+          "matched": 57,
+          "essential_found": []
+        },
+        {
+          "tool": "search_events",
+          "arguments": {
+            "after_ms": 10000,
+            "around": "db2945b014d9:150507",
+            "before_ms": 60000,
+            "cursor": "c1.6e80d55120cd20ac.794",
+            "investigation_id": "inv_ec1ba322bfee8484",
+            "severity_min": "warn"
+          },
+          "is_error": false,
+          "bytes": 4596,
+          "estimated_tokens": 1612,
+          "returned": 17,
+          "matched": 57,
+          "essential_found": []
+        },
+        {
+          "tool": "read_evidence",
+          "arguments": {
+            "context_lines": 5,
+            "events": [
+              "db2945b014d9:150507"
+            ],
+            "investigation_id": "inv_ec1ba322bfee8484"
+          },
+          "is_error": false,
+          "bytes": 2998,
+          "estimated_tokens": 1079,
+          "returned": 1,
+          "matched": null,
+          "essential_found": []
+        }
+      ]
+    }
+  ]
+}

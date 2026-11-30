@@ -31,7 +31,12 @@ const MAX_WARNING_BYTES: usize = 240;
 /// English and log text (≈ 4 bytes per token), which keeps the budget on the safe side; it is
 /// not a tokenizer and never a billing measurement.
 pub fn estimate_tokens(text: &str) -> u64 {
-    (text.len() as u64).div_ceil(BYTES_PER_TOKEN)
+    estimate_tokens_for_len(text.len())
+}
+
+/// [`estimate_tokens`] for a text of `len` bytes.
+pub fn estimate_tokens_for_len(len: usize) -> u64 {
+    (len as u64).div_ceil(BYTES_PER_TOKEN)
 }
 
 /// Output limits of one call.
@@ -122,8 +127,20 @@ pub fn bounded_warnings(warnings: &[String], redactions: &mut Redactions) -> Vec
 
 /// Renders a JSON envelope with as many `items` as fit in the byte cap. Adds `data`,
 /// `returned`, `omitted_for_budget` and `budget` to `envelope`. The output is compact JSON.
-pub fn json_page(mut envelope: Map<String, Value>, items: Vec<Value>, limits: &Limits) -> Page {
-    let cap = limits.byte_cap();
+pub fn json_page(envelope: Map<String, Value>, items: Vec<Value>, limits: &Limits) -> Page {
+    json_page_reserving(envelope, items, limits, 0)
+}
+
+/// Like [`json_page`], but leaves `reserve` bytes free under the cap for fields the caller
+/// adds after rendering (for example the investigation budget, known only once the call has
+/// been debited).
+pub fn json_page_reserving(
+    mut envelope: Map<String, Value>,
+    items: Vec<Value>,
+    limits: &Limits,
+    reserve: usize,
+) -> Page {
+    let cap = limits.byte_cap().saturating_sub(reserve);
     let placeholder = |e: &mut Map<String, Value>, data: Value| {
         e.insert("data".into(), data);
         e.insert("returned".into(), json!(u32::MAX));

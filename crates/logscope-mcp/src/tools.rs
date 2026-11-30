@@ -1,0 +1,756 @@
+//! The M3.5 tools (spec section 10.1): `open_investigation`, `search_events` and
+//! `read_evidence`.
+//!
+//! Every response is a compact JSON envelope (section 10.2) rendered by
+//! `logscope_core::render`: strict byte cap, redaction, omission counts. The investigation
+//! budget is debited in the registry with the size actually returned.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use logscope_core::engine::evidence::{MAX_CONTEXT_LINES, evidence};
+use logscope_core::engine::overview::{ComponentStat, overview};
+use logscope_core::engine::query::{
+    Around, AttributeFilter, ComponentFilter, DEFAULT_LIMIT, MatchMode, QuerySpec, SearchTarget,
+    TermOperator,
+};
+use logscope_core::engine::search;
+use logscope_core::engine::views::{PageState, evidence_item, fit_search_page, search_item};
+use logscope_core::render::{
+    DEFAULT_TARGET_TOKENS, Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len,
+    json_page_reserving, truncate,
+};
+use logscope_model::{CancelToken, Error, EventRef, InvestigationId, Result, Severity};
+use logscope_registry::{BudgetLevel, BudgetState, NewInvestigation};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{Map, Value, json};
+
+use crate::SCHEMA_VERSION;
+use crate::state::{LoadedSource, ServerState, Session, SourceRequest};
+
+/// Sources opened by one call.
+pub const MAX_SOURCES: usize = 8;
+/// Default soft budget of an investigation (spec section 9.1).
+pub const DEFAULT_INVESTIGATION_BUDGET: u64 = 40_000;
+/// Event references per `read_evidence` call.
+pub const MAX_EVIDENCE_REFS: usize = 20;
+/// Smallest per-call target a client may ask for.
+const MIN_CALL_TOKENS: u64 = 500;
+/// Per-call target once the investigation budget is exceeded.
+const REDUCED_TARGET_TOKENS: u64 = 1_000;
+/// Bytes kept free under the cap for the budget fields added after the debit.
+const BUDGET_RESERVE: usize = 320;
+const TOP_COMPONENTS: usize = 8;
+
+// --- Parameters ----------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceParam {
+    /// Log file path, relative to the project directory (or absolute inside it).
+    pub path: String,
+    /// Format: `text`, `logcat` or `jsonl`. Detected when omitted.
+    #[serde(default)]
+    pub format: Option<String>,
+    /// Parser options, e.g. {"group": "none"} (logcat) or {"message_field": "msg"} (jsonl).
+    #[serde(default)]
+    pub options: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OpenParams {
+    /// Log files to open (at most 8).
+    #[serde(default)]
+    pub sources: Vec<SourceParam>,
+    /// Resume this investigation instead of creating one; `sources` are added to it.
+    #[serde(default)]
+    pub investigation_id: Option<String>,
+    /// What is being investigated (new investigations only).
+    #[serde(default)]
+    pub goal: Option<String>,
+    /// Soft budget of the whole investigation in estimated tokens (default 40000).
+    #[serde(default)]
+    pub budget_tokens: Option<u64>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SeverityParam {
+    Trace,
+    Debug,
+    Info,
+    Warn,
+    Error,
+    Fatal,
+}
+
+impl From<SeverityParam> for Severity {
+    fn from(s: SeverityParam) -> Self {
+        match s {
+            SeverityParam::Trace => Severity::Trace,
+            SeverityParam::Debug => Severity::Debug,
+            SeverityParam::Info => Severity::Info,
+            SeverityParam::Warn => Severity::Warn,
+            SeverityParam::Error => Severity::Error,
+            SeverityParam::Fatal => Severity::Fatal,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchParams {
+    pub investigation_id: String,
+    /// Source label (s1, s2...); needed only when the investigation has several sources.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Terms; an event matches any of them (all of them with `all_terms`). Case-insensitive.
+    #[serde(default)]
+    pub terms: Vec<String>,
+    #[serde(default)]
+    pub all_terms: bool,
+    /// Terms are regular expressions (Rust syntax).
+    #[serde(default)]
+    pub regex: bool,
+    #[serde(default)]
+    pub case_sensitive: bool,
+    /// Match terms against the whole raw record (headers included) instead of the message.
+    #[serde(default)]
+    pub raw: bool,
+    /// Only these components (exact names, as listed by open_investigation).
+    #[serde(default)]
+    pub components: Vec<String>,
+    #[serde(default)]
+    pub exclude_components: Vec<String>,
+    #[serde(default)]
+    pub severity_min: Option<SeverityParam>,
+    #[serde(default)]
+    pub pids: Vec<u32>,
+    #[serde(default)]
+    pub tids: Vec<u32>,
+    /// Exact attribute values, e.g. {"route": "/api/orders"}.
+    #[serde(default)]
+    pub attributes: BTreeMap<String, String>,
+    /// Event id: restrict to a time window around this event (same clock).
+    #[serde(default)]
+    pub around: Option<String>,
+    /// Window before `around`, in milliseconds.
+    #[serde(default)]
+    pub before_ms: Option<u64>,
+    /// Window after `around`, in milliseconds.
+    #[serde(default)]
+    pub after_ms: Option<u64>,
+    /// Page size, 1 to 100 (default 30). Events are in file order.
+    #[serde(default)]
+    pub limit: Option<u32>,
+    /// `next_cursor` of the previous page, with the same filters.
+    #[serde(default)]
+    pub cursor: Option<String>,
+    /// Return full content for events already sent earlier in this investigation.
+    #[serde(default)]
+    pub include_seen: bool,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+impl SearchParams {
+    fn to_spec(&self) -> Result<QuerySpec> {
+        if self.around.is_none() && (self.before_ms.is_some() || self.after_ms.is_some()) {
+            return Err(Error::InvalidQuery(
+                "before_ms/after_ms need `around` (an event id)".into(),
+            ));
+        }
+        Ok(QuerySpec {
+            components: ComponentFilter {
+                include: self.components.clone(),
+                exclude: self.exclude_components.clone(),
+            },
+            severity_min: self.severity_min.map(Severity::from),
+            terms: self.terms.clone(),
+            term_operator: if self.all_terms {
+                TermOperator::All
+            } else {
+                TermOperator::Any
+            },
+            match_mode: if self.regex {
+                MatchMode::Regex
+            } else {
+                MatchMode::Literal
+            },
+            case_sensitive: self.case_sensitive,
+            target: if self.raw {
+                SearchTarget::Raw
+            } else {
+                SearchTarget::Message
+            },
+            attributes: self
+                .attributes
+                .iter()
+                .map(|(key, value)| AttributeFilter {
+                    key: key.clone(),
+                    value: value.clone(),
+                })
+                .collect(),
+            pids: self.pids.clone(),
+            tids: self.tids.clone(),
+            around: self.around.as_ref().map(|event| Around {
+                event: event.clone(),
+                before_ms: self.before_ms.unwrap_or(0),
+                after_ms: self.after_ms.unwrap_or(0),
+            }),
+            limit: self.limit.unwrap_or(DEFAULT_LIMIT),
+            cursor: self.cursor.clone(),
+            ..QuerySpec::default()
+        })
+    }
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EvidenceParams {
+    pub investigation_id: String,
+    /// Event ids (from search_events), at most 20. Returned in this order.
+    pub events: Vec<String>,
+    /// Context lines before and after each event (default 3, max 50).
+    #[serde(default)]
+    pub context_lines: Option<usize>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+// --- Budget and envelope -------------------------------------------------------------------
+
+/// Budget context of one call.
+struct Call {
+    tool: &'static str,
+    investigation: InvestigationId,
+    before: BudgetState,
+    limits: Limits,
+    query_id: String,
+    warnings: Vec<String>,
+}
+
+fn call_id() -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    format!(
+        "mcp-{}-{nanos}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+impl Call {
+    fn begin(
+        state: &ServerState,
+        tool: &'static str,
+        investigation: &InvestigationId,
+        max_tokens: Option<u64>,
+    ) -> Result<Self> {
+        let before = state.with_registry(|r| r.budget(investigation))?;
+        let mut tokens = max_tokens
+            .unwrap_or(DEFAULT_TARGET_TOKENS)
+            .max(MIN_CALL_TOKENS);
+        let mut warnings = Vec::new();
+        if before.level == BudgetLevel::Exceeded {
+            // Soft budget: keep answering, with smaller pages (spec section 9.1).
+            tokens = tokens.min(REDUCED_TARGET_TOKENS);
+            warnings.push(format!(
+                "investigation budget exceeded ({} of {} estimated tokens): output reduced; conclude or ask the user for more budget",
+                before.used_estimated_tokens, before.soft_limit_estimated_tokens
+            ));
+        }
+        Ok(Self {
+            tool,
+            investigation: investigation.clone(),
+            query_id: format!("q{}", before.debits + 1),
+            limits: Limits::resolve(None, Some(tokens)),
+            before,
+            warnings,
+        })
+    }
+
+    fn envelope(&self) -> Map<String, Value> {
+        let mut e = Map::new();
+        e.insert("schema_version".into(), json!(SCHEMA_VERSION));
+        e.insert("tool".into(), json!(self.tool));
+        e.insert(
+            "investigation_id".into(),
+            json!(self.investigation.as_str()),
+        );
+        e.insert("query_id".into(), json!(self.query_id));
+        e
+    }
+
+    fn page(&self, envelope: Map<String, Value>, items: Vec<Value>) -> Page {
+        json_page_reserving(envelope, items, &self.limits, BUDGET_RESERVE)
+    }
+
+    /// Debits what is returned and completes the `budget` object. The debit covers the
+    /// rendered page plus the reserved room, an upper bound of the final size.
+    fn finish(&self, state: &ServerState, page: &Page) -> Result<String> {
+        let charged_bytes = page.text.len() + BUDGET_RESERVE;
+        let charged = estimate_tokens_for_len(charged_bytes);
+        let after = state.with_registry(|r| {
+            r.debit_budget(
+                &self.investigation,
+                &call_id(),
+                charged,
+                charged_bytes as u64,
+            )
+        })?;
+        let mut envelope: Map<String, Value> = serde_json::from_str(&page.text)
+            .map_err(|e| Error::Internal(format!("rendered page is not JSON: {e}")))?;
+        if let Some(Value::Object(budget)) = envelope.get_mut("budget") {
+            budget.insert("estimated_tokens".into(), json!(charged));
+            budget.insert(
+                "used_estimated_tokens".into(),
+                json!(after.used_estimated_tokens),
+            );
+            budget.insert(
+                "soft_limit_estimated_tokens".into(),
+                json!(after.soft_limit_estimated_tokens),
+            );
+            budget.insert("level".into(), json!(after.level));
+        }
+        if after.level > self.before.level && after.level != BudgetLevel::Normal {
+            let percent =
+                after.used_estimated_tokens * 100 / after.soft_limit_estimated_tokens.max(1);
+            if let Some(Value::Array(warnings)) = envelope.get_mut("warnings") {
+                warnings.push(json!(format!(
+                    "investigation budget at {percent}% of its soft limit"
+                )));
+            }
+        }
+        serde_json::to_string(&envelope).map_err(|e| Error::Internal(e.to_string()))
+    }
+}
+
+/// JSON body of a failed call. Messages never contain raw log lines; they are redacted and
+/// stripped of local root paths anyway.
+pub fn error_body(state: Option<&ServerState>, tool: &str, error: &Error) -> String {
+    let message = error.to_string();
+    let message = match state {
+        Some(s) => s.config.scrub(&message),
+        None => message,
+    };
+    let (message, _) = logscope_core::render::redact(&message);
+    json!({
+        "schema_version": SCHEMA_VERSION,
+        "tool": tool,
+        "error": {"code": error.code(), "message": truncate(&message, 600).0},
+    })
+    .to_string()
+}
+
+// --- open_investigation --------------------------------------------------------------------
+
+fn component(c: &ComponentStat, redactions: &mut Redactions) -> Value {
+    json!({"name": redactions.clean(&c.name), "events": c.events, "warn": c.warn, "error": c.error, "fatal": c.fatal})
+}
+
+/// Compact description of a source: format, coverage, severities, notable components.
+fn source_summary(source: &LoadedSource, redactions: &mut Redactions) -> Value {
+    let opened = &source.opened;
+    let report = &opened.meta.ingest_report;
+    let ov = overview(&opened.index, usize::MAX);
+    let top: Vec<Value> = ov
+        .top_components
+        .iter()
+        .take(TOP_COMPONENTS)
+        .map(|c| component(c, redactions))
+        .collect();
+    let mut noisy: Vec<&ComponentStat> = ov
+        .top_components
+        .iter()
+        .filter(|c| c.warn + c.error + c.fatal > 0)
+        .collect();
+    noisy.sort_by(|a, b| {
+        (b.fatal + b.error)
+            .cmp(&(a.fatal + a.error))
+            .then(b.warn.cmp(&a.warn))
+            .then(a.name.cmp(&b.name))
+    });
+    let noisy: Vec<Value> = noisy
+        .into_iter()
+        .take(TOP_COMPONENTS)
+        .map(|c| component(c, redactions))
+        .collect();
+    let attribute_keys: Vec<Value> = ov
+        .attribute_keys
+        .iter()
+        .take(TOP_COMPONENTS)
+        .map(|(k, n)| json!([redactions.clean(k), n]))
+        .collect();
+    let cache = match &opened.cache.lookup {
+        Some(logscope_core::store::persist::CacheLookup::Hit) => "cached",
+        _ => "built",
+    };
+    json!({
+        "source": source.label,
+        "file": redactions.clean(&source.display),
+        "snapshot": opened.snapshot.id.short(),
+        "bytes": opened.snapshot.len,
+        "format": opened.meta.backend_id,
+        "selection": report.get("selection_mode"),
+        "events": opened.index.len(),
+        "time": ov.time_coverage,
+        "events_without_time": ov.events_without_time,
+        "severity": ov.severity,
+        "quality": report.get("quality"),
+        "components": ov.components_total,
+        "top_components": top,
+        "most_warnings_errors": noisy,
+        "attribute_keys": attribute_keys,
+        "index": cache,
+    })
+}
+
+pub fn open_investigation(
+    state: &ServerState,
+    params: OpenParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    if params.sources.len() > MAX_SOURCES {
+        return Err(Error::InvalidQuery(format!(
+            "at most {MAX_SOURCES} sources per call"
+        )));
+    }
+    let (existing, mut warnings) = match &params.investigation_id {
+        Some(id) => {
+            let (session, warnings) = state.session(id, cancel)?;
+            (Some(session), warnings)
+        }
+        None => (None, Vec::new()),
+    };
+    if existing.is_some() && (params.goal.is_some() || params.budget_tokens.is_some()) {
+        warnings.push("goal and budget_tokens only apply to new investigations".into());
+    }
+
+    // Open every new source before recording anything: a bad path leaves no trace.
+    let mut known: Vec<_> = existing
+        .iter()
+        .flat_map(|s| s.sources.iter().map(|src| src.opened.snapshot.id))
+        .collect();
+    let mut opened = Vec::new();
+    for param in &params.sources {
+        let path = state.config.resolve(&param.path)?;
+        let request = SourceRequest {
+            format: param.format.clone(),
+            options: param.options.clone(),
+        };
+        let source = state.open_source(&path, &request, String::new(), cancel)?;
+        let id = source.opened.snapshot.id;
+        if known.contains(&id) {
+            warnings.push(format!(
+                "`{}` has the same content as a source already open; ignored",
+                param.path
+            ));
+            continue;
+        }
+        known.push(id);
+        opened.push((source, request));
+    }
+
+    let investigation = match &existing {
+        Some(session) => session.id.clone(),
+        None => {
+            let budget = params
+                .budget_tokens
+                .unwrap_or(DEFAULT_INVESTIGATION_BUDGET)
+                .clamp(1_000, 10_000_000);
+            let goal = params.goal.as_deref().map(|g| truncate(g, 500).0);
+            state
+                .with_registry(|r| {
+                    r.create_investigation(NewInvestigation {
+                        project_root: state.config.project_key(),
+                        goal,
+                        soft_budget_tokens: budget,
+                        hard_budget_tokens: None,
+                    })
+                })?
+                .id
+        }
+    };
+    for (source, request) in &opened {
+        state.attach(&investigation, source, request)?;
+    }
+    // Labels follow the registry's attachment order, as when the session is reloaded.
+    let order = state.with_registry(|r| r.investigation_snapshots(&investigation))?;
+    let label_of = |id: logscope_model::SnapshotId| {
+        order
+            .iter()
+            .position(|s| *s == id)
+            .map_or_else(|| "s?".to_owned(), |p| format!("s{}", p + 1))
+    };
+    let mut sources: Vec<Arc<LoadedSource>> = existing
+        .as_ref()
+        .map(|s| s.sources.clone())
+        .unwrap_or_default();
+    for (mut source, _) in opened {
+        source.label = label_of(source.opened.snapshot.id);
+        sources.push(Arc::new(source));
+    }
+    for source in &sources {
+        if let Some(w) = source
+            .opened
+            .meta
+            .ingest_report
+            .get("warning")
+            .and_then(Value::as_str)
+        {
+            warnings.push(format!("{}: {w}", source.label));
+        }
+    }
+    let session = Arc::new(Session {
+        id: investigation.clone(),
+        attached: order.len(),
+        sources,
+    });
+    state.store_session(session.clone());
+
+    let call = Call::begin(
+        state,
+        "open_investigation",
+        &investigation,
+        params.max_tokens,
+    )?;
+    warnings.extend(call.warnings.iter().cloned());
+    let mut redactions = Redactions::default();
+    let items: Vec<Value> = session
+        .sources
+        .iter()
+        .map(|s| source_summary(s, &mut redactions))
+        .collect();
+    let mut e = call.envelope();
+    e.insert("resumed".into(), json!(existing.is_some()));
+    e.insert(
+        "sources_unavailable".into(),
+        json!(session.attached - session.sources.len()),
+    );
+    e.insert(
+        "warnings".into(),
+        json!(bounded_warnings(&warnings, &mut redactions)),
+    );
+    e.insert("redactions".into(), json!(redactions.0));
+    let page = call.page(e, items);
+    call.finish(state, &page)
+}
+
+// --- search_events -------------------------------------------------------------------------
+
+fn pick_source(
+    session: &Session,
+    source: Option<&str>,
+    anchor: Option<&str>,
+) -> Result<Arc<LoadedSource>> {
+    let labels = || {
+        session
+            .sources
+            .iter()
+            .map(|s| s.label.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if session.sources.is_empty() {
+        return Err(Error::InvalidQuery(
+            "the investigation has no available source; add one with open_investigation".into(),
+        ));
+    }
+    if let Some(wanted) = source {
+        return session
+            .sources
+            .iter()
+            .find(|s| {
+                s.label == wanted
+                    || (wanted.len() >= 4 && s.opened.snapshot.id.matches_prefix(wanted))
+            })
+            .cloned()
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!(
+                    "unknown source `{wanted}` (available: {})",
+                    labels()
+                ))
+            });
+    }
+    if let Some(anchor) = anchor {
+        let reference: EventRef = anchor.parse()?;
+        return session
+            .sources
+            .iter()
+            .find(|s| {
+                s.opened
+                    .index
+                    .snapshot
+                    .matches_prefix(&reference.snapshot_prefix)
+            })
+            .cloned()
+            .ok_or_else(|| {
+                Error::EventNotFound(format!(
+                    "{anchor} does not belong to an available source of this investigation"
+                ))
+            });
+    }
+    match session.sources.as_slice() {
+        [only] => Ok(only.clone()),
+        _ => Err(Error::InvalidQuery(format!(
+            "several sources: give `source` ({})",
+            labels()
+        ))),
+    }
+}
+
+pub fn search_events(
+    state: &ServerState,
+    params: SearchParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    let spec = params.to_spec()?;
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let source = pick_source(&session, params.source.as_deref(), params.around.as_deref())?;
+    let call = Call::begin(state, "search_events", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let opened = &source.opened;
+    let outcome = search(&opened.snapshot, &opened.index, &spec, cancel)?;
+    warnings.extend(outcome.warnings.iter().cloned());
+
+    let mut redactions = Redactions::default();
+    let mut items = Vec::with_capacity(outcome.rows.len());
+    let mut fresh = Vec::with_capacity(outcome.rows.len());
+    for row in &outcome.rows {
+        let id = opened.index.event(*row).id().to_string();
+        let seen = if params.include_seen {
+            None
+        } else {
+            state.with_registry(|r| r.seen_in(&session.id, &id))?
+        };
+        match seen {
+            // Already sent: a short reference instead of the content (spec section 9.3).
+            Some(query) => {
+                items.push(json!({"id": id, "seen_in": query}));
+                fresh.push(None);
+            }
+            None => {
+                items.push(search_item(&state.formats, opened, *row, &mut redactions)?);
+                fresh.push(Some(id));
+            }
+        }
+    }
+
+    let render = |items: Vec<Value>, page_state: &PageState| -> Page {
+        let already_seen = items.iter().filter(|i| i.get("seen_in").is_some()).count();
+        let mut all_warnings = warnings.clone();
+        all_warnings.extend(page_state.warning.clone());
+        let mut e = call.envelope();
+        e.insert("source".into(), json!(source.label));
+        e.insert(
+            "stats".into(),
+            json!({"matched": outcome.matched, "candidates": outcome.candidates, "already_seen": already_seen}),
+        );
+        e.insert("next_cursor".into(), json!(page_state.next_cursor));
+        e.insert("complete".into(), json!(page_state.complete));
+        e.insert(
+            "warnings".into(),
+            json!(bounded_warnings(&all_warnings, &mut redactions)),
+        );
+        e.insert("redactions".into(), json!(redactions.0));
+        call.page(e, items)
+    };
+    let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+    let (page, _) = fit_search_page(&outcome, spec.cursor.as_deref(), items, cap, render);
+    let text = call.finish(state, &page)?;
+    let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
+    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    Ok(text)
+}
+
+// --- read_evidence -------------------------------------------------------------------------
+
+pub fn read_evidence(
+    state: &ServerState,
+    params: EvidenceParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    if params.events.is_empty() || params.events.len() > MAX_EVIDENCE_REFS {
+        return Err(Error::InvalidQuery(format!(
+            "give 1 to {MAX_EVIDENCE_REFS} event ids"
+        )));
+    }
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let call = Call::begin(state, "read_evidence", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let context = params.context_lines.unwrap_or(3).min(MAX_CONTEXT_LINES);
+    let mut redactions = Redactions::default();
+    let mut items = Vec::with_capacity(params.events.len());
+    let mut fresh = Vec::with_capacity(params.events.len());
+    for event in &params.events {
+        cancel.check()?;
+        let read = |redactions: &mut Redactions| -> Result<Value> {
+            let reference: EventRef = event.parse()?;
+            let source = session
+                .sources
+                .iter()
+                .find(|s| {
+                    s.opened
+                        .index
+                        .snapshot
+                        .matches_prefix(&reference.snapshot_prefix)
+                })
+                .ok_or_else(|| {
+                    Error::EventNotFound(
+                        "the event does not belong to an available source of this investigation"
+                            .into(),
+                    )
+                })?;
+            let found = evidence(
+                &source.opened.snapshot,
+                &source.opened.index,
+                std::slice::from_ref(&reference),
+                context,
+            )?;
+            let mut item = evidence_item(&source.opened, &found[0], redactions);
+            item["source"] = json!(source.label);
+            Ok(item)
+        };
+        match read(&mut redactions) {
+            Ok(item) => {
+                fresh.push(item["id"].as_str().map(str::to_owned));
+                items.push(item);
+            }
+            Err(Error::Cancelled) => return Err(Error::Cancelled),
+            // One bad reference does not fail the others.
+            Err(error) => {
+                fresh.push(None);
+                let id = truncate(&redactions.clean(event), 120).0;
+                let message = redactions.clean(&state.config.scrub(&error.to_string()));
+                items.push(json!({
+                    "id": id,
+                    "error": {"code": error.code(), "message": truncate(&message, 300).0},
+                }));
+            }
+        }
+    }
+    let mut e = call.envelope();
+    e.insert("context_lines".into(), json!(context));
+    e.insert(
+        "warnings".into(),
+        json!(bounded_warnings(&warnings, &mut redactions)),
+    );
+    e.insert("redactions".into(), json!(redactions.0));
+    let page = call.page(e, items);
+    let text = call.finish(state, &page)?;
+    let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
+    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    Ok(text)
+}

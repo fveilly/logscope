@@ -29,6 +29,9 @@ This document defines how LogScope measurements are produced and published (spec
 | grep / ripgrep: recall | same | For each naive query of an incident: lines, bytes, rough tokens (bytes/4), essential evidence found, and found within a 30,000-character window; then the union per incident |
 | Commands | `logscope-corpus baseline-commands` | Native run of the `fixture-cmd` fixtures: exit code, stdout/stderr bytes, duration; variant with redirection to a file, then `grep -c` |
 
+| MCP slice (M3.5) | `logscope-corpus bench-mcp` | Scripted investigations through `logscope mcp`, several fixed strategies per incident: calls, bytes and estimated tokens returned, essential evidence surfaced by any response |
+| Live Claude Code runs (M3.5) | `logscope-corpus agentic-prompts`, then `agentic-report` | See [agentic-protocol.md](benchmarks/agentic-protocol.md): tool calls, tool result bytes, model usage, direct log reads, evidence cited, hand-graded diagnosis |
+
 The naive queries are derived from the wording of the question only (`naive_queries` field of the annotations). The 30,000-character window approximates the output truncation of Claude Code's Bash tool; it is not a measurement of the client. "Rough tokens" (bytes/4) are not a tokenizer measurement.
 
 ## Report format
@@ -44,4 +47,6 @@ cargo build --release -p logscope-corpus -p fixture-cmd
 ./target/release/logscope-corpus generate --noise-mib 100
 ./target/release/logscope-corpus baseline-grep --grep "$(command -v grep)" --rg "$(command -v rg)" --runs 5 --machine "<description>"
 ./target/release/logscope-corpus baseline-commands --fixture ./target/release/fixture-cmd --grep "$(command -v grep)" --runs 3 --machine "<description>"
+cargo build --release -p logscope-cli
+./target/release/logscope-corpus bench-mcp --logscope ./target/release/logscope --machine "<description>"
 ```

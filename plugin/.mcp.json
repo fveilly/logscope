@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "logscope": {
+      "command": "logscope",
+      "args": ["mcp"]
+    }
+  }
+}

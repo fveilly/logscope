@@ -7,19 +7,17 @@ use std::io::Read;
 use std::path::PathBuf;
 
 use clap::Args;
-use logscope_core::engine::display::{decoded_message, event_item, event_line};
+use logscope_core::engine::display::event_line;
 use logscope_core::engine::evidence::evidence;
 use logscope_core::engine::overview::overview;
 use logscope_core::engine::query::{
     Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, SearchTarget, TermOperator,
-    cursor_after,
 };
+use logscope_core::engine::views::{PageState, evidence_item, fit_search_page, search_item};
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index, search};
 use logscope_core::formats::{FormatRegistry, ParserConfig};
 use logscope_core::ingest::IngestOptions;
-use logscope_core::render::{
-    Limits, Page, Redactions, bounded_warnings, format_time, json_page, text_page, truncate,
-};
+use logscope_core::render::{Limits, Page, Redactions, bounded_warnings, json_page, text_page};
 use logscope_core::store::persist::IndexCache;
 use logscope_model::{CancelToken, Error, EventRef, Result, Severity};
 use serde_json::{Map, Value, json};
@@ -27,7 +25,6 @@ use serde_json::{Map, Value, json};
 /// Version of the CLI JSON output.
 pub const OUTPUT_SCHEMA_VERSION: u32 = 1;
 const MAX_EVIDENCE_REFS: usize = 20;
-const MAX_EVIDENCE_RAW_BYTES: usize = 4_000;
 
 #[derive(Debug, Args)]
 pub struct SourceArgs {
@@ -472,28 +469,21 @@ pub fn run_search(
     let outcome = search(&opened.snapshot, &opened.index, &spec, cancel)?;
     let limits = args.output.limits();
     let mut redactions = Redactions::default();
-    let mut items = Vec::with_capacity(outcome.rows.len());
-    for row in &outcome.rows {
-        let view = opened.index.event(*row);
-        let raw = opened
-            .snapshot
-            .read_range(view.byte_start(), u64::from(view.byte_len()))?;
-        let message = decoded_message(registry, &opened.meta, &view, &raw);
-        items.push(event_item(&view, &raw, &message, &mut redactions));
-    }
+    let items = outcome
+        .rows
+        .iter()
+        .map(|row| search_item(registry, &opened, *row, &mut redactions))
+        .collect::<Result<Vec<_>>>()?;
     let mut warnings = source_warnings(&opened);
     warnings.extend(outcome.warnings.iter().cloned());
 
-    // The page actually shown may be shorter than the query page (byte cap): the cursor then
-    // continues right after the last item shown. If not even one item fits, the cursor stays
-    // where it was, so nothing is skipped, and a warning says why.
-    let render = |items: Vec<Value>,
-                  cursor: Option<String>,
-                  complete: bool,
-                  warnings: &[String],
-                  redactions: &mut Redactions|
-     -> Page {
-        let warnings = bounded_warnings(warnings, redactions);
+    // The page shown may be cut by the byte cap; `fit_search_page` keeps the cursor exact.
+    let render = |items: Vec<Value>, state: &PageState| -> Page {
+        let mut warnings = warnings.clone();
+        warnings.extend(state.warning.clone());
+        let warnings = bounded_warnings(&warnings, &mut redactions);
+        let cursor = state.next_cursor.clone();
+        let complete = state.complete;
         if args.output.json {
             let mut e = envelope("search", &args.source, &opened);
             e.insert(
@@ -506,7 +496,7 @@ pub fn run_search(
             );
             e.insert("next_cursor".into(), json!(cursor));
             e.insert("complete".into(), json!(complete));
-            json_page(finish(e, redactions, warnings), items, &limits)
+            json_page(finish(e, &redactions, warnings), items, &limits)
         } else {
             let header = vec![
                 header_line(&opened, &args.source),
@@ -526,34 +516,14 @@ pub fn run_search(
             text_page(&header, &lines, &footer, &limits)
         }
     };
-    let complete = outcome.next_cursor.is_none();
-    let page = render(
-        items.clone(),
-        outcome.next_cursor.clone(),
-        complete,
-        &warnings,
-        &mut redactions,
+    let (page, _) = fit_search_page(
+        &outcome,
+        spec.cursor.as_deref(),
+        items,
+        limits.byte_cap(),
+        render,
     );
-    if page.omitted == 0 {
-        return Ok(page);
-    }
-    if page.included == 0 {
-        warnings.push(format!(
-            "the output budget ({} bytes) is too small for a single result; raise --max-bytes or --max-tokens",
-            limits.byte_cap()
-        ));
-        return Ok(render(
-            Vec::new(),
-            spec.cursor.clone(),
-            false,
-            &warnings,
-            &mut redactions,
-        ));
-    }
-    let shown = page.included;
-    let cursor = Some(cursor_after(&outcome.query_hash, outcome.rows[shown - 1]));
-    items.truncate(shown);
-    Ok(render(items, cursor, false, &warnings, &mut redactions))
+    Ok(page)
 }
 
 pub fn run_evidence(
@@ -575,35 +545,10 @@ pub fn run_evidence(
     let found = evidence(&opened.snapshot, &opened.index, &refs, args.context)?;
     let limits = args.output.limits();
     let mut redactions = Redactions::default();
-    let mut items = Vec::with_capacity(found.len());
-    for ev in &found {
-        let view = opened.index.event(ev.row);
-        let lines = view.lines(&ev.raw);
-        let raw_text = redactions.clean(&String::from_utf8_lossy(&ev.raw));
-        let (raw_text, truncated) = truncate(&raw_text, MAX_EVIDENCE_RAW_BYTES);
-        let mut context = |lines: &[logscope_core::engine::evidence::ContextLine]| -> Vec<Value> {
-            lines
-                .iter()
-                .map(|l| {
-                    let text = redactions.clean(&String::from_utf8_lossy(&l.text));
-                    json!({"line": l.line, "text": truncate(&text, 1_000).0})
-                })
-                .collect()
-        };
-        let before = context(&ev.before);
-        let after = context(&ev.after);
-        items.push(json!({
-            "id": view.id().to_string(),
-            "lines": [lines.start, lines.end],
-            "time": format_time(&view.time()),
-            "severity": view.severity().map(|s| s.as_str()),
-            "component": view.component().map(|c| redactions.clean(c)),
-            "raw": raw_text,
-            "truncated": truncated,
-            "before": before,
-            "after": after,
-        }));
-    }
+    let items: Vec<Value> = found
+        .iter()
+        .map(|ev| evidence_item(&opened, ev, &mut redactions))
+        .collect();
     let warnings = bounded_warnings(&source_warnings(&opened), &mut redactions);
     if args.output.json {
         let e = envelope("evidence", &args.source, &opened);

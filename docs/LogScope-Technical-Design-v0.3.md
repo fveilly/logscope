@@ -1005,17 +1005,24 @@ Each milestone produces a testable increment and an observable result. The numbe
 
 **Dependency:** M3. **Deliverable:** minimal MCP server and a value measurement before investing in ranking and compression.
 
-- [ ] rmcp stdio server with `open_investigation`, `search_events`, `read_evidence`, common envelope, per-call cap and redaction.
-- [ ] Minimal Skill and local plugin installation without hooks.
-- [ ] Benchmark on the M0 corpus: native Bash (with its own truncation and externalisation), redirect + grep, and this slice. Measure diagnosis, calls, tokens actually observed and evidence cited.
-- [ ] Decision ADR: continue M4/M5 as planned, refocus (for example prioritise compression or capture over ranking), or reduce the scope.
+- [x] rmcp stdio server with `open_investigation`, `search_events`, `read_evidence`, common envelope, per-call cap and redaction.
+- [x] Minimal Skill and local plugin installation without hooks (`plugin/`).
+- [ ] Benchmark on the M0 corpus: native Bash (with its own truncation and externalisation), redirect + grep, and this slice. Measure diagnosis, calls, tokens actually observed and evidence cited. *Scripted part done ([report](benchmarks/2026-11-30-m35-windows-mcp.md)); live Claude Code runs specified ([protocol](benchmarks/agentic-protocol.md)), not yet run.*
+- [x] Decision ADR: continue M4/M5 as planned, refocus (for example prioritise compression or capture over ranking), or reduce the scope. *ADR-0010: go, refocused (relevance ordering and compact rows first).*
 
 **Acceptance:** Claude Code carries out at least two corpus investigations through MCP without reading the raw file; benchmark report published with the raw data; decision recorded. The M3.5 tools are kept and extended in M6, not thrown away.
+
+Delivered beyond the minimum: the `seen` history with short references, the soft investigation budget (warnings at 50/80/100 %, reduced output beyond) and the ledger debits, all in the registry, so that a new server process resumes an investigation.
 
 ### M4 — Smart ranking and domain profiles
 
 **Dependency:** M3.5 (go decision). **Deliverable:** dynamic component discovery.
 
+Order set by ADR-0010: the first three items come first.
+
+- [ ] Compact search rows (shared header, positional rows, ids and lines kept), at most 1.3 times the raw line bytes per event; envelope `schema_version` bumped and Skill updated.
+- [ ] Terms also match component names by default; explicit message-only and raw-only targets.
+- [ ] Relevance ordering of `search_events` (severity, template rarity, burstiness, anchor proximity), file order still available. Target: first pages of the naive queries find at least 14 of the 19 essential lines for at most 60 KB (`logscope-corpus bench-mcp`).
 - [ ] TOML schema, composable profiles, validation and priority rules.
 - [ ] Implement global relevance search, normalised frequency and name/term scoring.
 - [ ] Add simple time/severity/correlation features, renormalised available weights and explanations.
@@ -1033,7 +1040,7 @@ Each milestone produces a testable increment and an observable result. The numbe
 - [ ] Deterministic templates and protected fields, simple metrics, known transitions.
 - [ ] Timeline with anchors, time windows, raw/compact/summary modes and paginated excerpts.
 - [ ] Versioned token estimator calibrated on samples, envelope and omission policy.
-- [ ] `seen` history with short references, soft investigation budget, warnings and optional hard cap, debits in the registry ledger.
+- [ ] `seen` history with short references, soft investigation budget, warnings and optional hard cap, debits in the registry ledger. *Done in M3.5 except the configurable hard cap (ADR-0010).*
 - [ ] Extend redaction (project rules, stable substitutions, DRM identifiers) and leak tests; measure the real rendering.
 
 **Acceptance:** adversarial tests on huge messages, error codes, zero/peak values and transitions; no loss of provenance; strict budget verified on every output; compression vs grep comparison; 1 GiB tested or an explicit, documented limit error.
@@ -1243,7 +1250,7 @@ Definition of Done for every change: tests added or updated, no budget/provenanc
 | Text index | Avoid mandatory Tantivy before benchmarking | M8 |
 | Redaction | Enabled by default for every output meant for the model (MCP, CLI, previews, hooks); configurable local policy | M3/M5/M13 |
 | Profile distribution | Local, versioned TOML, no scripts | M4 |
-| Continuing after the vertical slice | According to the M3.5 benchmark | M3.5 |
+| Continuing after the vertical slice | **Decided (M3.5)**: go, refocused on relevance ordering and compact rows first (ADR-0010); to be confirmed by the live runs | M3.5 |
 | Embeddings / local LLM | Not in the MVP; measured option only | M14 |
 
 ## 19. Getting started instructions for Claude Code

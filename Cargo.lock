@@ -730,6 +730,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tempfile",
  "toml",
 ]
 
@@ -738,10 +739,14 @@ name = "logscope-mcp"
 version = "0.0.1"
 dependencies = [
  "anyhow",
+ "logscope-core",
+ "logscope-model",
+ "logscope-registry",
  "rmcp",
  "schemars",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tracing",
 ]

@@ -1,0 +1,62 @@
+# Live Claude Code runs (M3.5 agentic benchmark)
+
+Protocol for the part of the M3.5 benchmark that only a real client can measure (spec section 15.2.1): diagnosis quality, number of calls, tokens actually observed and evidence cited, for the same incidents under three conditions. The scripted part is in the [M3.5 report](2026-11-30-m35-windows-mcp.md).
+
+These runs consume model usage on the operator's account; run them deliberately.
+
+## Conditions
+
+| Condition | Claude Code setup | Tools allowed |
+|---|---|---|
+| `native` | no plugin, no MCP server | `Read`, `Grep`, `Glob`, `Bash` |
+| `grep` | no plugin, no MCP server; the prompt adds: *"Redirect or search the file with grep/rg from Bash; do not read it whole."* | `Bash`, `Grep` |
+| `logscope` | `--plugin-dir` on this repository's `plugin/` | the three LogScope tools, `Skill`, plus `Read`, `Grep`, `Glob`, `Bash` (to observe whether the model still reads the raw file) |
+
+Same model, same prompt (`prompts/<incident>.md`), one fresh session per run, at least one run per incident and condition (three if the budget allows; report the median).
+
+## Preparation
+
+```bash
+cargo install --path crates/logscope-cli --locked     # puts `logscope` on PATH
+cargo build --release -p logscope-corpus
+./target/release/logscope-corpus generate
+./target/release/logscope-corpus agentic-prompts      # writes bench-out/agentic/{prompts,workdir,runs}
+```
+
+`workdir/` contains the six logs under neutral names (`logs/incident-01.log`...) and nothing else: the annotations and the corpus file names would give the answers away. Every run starts in that directory.
+
+## Commands (Linux reference; same flags elsewhere)
+
+```bash
+cd bench-out/agentic/workdir
+LS='mcp__plugin_logscope_logscope__open_investigation,mcp__plugin_logscope_logscope__search_events,mcp__plugin_logscope_logscope__read_evidence'
+for i in i01-playback-freeze i02-drm-renewal i03-vendor-hdcp i04-hbbtv-info-only i05-inconclusive-truncated i06-jsonl-pool-exhaustion; do
+  p="$(cat ../prompts/$i.md)"
+  claude -p "$p" --output-format stream-json --verbose --max-turns 40 \
+    --strict-mcp-config --allowedTools "Read,Grep,Glob,Bash" > ../runs/$i.native.jsonl
+  claude -p "$p Redirect or search the file with grep/rg from Bash; do not read it whole." \
+    --output-format stream-json --verbose --max-turns 40 \
+    --strict-mcp-config --allowedTools "Bash,Grep" > ../runs/$i.grep.jsonl
+  claude -p "$p" --output-format stream-json --verbose --max-turns 40 \
+    --plugin-dir ../../../plugin --allowedTools "Skill,$LS,Read,Grep,Glob,Bash" > ../runs/$i.logscope.jsonl
+done
+```
+
+`--strict-mcp-config` keeps the operator's own MCP servers out of the two baseline conditions. Other user-level plugins and skills should be disabled for the duration of the runs, or listed in the report.
+
+## Scoring
+
+```bash
+./target/release/logscope-corpus agentic-report --incident i06-jsonl-pool-exhaustion --condition logscope \
+  --transcript bench-out/agentic/runs/i06-jsonl-pool-exhaustion.logscope.jsonl \
+  --keyword pool --keyword max_size --keyword "50" \
+  --out bench-out/agentic/scores/i06.logscope.json
+```
+
+The score records, per run: tool calls by name; bytes of tool results returned to the model and the largest one; model usage summed over assistant messages (input, cache creation, cache read, output); direct accesses to the log outside LogScope (tool inputs naming the file); the essential evidence lines cited in the final answer; the cause keywords it contains. The diagnosis itself is then graded by hand against the annotation (`expected_cause`, `alternatives`): correct, partial, wrong or inconclusive (i05 expects *inconclusive*).
+
+## Acceptance (spec section 16, M3.5)
+
+- At least two incidents diagnosed in the `logscope` condition with no direct access to the raw log.
+- Report published under `docs/benchmarks/` with the raw scores (JSON) and the hand grading.
+- ADR-0010 amended if the live results contradict the scripted ones.

@@ -1,5 +1,5 @@
 {
   "name": "logscope",
   "version": "0.1.0",
-  "description": "Token-efficient local log investigation (M3.5 vertical slice: open, search, evidence)"
+  "description": "Token-efficient local log and command output investigation: bounded, redacted MCP tools and an investigation Skill"
 }

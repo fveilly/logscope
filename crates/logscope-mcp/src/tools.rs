@@ -161,6 +161,75 @@ pub struct RankParams {
     pub max_tokens: Option<u64>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ViewParam {
+    Overview,
+    Components,
+    Patterns,
+    Session,
+    Anomalies,
+    Activity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum InspectSort {
+    /// components: most events first (default).
+    Events,
+    /// components: most errors, then warnings, first.
+    Errors,
+    /// patterns: most frequent first (default).
+    Frequent,
+    /// patterns: rarest first.
+    Rare,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InspectParams {
+    pub investigation_id: String,
+    /// overview, components, patterns or session (anomalies and activity: M7).
+    pub view: ViewParam,
+    /// Source label; overview shows every source when omitted.
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub sort: Option<InspectSort>,
+    /// patterns: only these components.
+    #[serde(default)]
+    pub components: Vec<String>,
+    /// patterns: minimum severity.
+    #[serde(default)]
+    pub severity_min: Option<SeverityParam>,
+    /// patterns: only events matching one of these terms.
+    #[serde(default)]
+    pub terms: Vec<String>,
+    /// Rows per page, 1 to 100 (default 30).
+    #[serde(default)]
+    pub limit: Option<u32>,
+    #[serde(default)]
+    pub cursor: Option<String>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CloseParams {
+    pub investigation_id: String,
+}
+
+/// What this server offers, announced by `open_investigation` (spec section 16, M6).
+pub fn capabilities() -> Value {
+    json!({
+        "tools": ["open_investigation", "inspect", "rank_components", "search_events", "timeline", "read_evidence", "manage_captures", "close_investigation"],
+        "inspect_views": ["overview", "components", "patterns", "session"],
+        "unavailable": {"inspect anomalies": "M7", "inspect activity": "M7"},
+    })
+}
+
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CaptureAction {
@@ -584,6 +653,8 @@ pub fn open_investigation(
     let (existing, mut warnings) = match &params.investigation_id {
         Some(id) => {
             let (session, warnings) = state.session(id, cancel)?;
+            // Resuming reopens a closed investigation.
+            state.with_registry(|r| r.set_investigation_status(&session.id, "open"))?;
             (Some(session), warnings)
         }
         None => (None, Vec::new()),
@@ -693,6 +764,7 @@ pub fn open_investigation(
         .map(|s| source_summary(state, s, &mut redactions))
         .collect();
     let mut e = call.envelope();
+    e.insert("capabilities".into(), capabilities());
     e.insert("resumed".into(), json!(existing.is_some()));
     e.insert(
         "sources_unavailable".into(),
@@ -1116,6 +1188,275 @@ pub fn timeline_events(
     let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
     state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
     Ok(text)
+}
+
+// --- inspect and close_investigation -------------------------------------------------------
+
+/// Columns of the `components` view rows.
+const COMPONENT_COLUMNS: [&str; 5] = ["component", "events", "warn", "error", "fatal"];
+
+pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken) -> Result<String> {
+    use logscope_core::engine::patterns::{PatternOrder, PatternsSpec, patterns, patterns_cursor};
+    use logscope_core::engine::views::{fit_page, timeline_row};
+    let available = "available views: overview, components, patterns, session";
+    let unavailable = |view: &str| {
+        Err(Error::InvalidQuery(format!(
+            "view `{view}` is not available yet (planned in M7); {available}"
+        )))
+    };
+    match params.view {
+        ViewParam::Anomalies => return unavailable("anomalies"),
+        ViewParam::Activity => return unavailable("activity"),
+        _ => {}
+    }
+    let sort = params.sort;
+    let bad_sort = |allowed: &str| {
+        Err(Error::InvalidQuery(format!(
+            "sort for this view must be {allowed}"
+        )))
+    };
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let call = Call::begin(state, "inspect", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let mut redactions = Redactions::default();
+    let mut e = call.envelope();
+    let view_name = match params.view {
+        ViewParam::Overview => "overview",
+        ViewParam::Components => "components",
+        ViewParam::Patterns => "patterns",
+        _ => "session",
+    };
+    e.insert("view".into(), json!(view_name));
+    let limit = params.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, 100) as usize;
+    let page = match params.view {
+        ViewParam::Overview => {
+            let sources: Vec<Arc<LoadedSource>> = match &params.source {
+                Some(_) => vec![pick_source(&session, params.source.as_deref(), None)?],
+                None => session.sources.clone(),
+            };
+            let items: Vec<Value> = sources
+                .iter()
+                .map(|s| source_summary(state, s, &mut redactions))
+                .collect();
+            e.insert(
+                "warnings".into(),
+                json!(bounded_warnings(&warnings, &mut redactions)),
+            );
+            e.insert("redactions".into(), json!(redactions.0));
+            call.page(e, items)
+        }
+        ViewParam::Components => {
+            let source = pick_source(&session, params.source.as_deref(), None)?;
+            let by_errors = match sort {
+                None | Some(InspectSort::Events) => false,
+                Some(InspectSort::Errors) => true,
+                Some(_) => return bad_sort("events or errors"),
+            };
+            let ov = overview(&source.opened.index, usize::MAX);
+            let mut stats = ov.top_components;
+            if by_errors {
+                stats.sort_by(|a, b| {
+                    (b.error + b.fatal)
+                        .cmp(&(a.error + a.fatal))
+                        .then(b.warn.cmp(&a.warn))
+                        .then(a.name.cmp(&b.name))
+                });
+            }
+            let snapshot = source.opened.snapshot.id.short();
+            let key = format!("{snapshot}{}", if by_errors { "e" } else { "v" });
+            let start = match params.cursor.as_deref() {
+                None => 0,
+                Some(c) => match c.strip_prefix("k1.").and_then(|r| r.split_once('.')) {
+                    Some((k, pos)) if k == key => pos
+                        .parse::<usize>()
+                        .map_err(|_| Error::InvalidQuery("malformed cursor".into()))?
+                        .saturating_add(1),
+                    Some(_) => return Err(Error::StaleCursor),
+                    None => return Err(Error::InvalidQuery("malformed cursor".into())),
+                },
+            };
+            let positions: Vec<usize> = (start..stats.len()).take(limit).collect();
+            let items: Vec<Value> = positions
+                .iter()
+                .map(|p| {
+                    let s = &stats[*p];
+                    json!([
+                        redactions.clean(&s.name),
+                        s.events,
+                        s.warn,
+                        s.error,
+                        s.fatal
+                    ])
+                })
+                .collect();
+            let next = (start + positions.len() < stats.len() && !positions.is_empty())
+                .then(|| format!("k1.{key}.{}", positions[positions.len() - 1]));
+            let total = stats.len();
+            let render = |items: Vec<Value>, page_state: &PageState| -> Page {
+                let mut e = e.clone();
+                e.insert("source".into(), json!(source.label));
+                e.insert("columns".into(), json!(COMPONENT_COLUMNS));
+                e.insert(
+                    "stats".into(),
+                    json!({"components_total": total, "events_without_component": ov.events_without_component}),
+                );
+                e.insert("next_cursor".into(), json!(page_state.next_cursor));
+                e.insert("complete".into(), json!(page_state.complete));
+                let mut all = warnings.clone();
+                all.extend(page_state.warning.clone());
+                e.insert(
+                    "warnings".into(),
+                    json!(bounded_warnings(&all, &mut redactions)),
+                );
+                e.insert("redactions".into(), json!(redactions.0));
+                call.page(e, items)
+            };
+            let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+            fit_page(
+                next,
+                &positions,
+                |p| format!("k1.{key}.{p}"),
+                params.cursor.as_deref(),
+                items,
+                cap,
+                render,
+            )
+            .0
+        }
+        ViewParam::Patterns => {
+            let source = pick_source(&session, params.source.as_deref(), None)?;
+            let order = match sort {
+                None | Some(InspectSort::Frequent) => PatternOrder::Frequent,
+                Some(InspectSort::Rare) => PatternOrder::Rare,
+                Some(_) => return bad_sort("frequent or rare"),
+            };
+            let spec = PatternsSpec {
+                query: QuerySpec {
+                    components: ComponentFilter {
+                        include: params.components.clone(),
+                        exclude: Vec::new(),
+                    },
+                    severity_min: params.severity_min.map(Severity::from),
+                    terms: params.terms.clone(),
+                    ..QuerySpec::default()
+                },
+                order,
+                limit: limit as u32,
+                cursor: params.cursor.clone(),
+            };
+            let opened = &source.opened;
+            let found = patterns(&opened.snapshot, &opened.index, &spec, cancel)?;
+            warnings.extend(found.warnings.iter().cloned());
+            let items = found
+                .entries
+                .iter()
+                .map(|entry| timeline_row(&state.formats, opened, entry, &mut redactions))
+                .collect::<Result<Vec<_>>>()?;
+            let render = |mut items: Vec<Value>, page_state: &PageState| -> Page {
+                let common = hoist_common_attributes(&mut items);
+                let mut e = e.clone();
+                e.insert("source".into(), json!(source.label));
+                e.insert("snapshot".into(), json!(opened.snapshot.id.short()));
+                e.insert("columns".into(), json!(ROW_COLUMNS));
+                if let Some(common) = common {
+                    e.insert("common".into(), json!({"attributes": common}));
+                }
+                e.insert(
+                    "stats".into(),
+                    json!({"patterns_total": found.patterns_total, "events": found.events, "untracked_events": found.untracked_events}),
+                );
+                e.insert("next_cursor".into(), json!(page_state.next_cursor));
+                e.insert("complete".into(), json!(page_state.complete));
+                let mut all = warnings.clone();
+                all.extend(page_state.warning.clone());
+                e.insert(
+                    "warnings".into(),
+                    json!(bounded_warnings(&all, &mut redactions)),
+                );
+                e.insert("redactions".into(), json!(redactions.0));
+                call.page(e, items)
+            };
+            let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+            fit_page(
+                found.next_cursor.clone(),
+                &found.positions,
+                |p| patterns_cursor(&found.query_hash, p),
+                params.cursor.as_deref(),
+                items,
+                cap,
+                render,
+            )
+            .0
+        }
+        _ => {
+            let (investigation, budget, captures, seen) = state.with_registry(|r| {
+                Ok((
+                    r.investigation(&session.id)?,
+                    r.budget(&session.id)?,
+                    r.investigation_captures(&session.id)?,
+                    r.seen_count(&session.id)?,
+                ))
+            })?;
+            let sources: Vec<Value> = session
+                .sources
+                .iter()
+                .map(|s| {
+                    json!({
+                        "source": s.label,
+                        "file": redactions.clean(&s.display),
+                        "format": s.opened.meta.backend_id,
+                        "events": s.opened.index.len(),
+                    })
+                })
+                .collect();
+            let item = json!({
+                "goal": investigation.goal.as_deref().map(|g| redactions.clean(g)),
+                "status": investigation.status,
+                "created_at": jiff::Timestamp::from_millisecond(investigation.created_at_ms)
+                    .map(|t| t.to_string())
+                    .unwrap_or_default(),
+                "calls": budget.debits,
+                "budget": budget,
+                "sources": sources,
+                "sources_unavailable": session.attached - session.sources.len(),
+                "captures": captures.iter().map(|c| c.as_str().to_owned()).collect::<Vec<_>>(),
+                "events_already_sent": seen,
+            });
+            e.insert(
+                "warnings".into(),
+                json!(bounded_warnings(&warnings, &mut redactions)),
+            );
+            e.insert("redactions".into(), json!(redactions.0));
+            call.page(e, vec![item])
+        }
+    };
+    call.finish(state, &page)
+}
+
+pub fn close_investigation(
+    state: &ServerState,
+    params: CloseParams,
+    _cancel: &CancelToken,
+) -> Result<String> {
+    let id: InvestigationId = params.investigation_id.parse()?;
+    let investigation = state.with_registry(|r| r.investigation(&id))?;
+    if investigation.project_root != state.config.project_key() {
+        return Err(Error::PermissionDenied(format!(
+            "investigation {id} belongs to another project"
+        )));
+    }
+    let call = Call::begin(state, "close_investigation", &id, None)?;
+    state.with_registry(|r| r.set_investigation_status(&id, "closed"))?;
+    state.forget(&id);
+    let mut e = call.envelope();
+    e.insert("status".into(), json!("closed"));
+    e.insert(
+        "note".into(),
+        json!("in-memory indexes released; open_investigation with this id resumes it"),
+    );
+    e.insert("warnings".into(), json!(Vec::<String>::new()));
+    let page = call.page(e, Vec::new());
+    call.finish(state, &page)
 }
 
 // --- manage_captures -----------------------------------------------------------------------

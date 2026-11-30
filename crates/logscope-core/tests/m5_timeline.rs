@@ -385,6 +385,62 @@ fn gaps_split_groups_and_pages_are_complete() {
 }
 
 #[test]
+fn patterns_count_everything_and_page_in_both_orders() {
+    use logscope_core::engine::patterns::{PatternOrder, PatternsSpec, patterns};
+    let f = write_log();
+    let opened = open(&f);
+    let cancel = CancelToken::new();
+    let all = |order| {
+        let mut spec = PatternsSpec {
+            order,
+            limit: 3,
+            ..PatternsSpec::default()
+        };
+        let mut out = Vec::new();
+        loop {
+            let p = patterns(&opened.snapshot, &opened.index, &spec, &cancel).unwrap();
+            out.extend(p.entries.clone());
+            match p.next_cursor {
+                Some(c) => spec.cursor = Some(c),
+                None => return (out, p.events),
+            }
+        }
+    };
+    let (frequent, events) = all(PatternOrder::Frequent);
+    assert_eq!(events as usize, opened.index.len());
+    assert_eq!(frequent.iter().map(|e| e.count).sum::<u64>(), events);
+    assert!(frequent.windows(2).all(|w| w[0].count >= w[1].count));
+    // The doSomeWork lines are one pattern despite their numbers.
+    assert_eq!(frequent[0].count, 1000);
+    assert!(!frequent[0].exact);
+    let (rare, _) = all(PatternOrder::Rare);
+    assert_eq!(rare.len(), frequent.len());
+    assert_eq!(rare[0].count, 1);
+    let stale = PatternsSpec {
+        order: PatternOrder::Rare,
+        cursor: Some(
+            patterns(
+                &opened.snapshot,
+                &opened.index,
+                &PatternsSpec {
+                    limit: 1,
+                    ..PatternsSpec::default()
+                },
+                &cancel,
+            )
+            .unwrap()
+            .next_cursor
+            .unwrap(),
+        ),
+        ..PatternsSpec::default()
+    };
+    assert!(matches!(
+        patterns(&opened.snapshot, &opened.index, &stale, &cancel),
+        Err(Error::StaleCursor)
+    ));
+}
+
+#[test]
 fn limits_and_clocks_are_explicit_errors() {
     let f = write_log();
     let opened = open(&f);

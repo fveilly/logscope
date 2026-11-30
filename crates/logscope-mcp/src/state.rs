@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 
 /// Sessions kept in memory; older ones are dropped and reloaded on demand.
 const MAX_SESSIONS: usize = 4;
-/// Environment variable listing extra allowed roots (OS path-list syntax), until the user
-/// configuration file arrives (M6).
+/// Environment variable listing extra allowed roots (OS path-list syntax), in addition to
+/// `[access] allowed_roots` of the user configuration.
 pub const EXTRA_ROOTS_ENV: &str = "LOGSCOPE_ALLOWED_ROOTS";
 
 /// A directory under which sources may be opened, in two forms: as given (for a lexical
@@ -106,6 +106,11 @@ impl Config {
             roots,
             profiles_dir: default_profiles_dir(),
         })
+    }
+
+    /// Adds allowed roots; directories that cannot be resolved are ignored.
+    pub fn add_roots(&mut self, paths: &[PathBuf]) {
+        self.roots.extend(paths.iter().filter_map(|p| root(p)));
     }
 
     pub fn project(&self) -> &Root {

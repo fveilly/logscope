@@ -70,6 +70,34 @@ fn captures_are_listed_aged_and_deleted_per_project() {
 }
 
 #[test]
+fn investigation_status_captures_and_seen_count() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", None);
+    registry
+        .set_investigation_status(&inv.id, "closed")
+        .unwrap();
+    assert_eq!(registry.investigation(&inv.id).unwrap().status, "closed");
+    let cap = registry.new_capture_id().unwrap();
+    registry
+        .record_capture(&manifest(cap.clone()), "/p")
+        .unwrap();
+    assert!(registry.investigation_captures(&inv.id).unwrap().is_empty());
+    registry.attach_capture(&cap, &inv.id).unwrap();
+    assert_eq!(registry.investigation_captures(&inv.id).unwrap(), [cap]);
+    assert_eq!(registry.seen_count(&inv.id).unwrap(), 0);
+    registry
+        .mark_seen(&inv.id, &["a:1".into(), "a:2".into()], "q1")
+        .unwrap();
+    assert_eq!(registry.seen_count(&inv.id).unwrap(), 2);
+    let missing = InvestigationId::from_random([1; 8]);
+    assert!(
+        registry
+            .set_investigation_status(&missing, "closed")
+            .is_err()
+    );
+}
+
+#[test]
 fn salt_is_created_once_and_kept() {
     let dir = tempfile::tempdir().unwrap();
     let a = load_or_create_salt(dir.path()).unwrap();

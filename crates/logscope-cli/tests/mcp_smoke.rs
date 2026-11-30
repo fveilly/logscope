@@ -35,6 +35,8 @@ fn mcp_stdio_initialize_and_list_tools() {
     assert_eq!(
         names,
         [
+            "close_investigation",
+            "inspect",
             "manage_captures",
             "open_investigation",
             "rank_components",
@@ -47,7 +49,7 @@ fn mcp_stdio_initialize_and_list_tools() {
     // The tool list is paid for in every session: keep it small.
     let listing = serde_json::to_string(&list["result"]).unwrap();
     assert!(
-        listing.len() < 14_000,
+        listing.len() < 18_000,
         "tool list is {} bytes",
         listing.len()
     );

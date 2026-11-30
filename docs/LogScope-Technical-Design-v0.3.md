@@ -1068,16 +1068,18 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependencies:** M3.5, M5, M5.1. **Deliverable:** plugin installable on Linux and the first passive and active investigation loops.
 
-- [ ] Extend the M3.5 MCP server to the eight tools (section 10), versioned DTOs, unimplemented views reported through capabilities.
-- [ ] Parameter validation, typed errors, cancellation, budget and session isolation.
-- [ ] Manifest, `.mcp.json`, Skill and local installation documentation.
-- [ ] `manage_captures` and registry integration: attaching a capture made through Bash to the MCP session; shared budget and scope control.
+- [x] Extend the M3.5 MCP server to the eight tools (section 10), versioned DTOs, unimplemented views reported through capabilities. *`inspect` (overview, components, patterns, session) and `close_investigation`; `anomalies`/`activity` reported as M7 (ADR-0015).*
+- [x] Parameter validation, typed errors, cancellation, budget and session isolation.
+- [x] Manifest, `.mcp.json`, Skill and local installation documentation.
+- [x] `manage_captures` and registry integration: attaching a capture made through Bash to the MCP session; shared budget and scope control.
 - [ ] Active E2E: Claude runs an authorised command through the wrapper, attaches the capture, explores and cites evidence, re-runs a test after a fix; bounded manual comparison before M9.
 - [ ] Claude Code E2E on Android and JSONL; record the outputs actually exposed to the model, check the Skill's behaviour.
 - [ ] Check that an investigation never uses `Read`/a dump of the full file in the tested scenarios.
-- [ ] Package the Linux binaries (x86_64, aarch64); documented PATH installation.
+- [x] Package the Linux binaries (x86_64, aarch64); documented PATH installation. *Release workflow on `v*` tags, archives with the plugin; not run yet.*
 
 **Acceptance:** Claude can open, rank, search, read a timeline, check the evidence and conclude on at least three Android incidents and one non-Android incident; incomplete results are announced; token and diagnosis benchmark published. The MVP needs neither a vector database nor a remote server.
+
+*Status ([ADR-0015](adr/0015-mcp-surface-and-packaging.md)): the server, plugin and packaging are delivered and tested over real stdio pipes; the acceptance itself needs live Claude Code runs (the three E2E items above), not done yet.*
 
 ### M6.1 — Hooks and transparent interception (MVP sub-milestone, opt-in)
 

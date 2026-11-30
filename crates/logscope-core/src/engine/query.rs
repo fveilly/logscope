@@ -655,6 +655,47 @@ pub fn matching_rows(
     Ok((rows, warnings))
 }
 
+/// Streams every event matching `spec` (filters and terms), in file order, to `f` with its
+/// message bytes, without collecting rows: for whole-source aggregates. Returns the filter
+/// warnings.
+pub fn for_each_match(
+    snapshot: &Snapshot,
+    index: &EventIndex,
+    spec: &QuerySpec,
+    cancel: &CancelToken,
+    mut f: impl FnMut(usize, &[u8]) -> Result<()>,
+) -> Result<Vec<String>> {
+    spec.validate()?;
+    let matcher = Matcher::new(spec)?;
+    let mut warnings = Vec::new();
+    let filters = prepare_filters(index, spec, &mut warnings)?;
+    let mut reader = RawReader::new(snapshot)?;
+    let mut buffer = Vec::new();
+    for row in 0..index.len() {
+        if row % 65_536 == 0 {
+            cancel.check()?;
+        }
+        if !passes(index, spec, &filters, row) {
+            continue;
+        }
+        let view = index.event(row);
+        let raw = reader.read(view.byte_start(), view.byte_len())?;
+        let hay = haystack(
+            spec.target,
+            view.component(),
+            raw,
+            view.message_offset(),
+            &mut buffer,
+        );
+        if !matcher.is_match(hay) {
+            continue;
+        }
+        f(row, &raw[view.message_offset().min(raw.len())..])?;
+    }
+    reader.finish()?;
+    Ok(warnings)
+}
+
 /// A match kept for relevance ordering.
 struct Hit {
     row: usize,

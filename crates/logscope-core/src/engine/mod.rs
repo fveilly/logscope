@@ -5,6 +5,7 @@ pub mod display;
 pub mod evidence;
 pub mod open;
 pub mod overview;
+pub mod patterns;
 pub mod query;
 pub mod rank;
 pub mod raw;

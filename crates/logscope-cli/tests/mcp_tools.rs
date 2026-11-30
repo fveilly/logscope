@@ -379,6 +379,119 @@ fn timeline_tool_compacts_summarises_and_paginates() {
 }
 
 #[test]
+fn inspect_views_and_close() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_project(&project);
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}], "goal": "pool"}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    assert_eq!(open["capabilities"]["tools"].as_array().unwrap().len(), 8);
+    assert_eq!(
+        open["capabilities"]["unavailable"]["inspect anomalies"],
+        "M7"
+    );
+
+    let (overview, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "overview"}),
+    );
+    assert_eq!(overview["data"][0]["events"], 200);
+
+    let (by_errors, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "components", "sort": "errors"}),
+    );
+    assert_eq!(by_errors["columns"][0], "component");
+    let first = &by_errors["data"][0];
+    assert!(
+        ["Pool", "Payment"].contains(&first[0].as_str().unwrap()),
+        "{by_errors}"
+    );
+    // Paged components, then a stale cursor for another sort.
+    let (page, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "components", "limit": 2}),
+    );
+    let cursor = page["next_cursor"].as_str().unwrap().to_owned();
+    let (rest, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "components", "limit": 2, "cursor": cursor}),
+    );
+    assert_eq!(rest["data"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        server.err(
+            "inspect",
+            json!({"investigation_id": inv, "view": "components", "sort": "errors", "cursor": cursor})
+        ),
+        "STALE_CURSOR"
+    );
+
+    // Patterns: 4 templates (tick, slow acquire, exhausted, and the two secret lines).
+    let (frequent, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "patterns"}),
+    );
+    let rows = frequent["data"].as_array().unwrap();
+    assert_eq!(rows[0][4], "Noise", "{frequent}");
+    // 200 lines minus 40 multiples of 5 (Pool, Payment) minus line 121 (Auth).
+    assert_eq!(rows[0][8]["n"], 159);
+    let counted: u64 = rows.iter().map(|r| r[8]["n"].as_u64().unwrap_or(1)).sum();
+    assert_eq!(counted, frequent["stats"]["events"].as_u64().unwrap());
+    let (rare, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "patterns", "sort": "rare", "limit": 2}),
+    );
+    assert!(rare["data"][0].as_array().unwrap().len() <= 9);
+    assert!(rare.to_string().contains("Payment") || rare.to_string().contains("Auth"));
+    assert!(!rare.to_string().contains("SECRET"), "redacted");
+    assert_eq!(
+        server.err(
+            "inspect",
+            json!({"investigation_id": inv, "view": "patterns", "sort": "errors"})
+        ),
+        "INVALID_QUERY"
+    );
+    for view in ["anomalies", "activity"] {
+        assert_eq!(
+            server.err("inspect", json!({"investigation_id": inv, "view": view})),
+            "INVALID_QUERY"
+        );
+    }
+
+    let (session, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "session"}),
+    );
+    let s = &session["data"][0];
+    assert_eq!(s["goal"], "pool");
+    assert_eq!(s["status"], "open");
+    assert!(s["calls"].as_u64().unwrap() >= 7);
+    assert_eq!(s["sources"][0]["file"], "logs/app.log");
+
+    let (closed, _) = server.ok("close_investigation", json!({"investigation_id": inv}));
+    assert_eq!(closed["status"], "closed");
+    let (after, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "session"}),
+    );
+    assert_eq!(after["data"][0]["status"], "closed");
+    let (reopened, _) = server.ok("open_investigation", json!({"investigation_id": inv}));
+    assert_eq!(reopened["resumed"], true);
+    let (again, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "session"}),
+    );
+    assert_eq!(again["data"][0]["status"], "open");
+    assert!(server.close().success());
+}
+
+#[test]
 fn configured_hard_cap_stops_the_investigation() {
     let dir = tempfile::tempdir().unwrap();
     let project = dir.path().join("project");
@@ -411,6 +524,35 @@ fn configured_hard_cap_stops_the_investigation() {
         }
     }
     assert!(exhausted);
+    assert!(server.close().success());
+}
+
+#[test]
+fn configured_allowed_roots_extend_the_project() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_project(&project);
+    let shared = dir.path().join("shared");
+    std::fs::create_dir_all(&shared).unwrap();
+    std::fs::write(shared.join("svc.log"), "service started\n").unwrap();
+    std::fs::write(dir.path().join("other.log"), "not allowed\n").unwrap();
+    let config = dir.path().join("config.toml");
+    std::fs::write(
+        &config,
+        format!("[access]\nallowed_roots = ['{}']\n", shared.display()),
+    )
+    .unwrap();
+    let mut server = McpChild::spawn_with(Some(&project), Some(&home), Some(&config));
+    server.initialize();
+    let path = shared.join("svc.log").display().to_string();
+    let (open, _) = server.ok("open_investigation", json!({"sources": [{"path": path}]}));
+    assert_eq!(open["data"][0]["events"], 1, "{open}");
+    let other = dir.path().join("other.log").display().to_string();
+    assert_eq!(
+        server.err("open_investigation", json!({"sources": [{"path": other}]})),
+        "PERMISSION_DENIED"
+    );
     assert!(server.close().success());
 }
 

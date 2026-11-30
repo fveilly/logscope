@@ -2,7 +2,7 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M5.1 (command capture) delivered; the live Claude Code runs of M3.5 and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the MCP tools `open_investigation`, `rank_components`, `search_events`, `timeline`, `read_evidence` and `manage_captures` answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)). The Claude Code plugin (M6) comes next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M6 (Claude Code plugin) delivered; the live Claude Code runs (M3.5, M6 acceptance) and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the eight MCP tools (`open_investigation`, `inspect`, `rank_components`, `search_events`, `timeline`, `read_evidence`, `manage_captures`, `close_investigation`; [ADR-0015](docs/adr/0015-mcp-surface-and-packaging.md)) answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)). Opt-in hooks (M6.1) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
@@ -14,7 +14,7 @@ crates/
   logscope-registry/   SQLite registry: investigations, captures, budget
   logscope-process/    command execution and capture for `logscope run` (M5.1)
   logscope-cli/        `logscope` binary: analysis commands, run, captures, mcp
-  logscope-mcp/        stdio MCP server (six tools) and capture attachment
+  logscope-mcp/        stdio MCP server (eight tools) and capture attachment
 plugin/                Claude Code plugin: MCP server + `investigate` Skill (no hooks)
 tools/
   logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
@@ -93,6 +93,9 @@ max_stream_bytes = 1073741824       # per stream; beyond, drained and discarded 
 timeout_secs = 600                  # optional default timeout of `logscope run`
 retention_days = 14                 # older captures of the project purged at the next run
 
+[access]
+allowed_roots = ["/srv/logs"]       # absolute directories the MCP server may read besides the project
+
 [[redaction.rules]]
 name = "internal_host"
 pattern = '\b[a-z0-9-]+\.corp\.example\b'
@@ -146,7 +149,7 @@ cargo install --path crates/logscope-cli --locked
 claude --plugin-dir ./plugin
 ```
 
-The server reads files under the project directory only (`CLAUDE_PROJECT_DIR`, plus `LOGSCOPE_ALLOWED_ROOTS`); investigations, their budget and the history of evidence already sent live in the registry, so a new server process resumes them. stdout is reserved for the protocol; diagnostics go to stderr (`LOGSCOPE_LOG=info`). See [plugin/README.md](plugin/README.md).
+Linux release archives (x86_64, aarch64) are built by `.github/workflows/release.yml` on a `v*` tag; installation steps are in [plugin/README.md](plugin/README.md). The server reads files under the project directory only (`CLAUDE_PROJECT_DIR`, plus `[access] allowed_roots` and `LOGSCOPE_ALLOWED_ROOTS`); investigations, their budget and the history of evidence already sent live in the registry, so a new server process resumes them. stdout is reserved for the protocol; diagnostics go to stderr (`LOGSCOPE_LOG=info`). See [plugin/README.md](plugin/README.md).
 
 ## License
 

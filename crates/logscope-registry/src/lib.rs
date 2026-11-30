@@ -463,6 +463,48 @@ impl Registry {
             .collect()
     }
 
+    /// Sets an investigation's status (`open`, `closed`).
+    pub fn set_investigation_status(&mut self, id: &InvestigationId, status: &str) -> Result<()> {
+        let n = self
+            .conn
+            .execute(
+                "UPDATE investigations SET status = ?1 WHERE id = ?2",
+                params![status, id.as_str()],
+            )
+            .map_err(db_err)?;
+        if n == 0 {
+            return Err(Error::NotFound(format!("investigation {id}")));
+        }
+        Ok(())
+    }
+
+    /// Captures attached to an investigation, oldest first.
+    pub fn investigation_captures(&self, id: &InvestigationId) -> Result<Vec<CaptureId>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id FROM captures WHERE investigation_id = ?1 ORDER BY created_at_ms, id",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map([id.as_str()], |row| row.get::<_, String>(0))
+            .map_err(db_err)?;
+        rows.map(|r| r.map_err(db_err).and_then(|s| s.parse()))
+            .collect()
+    }
+
+    /// Number of references already sent to the client in an investigation.
+    pub fn seen_count(&self, id: &InvestigationId) -> Result<u64> {
+        self.conn
+            .query_row(
+                "SELECT COUNT(*) FROM seen WHERE investigation_id = ?1",
+                [id.as_str()],
+                |r| r.get::<_, i64>(0),
+            )
+            .map(|n| n as u64)
+            .map_err(db_err)
+    }
+
     /// Captures of a project, attached or not, most recent first.
     pub fn recent_captures(&self, project_root: &str, limit: u32) -> Result<Vec<CaptureId>> {
         let mut stmt = self

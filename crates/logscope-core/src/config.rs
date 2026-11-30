@@ -96,12 +96,21 @@ impl Default for CaptureConfig {
     }
 }
 
+/// Paths the MCP server may read besides the project (spec section 10.1).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AccessConfig {
+    /// Absolute directories; those that do not exist are ignored.
+    pub allowed_roots: Vec<PathBuf>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub budget: BudgetConfig,
     pub redaction: RedactionConfig,
     pub capture: CaptureConfig,
+    pub access: AccessConfig,
 }
 
 impl Config {
@@ -127,6 +136,12 @@ impl Config {
             return bad(
                 "capture.timeout_secs must be positive and capture.grace_ms at most 60000".into(),
             );
+        }
+        if let Some(p) = self.access.allowed_roots.iter().find(|p| !p.is_absolute()) {
+            return bad(format!(
+                "access.allowed_roots must be absolute paths: `{}`",
+                p.display()
+            ));
         }
         validate_rules(&self.redaction.rules, origin)
     }
@@ -279,6 +294,7 @@ mod tests {
             "[capture]\ntimeout_secs = 0\n",
             "[budget]\ninvestigation_soft_tokens = 10\n",
             "[budgets]\n",
+            "[access]\nallowed_roots = [\"logs\"]\n",
             "[[redaction.rules]]\nname = \"x\"\npattern = '('\n",
             "[[redaction.rules]]\nname = \"x\"\npattern = 'a(b)'\nkeep_group = 2\n",
             "[[redaction.rules]]\nname = \"bad name\"\npattern = 'a'\n",

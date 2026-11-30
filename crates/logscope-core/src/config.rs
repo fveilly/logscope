@@ -71,7 +71,45 @@ impl Default for RedactionConfig {
     }
 }
 
-/// `logscope run` limits (spec section 11.4).
+/// Claude Code hooks (spec section 11.5): `off` does nothing, `observe` imports large Bash
+/// outputs after the fact, `wrap` also rewrites allowlisted commands to `logscope run -- ...`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TransparentMode {
+    #[default]
+    Off,
+    Observe,
+    Wrap,
+}
+
+/// Size from which `observe` imports an output (either threshold is enough).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Thresholds {
+    pub min_output_bytes: u64,
+    pub min_output_lines: u64,
+}
+
+impl Default for Thresholds {
+    fn default() -> Self {
+        Self {
+            min_output_bytes: 8192,
+            min_output_lines: 200,
+        }
+    }
+}
+
+/// A command `wrap` may rewrite: exact program name and leading arguments. Not an
+/// execution permission (spec section 11.6).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WrapCandidate {
+    pub program: String,
+    #[serde(default)]
+    pub args_prefix: Vec<String>,
+}
+
+/// `logscope run` limits (spec section 11.4) and the transparent mode (section 11.6).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CaptureConfig {
@@ -83,6 +121,9 @@ pub struct CaptureConfig {
     pub grace_ms: u64,
     /// Captures of the project older than this are purged at the next run (0: never).
     pub retention_days: u64,
+    pub transparent_mode: TransparentMode,
+    pub thresholds: Thresholds,
+    pub wrap_candidates: Vec<WrapCandidate>,
 }
 
 impl Default for CaptureConfig {
@@ -92,8 +133,19 @@ impl Default for CaptureConfig {
             timeout_secs: None,
             grace_ms: 2_000,
             retention_days: 14,
+            transparent_mode: TransparentMode::Off,
+            thresholds: Thresholds::default(),
+            wrap_candidates: Vec::new(),
         }
     }
+}
+
+/// Characters allowed in a wrap candidate's program and arguments: the unquoted words of
+/// the conservative command parser, so that a candidate can actually match.
+pub fn is_plain_word(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_@%+=:,./-".contains(c))
 }
 
 /// Paths the MCP server may read besides the project (spec section 10.1).
@@ -136,6 +188,18 @@ impl Config {
             return bad(
                 "capture.timeout_secs must be positive and capture.grace_ms at most 60000".into(),
             );
+        }
+        for w in &c.wrap_candidates {
+            if !is_plain_word(&w.program)
+                || w.program.contains('/')
+                || w.program == "logscope"
+                || !w.args_prefix.iter().all(|a| is_plain_word(a))
+            {
+                return bad(format!(
+                    "capture.wrap_candidates: `{}` must be a program name (no path, not logscope) with plain arguments",
+                    w.program
+                ));
+            }
         }
         if let Some(p) = self.access.allowed_roots.iter().find(|p| !p.is_absolute()) {
             return bad(format!(
@@ -288,6 +352,13 @@ mod tests {
         .unwrap();
         assert_eq!(c.budget.investigation_hard_tokens, Some(60_000));
         assert!(!c.redaction.stable_substitutions);
+        let c = parse(
+            "[capture]\ntransparent_mode = \"wrap\"\n[[capture.wrap_candidates]]\nprogram = \"adb\"\nargs_prefix = [\"logcat\", \"-d\"]\n",
+            "t",
+        )
+        .unwrap();
+        assert_eq!(c.capture.transparent_mode, TransparentMode::Wrap);
+        assert_eq!(c.capture.wrap_candidates[0].args_prefix, ["logcat", "-d"]);
         for bad in [
             "[budget]\ncall_target_tokens = 99999\n",
             "[capture]\nmax_stream_bytes = 10\n",
@@ -295,6 +366,10 @@ mod tests {
             "[budget]\ninvestigation_soft_tokens = 10\n",
             "[budgets]\n",
             "[access]\nallowed_roots = [\"logs\"]\n",
+            "[capture]\ntransparent_mode = \"always\"\n",
+            "[[capture.wrap_candidates]]\nprogram = \"/usr/bin/cargo\"\n",
+            "[[capture.wrap_candidates]]\nprogram = \"cargo\"\nargs_prefix = [\"test;\"]\n",
+            "[[capture.wrap_candidates]]\nprogram = \"logscope\"\n",
             "[[redaction.rules]]\nname = \"x\"\npattern = '('\n",
             "[[redaction.rules]]\nname = \"x\"\npattern = 'a(b)'\nkeep_group = 2\n",
             "[[redaction.rules]]\nname = \"bad name\"\npattern = 'a'\n",

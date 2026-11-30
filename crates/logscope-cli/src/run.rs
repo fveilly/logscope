@@ -27,12 +27,13 @@ use logscope_core::render::{
 use logscope_core::store::persist::IndexCache;
 use logscope_mcp::captures::{attach_streams, purge, spool_dir, summary};
 use logscope_mcp::state::project_root_from_env;
+use logscope_model::process::StreamKind;
 use logscope_model::process::{
     CaptureCompleteness, CaptureManifest, MANIFEST_SCHEMA_VERSION, ProcessOutcome,
     RedactedInvocation, StreamCapture,
 };
 use logscope_model::{CancelToken, CaptureId, Error, InvestigationId, Result};
-use logscope_process::{EXIT_WRAPPER, RunOptions, StreamResult, now_unix_ms};
+use logscope_process::{EXIT_WRAPPER, RunOptions, RunResult, StreamResult, now_unix_ms};
 use logscope_registry::{Registry, default_state_dir, ensure_private_dir};
 use serde_json::{Map, Value, json};
 
@@ -316,18 +317,22 @@ struct Prepared {
     capture_id: CaptureId,
     manifest: CaptureManifest,
     investigation: Option<InvestigationId>,
-    options: RunOptions,
     format: Option<String>,
     hint: Option<&'static str>,
 }
 
-fn prepare(args: &RunArgs) -> Result<Prepared> {
+/// Opens the registry, applies retention and records a new, unfinished capture.
+fn begin(
+    command: &[OsString],
+    format: Option<String>,
+    investigation: Option<&str>,
+) -> Result<Prepared> {
     let project = project_root_from_env()?;
     let project_key = project.key();
     let state_dir = default_state_dir()?;
     let mut registry = Registry::open_in(&state_dir)?;
     let cfg = config::current().capture.clone();
-    let investigation = match &args.investigation {
+    let investigation = match investigation {
         Some(id) => {
             let id: InvestigationId = id.parse()?;
             let inv = registry.investigation(&id)?;
@@ -346,21 +351,18 @@ fn prepare(args: &RunArgs) -> Result<Prepared> {
         let _ = purge(&mut registry, &state_dir, &project_key, cutoff);
     }
     let capture_id = registry.new_capture_id()?;
-    let dir = spool_dir(&state_dir, &capture_id);
-    ensure_private_dir(&dir)?;
-    let argv: Vec<String> = args
-        .command
+    ensure_private_dir(&spool_dir(&state_dir, &capture_id))?;
+    let argv: Vec<String> = command
         .iter()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
     let argv_refs: Vec<&str> = argv.iter().map(String::as_str).collect();
     let hint = format_hint(&argv_refs);
-    let format = args.format.clone();
     let manifest = CaptureManifest {
         schema_version: MANIFEST_SCHEMA_VERSION,
         capture_id: capture_id.clone(),
         investigation_id: None,
-        invocation: invocation(&args.command, &project.canonical),
+        invocation: invocation(command, &project.canonical),
         started_at_unix_ms: now_unix_ms(),
         finished_at_unix_ms: None,
         outcome: ProcessOutcome::Unknown,
@@ -370,18 +372,6 @@ fn prepare(args: &RunArgs) -> Result<Prepared> {
     };
     // Recorded before the launch: a crashed wrapper leaves an unfinished capture behind.
     registry.record_capture(&manifest, &project_key)?;
-    let timeout = match &args.timeout {
-        Some(t) => Some(Duration::from_millis(parse_duration_ms(t)?)),
-        None => cfg.timeout_secs.map(Duration::from_secs),
-    };
-    let options = RunOptions {
-        program: args.command[0].clone(),
-        args: args.command[1..].to_vec(),
-        spool_dir: dir,
-        timeout,
-        max_stream_bytes: cfg.max_stream_bytes,
-        grace: Duration::from_millis(cfg.grace_ms),
-    };
     Ok(Prepared {
         registry,
         state_dir,
@@ -389,53 +379,104 @@ fn prepare(args: &RunArgs) -> Result<Prepared> {
         capture_id,
         manifest,
         investigation,
-        options,
         format,
         hint,
     })
 }
 
-/// Runs the command; returns the preview to print and the wrapper's exit code.
-pub fn run_command(
-    args: &RunArgs,
+fn prepare(args: &RunArgs) -> Result<(Prepared, RunOptions)> {
+    let p = begin(
+        &args.command,
+        args.format.clone(),
+        args.investigation.as_deref(),
+    )?;
+    let cfg = &config::current().capture;
+    let timeout = match &args.timeout {
+        Some(t) => Some(Duration::from_millis(parse_duration_ms(t)?)),
+        None => cfg.timeout_secs.map(Duration::from_secs),
+    };
+    let options = RunOptions {
+        program: args.command[0].clone(),
+        args: args.command[1..].to_vec(),
+        spool_dir: spool_dir(&p.state_dir, &p.capture_id),
+        timeout,
+        max_stream_bytes: cfg.max_stream_bytes,
+        grace: Duration::from_millis(cfg.grace_ms),
+    };
+    Ok((p, options))
+}
+
+/// Records an output the wrapper did not run (the Bash tool's, through a hook) as a
+/// capture: the outcome stays unknown and the capture is never called complete, since the
+/// host may have truncated it. Returns the capture id and the text preview.
+pub fn import_output(
+    command: &str,
+    stdout: &str,
+    stderr: &str,
+    interrupted: bool,
     formats: &FormatRegistry,
     cancel: &CancelToken,
-) -> (String, i32) {
-    let wrapper_error = |e: &Error| -> (String, i32) {
-        let raw = e.to_string();
-        let (message, _) = redact(&raw);
-        let text = if args.json {
-            json!({"schema_version": OUTPUT_SCHEMA_VERSION, "error": {"code": e.code(), "message": message, "stage": "before launch"}}).to_string()
-        } else {
-            format!(
-                "logscope run: error before launch [{}]: {message}; the command was not run",
-                e.code()
-            )
-        };
-        (text, EXIT_WRAPPER)
+) -> Result<(CaptureId, String)> {
+    let words: Vec<OsString> = command.split_whitespace().map(OsString::from).collect();
+    let words = if words.is_empty() {
+        vec![OsString::from("<empty>")]
+    } else {
+        words
     };
-    let mut p = match prepare(args) {
-        Ok(p) => p,
-        Err(e) => return wrapper_error(&e),
+    let mut p = begin(&words, None, None)?;
+    let dir = spool_dir(&p.state_dir, &p.capture_id);
+    let now = now_unix_ms();
+    let stream = |kind: StreamKind, name: &str, text: &str, seq: u64| -> Result<StreamResult> {
+        let path = dir.join(name);
+        std::fs::write(&path, text).map_err(|e| Error::io(&path, e))?;
+        let len = text.len() as u64;
+        Ok(StreamResult {
+            stream: kind,
+            path,
+            captured: len,
+            emitted: len,
+            chunks: u64::from(len > 0),
+            first_receive_seq: (len > 0).then_some(seq),
+            last_receive_seq: (len > 0).then_some(seq),
+            problems: if interrupted {
+                vec!["the host reported the command as interrupted".into()]
+            } else {
+                Vec::new()
+            },
+            missing: Vec::new(),
+        })
     };
-    let result = match logscope_process::run(&p.options, cancel) {
-        Ok(r) => r,
-        Err(e) => {
-            p.manifest.outcome = ProcessOutcome::FailedToStart {
-                reason: format!("spool: {e}"),
-            };
-            p.manifest.finished_at_unix_ms = Some(now_unix_ms());
-            p.manifest.completeness = CaptureCompleteness::Unavailable {
-                reason: "spool failure".into(),
-            };
-            let _ = p.registry.record_capture(&p.manifest, &p.project_key);
-            return wrapper_error(&e);
-        }
+    let result = RunResult {
+        outcome: ProcessOutcome::Unknown,
+        started_at_unix_ms: now,
+        finished_at_unix_ms: now,
+        stdout: stream(StreamKind::Stdout, "stdout.log", stdout, 0)?,
+        stderr: stream(StreamKind::Stderr, "stderr.log", stderr, 1)?,
     };
+    let page = finish(&mut p, &result, true, false, None, formats, cancel);
+    Ok((p.capture_id, page.text))
+}
+
+/// After the run: indexes the streams, records the final manifest, attaches if asked, and
+/// renders the preview. Every failure is reported; none replaces the command's exit code.
+#[allow(clippy::too_many_arguments)]
+fn finish(
+    p: &mut Prepared,
+    result: &RunResult,
+    imported: bool,
+    as_json: bool,
+    max_tokens: Option<u64>,
+    formats: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Page {
     let exit_code = result.exit_code();
     let mut warnings = Vec::new();
-
-    // After the run: every failure is reported, none replaces the command's exit code.
+    if imported {
+        warnings.push(
+            "imported from the Bash tool output by the LogScope hook: exit status and completeness not proven"
+                .to_owned(),
+        );
+    }
     let indexed: Vec<Indexed> = if matches!(result.outcome, ProcessOutcome::FailedToStart { .. }) {
         Vec::new()
     } else {
@@ -471,13 +512,15 @@ pub fn run_command(
         CaptureCompleteness::Unavailable {
             reason: reason.clone(),
         }
-    } else if reasons.is_empty() {
-        CaptureCompleteness::Complete
-    } else {
+    } else if !reasons.is_empty() {
         CaptureCompleteness::Partial {
             reasons,
             missing_ranges: Vec::new(),
         }
+    } else if imported {
+        CaptureCompleteness::Unknown
+    } else {
+        CaptureCompleteness::Complete
     };
     if let Err(e) = p.registry.record_capture(m, &p.project_key) {
         warnings.push(format!("the final manifest could not be recorded: {e}"));
@@ -504,10 +547,7 @@ pub fn run_command(
 
     let limits = Limits::resolve(
         None,
-        Some(
-            args.max_tokens
-                .unwrap_or(config::current().budget.call_target_tokens),
-        ),
+        Some(max_tokens.unwrap_or(config::current().budget.call_target_tokens)),
     );
     let mut redactions = Redactions::default();
     let streams: Vec<Value> = indexed
@@ -520,7 +560,7 @@ pub fn run_command(
     let command = truncate(&command.join(" "), 200).0;
     let warnings = bounded_warnings(&warnings, &mut redactions);
     let duration_ms = result.finished_at_unix_ms - result.started_at_unix_ms;
-    let page: Page = if args.json {
+    let page: Page = if as_json {
         let mut e = Map::new();
         e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
         e.insert("kind".into(), json!("capture"));
@@ -616,7 +656,56 @@ pub fn run_command(
             .registry
             .debit_budget(inv, &call, page.estimated_tokens, page.text.len() as u64);
     }
-    (page.text, exit_code)
+    page
+}
+
+/// Runs the command; returns the preview to print and the wrapper's exit code.
+pub fn run_command(
+    args: &RunArgs,
+    formats: &FormatRegistry,
+    cancel: &CancelToken,
+) -> (String, i32) {
+    let wrapper_error = |e: &Error| -> (String, i32) {
+        let raw = e.to_string();
+        let (message, _) = redact(&raw);
+        let text = if args.json {
+            json!({"schema_version": OUTPUT_SCHEMA_VERSION, "error": {"code": e.code(), "message": message, "stage": "before launch"}}).to_string()
+        } else {
+            format!(
+                "logscope run: error before launch [{}]: {message}; the command was not run",
+                e.code()
+            )
+        };
+        (text, EXIT_WRAPPER)
+    };
+    let (mut p, options) = match prepare(args) {
+        Ok(p) => p,
+        Err(e) => return wrapper_error(&e),
+    };
+    let result = match logscope_process::run(&options, cancel) {
+        Ok(r) => r,
+        Err(e) => {
+            p.manifest.outcome = ProcessOutcome::FailedToStart {
+                reason: format!("spool: {e}"),
+            };
+            p.manifest.finished_at_unix_ms = Some(now_unix_ms());
+            p.manifest.completeness = CaptureCompleteness::Unavailable {
+                reason: "spool failure".into(),
+            };
+            let _ = p.registry.record_capture(&p.manifest, &p.project_key);
+            return wrapper_error(&e);
+        }
+    };
+    let page = finish(
+        &mut p,
+        &result,
+        false,
+        args.json,
+        args.max_tokens,
+        formats,
+        cancel,
+    );
+    (page.text, result.exit_code())
 }
 
 fn open_registry() -> Result<(Registry, std::path::PathBuf, String)> {

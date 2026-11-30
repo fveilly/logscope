@@ -19,6 +19,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0013](0013-real-log-evaluation.md) | Evaluation on real logs (loghub) and the fixes it led to | Accepted |
 | [0014](0014-command-capture.md) | Explicit command capture (`logscope run`, M5.1) | Accepted |
 | [0015](0015-mcp-surface-and-packaging.md) | Complete MCP surface, capabilities and Linux packaging (M6) | Accepted (live runs pending) |
+| [0016](0016-transparent-capture-hooks.md) | Transparent capture through Claude Code hooks (M6.1) | Accepted (live host validation pending) |
 
 ## Template
 

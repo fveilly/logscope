@@ -2,15 +2,17 @@
 
 The LogScope MCP server (eight tools: `open_investigation`, `inspect`, `rank_components`,
 `search_events`, `timeline`, `read_evidence`, `manage_captures`, `close_investigation`) and the
-`investigate` Skill. No hooks: commands are captured explicitly with
-`logscope run -- <program> <args>` in Bash, under the normal permissions (for example a rule
-`Bash(logscope run -- cargo test:*)`).
+`investigate` Skill. Commands are captured explicitly with `logscope run -- <program> <args>`
+in Bash, under the normal permissions (for example a rule
+`Bash(logscope run -- cargo test:*)`). Transparent capture through hooks is opt-in and off by
+default (see below).
 
 | Path | Role |
 |---|---|
 | `.claude-plugin/plugin.json` | Manifest |
 | `.mcp.json` | Starts `logscope mcp` on stdio |
 | `skills/investigate/SKILL.md` | Investigation policy (`/logscope:investigate`) |
+| `hooks/hooks.json` | Bash hooks calling `logscope hook <event>`; inert unless enabled |
 
 ## Installation on Linux (release archive)
 
@@ -55,6 +57,45 @@ any MCP tool; to allow them for a project, add these names to `permissions.allow
 `.claude/settings.local.json`. `open_investigation` returns `capabilities`: the tools and the
 `inspect` views available in this version (the `anomalies` and `activity` views arrive in M7).
 
+## Transparent capture (opt-in, not validated on a live host yet)
+
+The plugin declares three Bash hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, 10 s
+timeout). They start `logscope hook <event>` on every Bash call but do nothing until the user
+configuration (`config.toml`, not the project) enables them:
+
+```toml
+[capture]
+transparent_mode = "observe"   # off (default) | observe | wrap
+
+[capture.thresholds]           # observe: import outputs from either size
+min_output_bytes = 8192
+min_output_lines = 200
+
+[[capture.wrap_candidates]]    # wrap: commands that may be rewritten (not a permission)
+program = "cargo"
+args_prefix = ["test"]
+```
+
+- `observe`: after a Bash command succeeds with a large output, the hook stores the output as
+  a capture and replaces what Claude sees with the bounded preview (capture id, severities,
+  first errors, last lines). The exit status and the completeness of an imported output are
+  reported as unknown: the host may already have truncated it. Small outputs, other tools and
+  unknown response shapes are left unchanged. The original output may already be in the
+  transcript or the host's logs: hooks are not a privacy guarantee.
+- `wrap`: before a Bash command runs, a simple command matching a candidate (exact program,
+  leading arguments; no pipe, redirection, substitution, variable, glob, background job or
+  leading assignment) is rewritten to `logscope run -- <command>`, every other input field
+  kept. The hook never makes a permission decision: Claude Code evaluates its rules on the
+  rewritten command, so add the prefixed allow rules (`logscope config permissions` suggests
+  them and writes nothing). A command that a `deny` or `ask` rule of the user or project
+  settings could match is never rewritten, since the rule would no longer match. Managed
+  settings are not read: do not use `wrap` where an administrator relies on deny rules. Not
+  in auto mode (Claude Code may deny a call changed after its review). A failed wrapped
+  command gets a note pointing to its capture.
+
+To disable the hooks, set `transparent_mode = "off"` (or remove the line), or disable hooks in
+Claude Code. The explicit `logscope run` path and the MCP tools work the same either way.
+
 ## What the server can read
 
 Files under the project directory that Claude Code gives the server (`CLAUDE_PROJECT_DIR`,
@@ -78,5 +119,6 @@ default `$XDG_STATE_HOME/logscope` (`~/.local/state/logscope`) on Linux and
 ## When the server is unavailable
 
 If `logscope` is not on `PATH`, Claude Code reports the MCP server as failed and the Skill's
-tools are missing; Claude then falls back to its normal tools. Run `claude mcp list` or `/mcp`
+tools are missing; Claude then falls back to its normal tools. The hooks then fail as
+non-blocking errors on each Bash call, without changing the call. Run `claude mcp list` or `/mcp`
 to check the server state.

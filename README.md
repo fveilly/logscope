@@ -2,7 +2,7 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M6 (Claude Code plugin) delivered; the live Claude Code runs (M3.5, M6 acceptance) and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the eight MCP tools (`open_investigation`, `inspect`, `rank_components`, `search_events`, `timeline`, `read_evidence`, `manage_captures`, `close_investigation`; [ADR-0015](docs/adr/0015-mcp-surface-and-packaging.md)) answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)). Opt-in hooks (M6.1) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M6.1 (opt-in transparent capture through hooks) delivered; the live Claude Code runs (M3.5, M6 and M6.1 acceptance, hooks spike) and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the eight MCP tools (`open_investigation`, `inspect`, `rank_components`, `search_events`, `timeline`, `read_evidence`, `manage_captures`, `close_investigation`; [ADR-0015](docs/adr/0015-mcp-surface-and-packaging.md)) answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)); opt-in Bash hooks can import large outputs or rewrite allowlisted commands to the wrapper ([ADR-0016](docs/adr/0016-transparent-capture-hooks.md), off by default). Windows parity (M6.2) comes next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
@@ -15,7 +15,7 @@ crates/
   logscope-process/    command execution and capture for `logscope run` (M5.1)
   logscope-cli/        `logscope` binary: analysis commands, run, captures, mcp
   logscope-mcp/        stdio MCP server (eight tools) and capture attachment
-plugin/                Claude Code plugin: MCP server + `investigate` Skill (no hooks)
+plugin/                Claude Code plugin: MCP server, `investigate` Skill, opt-in Bash hooks
 tools/
   logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
   fixture-cmd/         deterministic commands for capture tests
@@ -69,6 +69,10 @@ logscope run --timeout 5m -- adb logcat -d -v threadtime
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15
 logscope captures purge --older-than 7d
+
+# Claude Code hook handler (reads the event on stdin) and the permission rules for wrap mode.
+logscope hook pre-tool-use < event.json
+logscope config permissions
 ```
 
 `logscope run` starts the program from its argument list (no shell), captures stdout and stderr into a private spool, indexes them and prints a preview: outcome, completeness, severities, first errors, last lines and the capture id. It exits with the command's code (`128 + N` for signal N, 124 on timeout, 130 when cancelled); 125, 126 and 127 mean the wrapper failed before the launch, the program is not executable, or it was not found. Over MCP, `manage_captures` attaches a capture to an investigation so that its streams can be searched.
@@ -92,6 +96,7 @@ stable_substitutions = true         # [REDACTED:kind#tag]: same value, same tag 
 max_stream_bytes = 1073741824       # per stream; beyond, drained and discarded (partial)
 timeout_secs = 600                  # optional default timeout of `logscope run`
 retention_days = 14                 # older captures of the project purged at the next run
+transparent_mode = "off"            # Claude Code hooks: off | observe | wrap (plugin/README.md)
 
 [access]
 allowed_roots = ["/srv/logs"]       # absolute directories the MCP server may read besides the project

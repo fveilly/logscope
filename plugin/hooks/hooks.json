@@ -1,0 +1,29 @@
+{
+  "description": "LogScope transparent capture for Bash. Inert unless [capture] transparent_mode is observe or wrap in the LogScope user configuration.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "logscope hook pre-tool-use", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "logscope hook post-tool-use", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "logscope hook post-tool-use-failure", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

@@ -1085,15 +1085,17 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependencies:** M0 (spike), M5.1, M6. **Deliverable:** Claude Code adapter with `off`, `observe` and `wrap` modes according to the verified capabilities.
 
-- [ ] Hook packaging and time-bounded handlers, session/tool/capture association, idempotent resume and cleanup.
-- [ ] `observe`: import only accessible outputs, state completeness, preserve the native shape and status on a validated replacement.
-- [ ] `wrap` (Bash): allowlist, conservative parser, exclusion of pipelines/redirections/TTY/jobs and already-wrapped commands, rewrite to the stable `logscope run -- …` form, copy of every input field, validation of original and rewritten permissions; `logscope config permissions` suggests the equivalent rules without writing them; disable the mode if permission equivalence cannot be ensured.
-- [ ] Automatic check that `updatedToolOutput` is actually applied (a value outside the schema is silently ignored by the host).
-- [ ] Optional association of the current goal, without automatically keeping the full prompt; refreshed through the Skill.
+- [x] Hook packaging and time-bounded handlers, session/tool/capture association, idempotent resume and cleanup. *`plugin/hooks/hooks.json`, 10 s; host session recorded per capture; retention stays in `logscope run`; no `SessionStart`/`SessionEnd` hook (ADR-0016).*
+- [x] `observe`: import only accessible outputs, state completeness, preserve the native shape and status on a validated replacement. *Shape checked before replacing; outcome and completeness `unknown`; host application not validated yet.*
+- [x] `wrap` (Bash): allowlist, conservative parser, exclusion of pipelines/redirections/TTY/jobs and already-wrapped commands, rewrite to the stable `logscope run -- …` form, copy of every input field, validation of original and rewritten permissions; `logscope config permissions` suggests the equivalent rules without writing them; disable the mode if permission equivalence cannot be ensured. *No rewrite when a readable deny/ask rule could match the original, in auto mode, or when settings cannot be parsed; managed settings are not read (documented).*
+- [ ] Automatic check that `updatedToolOutput` is actually applied (a value outside the schema is silently ignored by the host). *Needs a live host; the M0 spike probe (`spikes/hooks/`) is ready.*
+- [x] Optional association of the current goal, without automatically keeping the full prompt; refreshed through the Skill. *The Skill passes the goal to `open_investigation`; no `UserPromptSubmit` hook, no prompt stored.*
 - [ ] Native Claude tests: large output, externalised output, failure, timeout, cancellation, concurrent hooks, sandbox, deny rules, auto mode, disabled hook, missing wrapper and incompatible versions.
 - [ ] Measure tokens and latency per mode; document the supported cases and the privacy limits. Never re-run a command when a capture fails.
 
 **Acceptance:** an eligible command produces a capture identifier and a really compact output on the model side on the validated matrix; non-eligible commands and permissions do not change; failure and completeness stay visible. If a host capability is missing, document the unavailable mode and keep the explicit integration as the supported MVP path. Transparent mode must never be announced as compatible without a real E2E.
+
+*Status ([ADR-0016](adr/0016-transparent-capture-hooks.md)): `off`, `observe` and `wrap` are implemented and tested through the binary with hook-shaped inputs, including a wrap, run and failure round trip; transparent mode stays off by default and is not announced as compatible until the live host checks (spike, native Claude tests, measurements) are done.*
 
 ### M6.2 — Windows support
 

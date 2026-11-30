@@ -7,6 +7,7 @@
 //! wrapped command's code (spec section 11.4).
 
 mod analysis;
+mod hook;
 mod run;
 
 use std::io::Write as _;
@@ -45,6 +46,11 @@ enum Command {
     Run(Box<run::RunArgs>),
     /// Captures of the project: list, status, purge.
     Captures(run::CapturesArgs),
+    /// Claude Code hook handler (reads the event on stdin); inert unless
+    /// `[capture] transparent_mode` is `observe` or `wrap`.
+    Hook(hook::HookArgs),
+    /// Configuration helpers.
+    Config(hook::ConfigArgs),
     /// Serves the MCP protocol on stdin/stdout (diagnostics go to stderr).
     Mcp,
     /// Prints the version.
@@ -165,6 +171,35 @@ fn cancel_on_signals(cancel: CancelToken) {
     });
 }
 
+/// A hook never blocks the tool call: exit 0 with an optional JSON answer, or exit 1 (a
+/// non-blocking error for the host) with the reason on stderr. Exit code 2 is never used.
+fn run_hook(event: hook::HookEvent, registry: &FormatRegistry, cancel: &CancelToken) -> ExitCode {
+    use std::io::Read as _;
+    let fail = |e: &Error| {
+        let raw = e.to_string();
+        let (message, _) = logscope_core::render::redact(&raw);
+        eprintln!("logscope hook: [{}] {message}", e.code());
+        ExitCode::from(1)
+    };
+    let mut input = String::new();
+    let read = std::io::stdin()
+        .take(hook::MAX_INPUT_BYTES + 1)
+        .read_to_string(&mut input);
+    if read.is_err() || input.len() as u64 > hook::MAX_INPUT_BYTES {
+        return fail(&Error::ResourceLimit(
+            "hook input unreadable or too large; nothing changed".into(),
+        ));
+    }
+    if let Err(e) = setup() {
+        return fail(&e);
+    }
+    match hook::handle(event, &input, registry, cancel) {
+        Ok(Some(answer)) => print(&format!("{answer}\n")),
+        Ok(None) => ExitCode::SUCCESS,
+        Err(e) => fail(&e),
+    }
+}
+
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
@@ -185,6 +220,9 @@ fn main() -> ExitCode {
         Command::Version => return print(&format!("logscope {VERSION}\n")),
         Command::Mcp => return run_mcp(),
         _ => {}
+    }
+    if let Command::Hook(args) = &cli.command {
+        return run_hook(args.event, &registry, &cancel);
     }
     if let Err(e) = setup() {
         if let Command::Run(_) = &cli.command {
@@ -209,7 +247,11 @@ fn main() -> ExitCode {
                 | run::CapturesAction::Status { json, .. }
                 | run::CapturesAction::Purge { json, .. } => *json,
             },
-            Command::Version | Command::Mcp | Command::Run(_) => false,
+            Command::Version
+            | Command::Mcp
+            | Command::Run(_)
+            | Command::Hook(_)
+            | Command::Config(_) => false,
         };
         return report_error(&e, json_output);
     }
@@ -226,7 +268,17 @@ fn main() -> ExitCode {
         std::process::exit(code);
     }
     let (result, json_output) = match &cli.command {
-        Command::Version | Command::Mcp | Command::Run(_) => unreachable!("handled above"),
+        Command::Version | Command::Mcp | Command::Run(_) | Command::Hook(_) => {
+            unreachable!("handled above")
+        }
+        Command::Config(args) => match args.action {
+            hook::ConfigAction::Permissions => {
+                return match hook::permissions_report() {
+                    Ok(text) => print(&format!("{text}\n")),
+                    Err(e) => report_error(&e, false),
+                };
+            }
+        },
         Command::Captures(args) => {
             let json_output = match &args.action {
                 run::CapturesAction::List { json, .. }

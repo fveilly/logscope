@@ -2,7 +2,7 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M4 (ranking and profiles) delivered; the live Claude Code runs of M3.5 are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `evidence` and `profiles` commands and the MCP tools `open_investigation`, `rank_components`, `search_events` and `read_evidence` answer with bounded, redacted pages; search can order by relevance, and components are ranked against symptoms, domain profiles and anchors ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)). Compression and timelines (M5) come next; command capture (M5.1) can proceed in parallel. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M5 (timelines and compression) delivered; the live Claude Code runs of M3.5 and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence` and `profiles` commands and the MCP tools `open_investigation`, `rank_components`, `search_events`, `timeline` and `read_evidence` answer with bounded, redacted pages: relevance search, component ranking against symptoms, profiles and anchors ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)). Command capture (M5.1) and the Claude Code plugin (M6) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
@@ -32,8 +32,8 @@ spikes/hooks/          hooks spike protocol
 
 | Format | Id | Detection | Notes |
 |---|---|---|---|
-| Generic text | `text` | always available as the fallback | option `continuation=indented` groups indented lines |
-| Android logcat | `logcat` | per line: threadtime, time, brief, `year`/`usec`/`nsec` modifiers | `variant=raw` on request; buffer separators; multi-line messages and stack traces grouped (`group=stack`, default, or `none`); dates without a year never get one invented |
+| Generic text | `text` | always available as the fallback | common line headers recognised (ISO 8601, syslog, Hadoop/Spark/HDFS, Apache, Windows CBS, BGL epochs...): time, level, pid, component (`header=auto`, default, or `none`); option `continuation=indented` groups indented lines |
+| Android logcat | `logcat` | per line: threadtime, time, brief, `year`/`usec`/`nsec` modifiers | `variant=raw` on request; buffer separators; multi-line messages and stack traces grouped (`group=stack`, default: identical header and a continuation-looking line; `header`: identical header only; `none`); dates without a year never get one invented |
 | JSON Lines | `jsonl` | share of lines that are JSON objects | field mapping options (`time_field`, `severity_field`, `component_field`, `message_field`, `pid_field`, `tid_field`), `time_unit`, `severity_scale=syslog` for journald |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.
@@ -53,6 +53,11 @@ logscope search android.log -t buffer --sort relevance      # severe, rare, firs
 # Components ranked against symptoms, profiles and anchors; part of the top-k is exploratory.
 logscope rank android.log -t "freeze,no key" -p android.playback --anchor 9f2c41ab07d3:1048576
 logscope profiles
+
+# Time window around anchors: compact (repetitions grouped), raw, or summary (metrics,
+# state transitions, first errors, gaps).
+logscope timeline android.log --anchor 9f2c41ab07d3:1048576 --before 60s --after 10s
+logscope timeline android.log --anchor 9f2c41ab07d3:1048576 --mode summary -p android.playback
 logscope search service.jsonl --attr status=504 --json
 
 # Exact original lines, with context.
@@ -60,6 +65,26 @@ logscope evidence android.log -e 9f2c41ab07d3:1048576 --context-lines 5
 ```
 
 Every output is bounded (6,000 bytes by default, at most 16 KiB; `--max-bytes`/`--max-tokens` can only lower it) and redacted (Authorization, cookies, JWTs, query-string and `key=value` secrets). Search terms match the message and the component name (`--target` narrows it); results come in file order unless `--sort relevance`; when a page is cut, `next page: --cursor …` (or `next_cursor` in JSON) continues it. The first call on a file builds its index and stores it under `$LOGSCOPE_HOME` (default `~/.local/state/logscope` on Linux, `%LOCALAPPDATA%\LogScope` on Windows); later calls reuse it. Exit codes: 0 success, 1 usage error or invalid query, 2 unreadable or modified source or unsupported format, 3 resource limit, 4 permission denied, 5 cancelled, 10 internal error.
+
+## Configuration
+
+Optional `config.toml` (`LOGSCOPE_CONFIG`, otherwise `$XDG_CONFIG_HOME/logscope/` on Linux, `%APPDATA%\LogScope\` on Windows). An invalid file is an error, never ignored.
+
+```toml
+[budget]
+investigation_soft_tokens = 40000   # warnings at 50/80/100 %, smaller pages beyond
+investigation_hard_tokens = 120000  # optional: BUDGET_EXHAUSTED beyond; clients cannot raise it
+call_target_tokens = 2000           # default output of one call (500 to 4000)
+
+[redaction]
+stable_substitutions = true         # [REDACTED:kind#tag]: same value, same tag (salted)
+
+[[redaction.rules]]
+name = "internal_host"
+pattern = '\b[a-z0-9-]+\.corp\.example\b'
+```
+
+A project can add redaction rules in `.logscope/redaction.toml` (`[[rules]]`, same fields); they can only add masking. User profiles go in `profiles/` next to `config.toml` (or `LOGSCOPE_PROFILES_DIR`).
 
 ## Platforms
 
@@ -97,6 +122,8 @@ cargo run --release -p logscope-corpus -- generate --noise-mib 100
 ```
 
 Generated logs go to `corpus/generated/logs/`; annotations, which must never be given to the system under test, go to `corpus/generated/annotations/`. See [docs/benchmarks.md](docs/benchmarks.md).
+
+Real logs: `sh corpus/fetch-loghub.sh` (or `corpus/fetch-loghub.ps1`) downloads the loghub 2k samples of 16 systems into `corpus/external/loghub` (not committed; research use, see the fetched `LICENSE`), then `cargo run --release -p logscope-corpus -- loghub-eval` measures parsing and grouping against their ground truth ([ADR-0013](docs/adr/0013-real-log-evaluation.md)).
 
 ### MCP server and Claude Code plugin
 

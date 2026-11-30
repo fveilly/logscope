@@ -34,6 +34,8 @@ enum Command {
     Evidence(analysis::EvidenceArgs),
     /// Ranks components (or processes) by relevance to symptoms, profiles and anchors.
     Rank(Box<analysis::RankArgs>),
+    /// Time window around anchor events: raw, compact (grouped) or summary.
+    Timeline(Box<analysis::TimelineArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
     /// Serves the MCP protocol on stdin/stdout (diagnostics go to stderr).
@@ -104,6 +106,23 @@ fn run_mcp() -> ExitCode {
     }
 }
 
+/// Loads the user configuration, the project's extra redaction rules (current directory)
+/// and the redaction salt, and installs them for this process.
+fn setup() -> Result<(), Error> {
+    use logscope_core::config;
+    let config = config::load(config::config_path().as_deref())?;
+    let project = std::env::current_dir().map_err(|e| Error::io("<current directory>", e))?;
+    let rules = config::load_project_rules(&project)?;
+    let salt = if config.redaction.stable_substitutions {
+        Some(logscope_registry::load_or_create_salt(
+            &logscope_registry::default_state_dir()?,
+        )?)
+    } else {
+        None
+    };
+    config::install_process(config, &rules, salt)
+}
+
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
@@ -120,9 +139,25 @@ fn main() -> ExitCode {
     };
     let registry = FormatRegistry::with_builtin();
     let cancel = CancelToken::new();
-    let (result, json_output) = match &cli.command {
+    match &cli.command {
         Command::Version => return print(&format!("logscope {VERSION}\n")),
         Command::Mcp => return run_mcp(),
+        _ => {}
+    }
+    if let Err(e) = setup() {
+        let json_output = match &cli.command {
+            Command::Overview(a) => a.output.json,
+            Command::Search(a) => a.output.json,
+            Command::Evidence(a) => a.output.json,
+            Command::Rank(a) => a.output.json,
+            Command::Timeline(a) => a.output.json,
+            Command::Profiles(o) => o.json,
+            Command::Version | Command::Mcp => false,
+        };
+        return report_error(&e, json_output);
+    }
+    let (result, json_output) = match &cli.command {
+        Command::Version | Command::Mcp => unreachable!("handled above"),
         Command::Overview(args) => (
             analysis::run_overview(args, &registry, &cancel),
             args.output.json,
@@ -137,6 +172,10 @@ fn main() -> ExitCode {
         ),
         Command::Rank(args) => (
             analysis::run_rank(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Timeline(args) => (
+            analysis::run_timeline(args, &registry, &cancel),
             args.output.json,
         ),
         Command::Profiles(output) => (analysis::run_profiles(output), output.json),

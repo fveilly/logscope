@@ -38,14 +38,15 @@ fn mcp_stdio_initialize_and_list_tools() {
             "open_investigation",
             "rank_components",
             "read_evidence",
-            "search_events"
+            "search_events",
+            "timeline"
         ],
         "{list}"
     );
     // The tool list is paid for in every session: keep it small.
     let listing = serde_json::to_string(&list["result"]).unwrap();
     assert!(
-        listing.len() < 9_000,
+        listing.len() < 12_000,
         "tool list is {} bytes",
         listing.len()
     );

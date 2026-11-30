@@ -3,6 +3,7 @@
 //! Adding a format means implementing [`FormatBackend`] and registering it in a
 //! [`FormatRegistry`]; no service (ranking, queries, MCP) changes.
 
+pub mod header;
 pub mod hints;
 pub mod jsonl;
 pub mod logcat;

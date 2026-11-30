@@ -16,6 +16,11 @@ This document defines how LogScope measurements are produced and published (spec
 - Performance noise: `noise/noise-<N>mib.log` (synthetic logcat threadtime, complete lines, at most N MiB).
 - Evidence roles: `essential` (counted in the evidence recall), `supporting`, `consequence`, `distractor`.
 
+### Real logs (loghub)
+
+- `corpus/fetch-loghub.sh` (or `.ps1`) downloads the loghub 2k samples of 16 systems (https://github.com/logpai/loghub) into `corpus/external/loghub`, never committed, and checks `corpus/loghub.sha256`. The fetched `LICENSE` notice applies: research use, cite the loghub paper.
+- `logscope-corpus loghub-eval` measures field extraction, grouping against the ground-truth templates and alert ranking ([first report](benchmarks/2026-11-30-loghub-real-logs.md), ADR-0013).
+
 ### Known limits of the M0 corpus
 
 - Six synthetic incidents written by the author of the naive queries: an accepted design bias. Quality targets stay indicative until the conditions of spec section 15.1 are met (at least 25 incidents, at least 30 % from anonymised real captures, a separate validation set).
@@ -30,6 +35,7 @@ This document defines how LogScope measurements are produced and published (spec
 | Commands | `logscope-corpus baseline-commands` | Native run of the `fixture-cmd` fixtures: exit code, stdout/stderr bytes, duration; variant with redirection to a file, then `grep -c` |
 
 | MCP slice (M3.5, M4) | `logscope-corpus bench-mcp` | Scripted investigations through `logscope mcp`, several fixed strategies per incident (file and relevance order, component ranking then evidence): calls, bytes and estimated tokens returned, essential evidence surfaced by any response, component recall@10 |
+| Token estimator (M5) | `logscope-corpus token-samples`, then `calibrate-tokens` | Representative rendered outputs; once their `tokens` are filled with a real tokenizer: underestimates, estimate/real ratios per output kind, safe bytes per token |
 | Live Claude Code runs (M3.5) | `logscope-corpus agentic-prompts`, then `agentic-report` | See [agentic-protocol.md](benchmarks/agentic-protocol.md): tool calls, tool result bytes, model usage, direct log reads, evidence cited, hand-graded diagnosis |
 
 The naive queries are derived from the wording of the question only (`naive_queries` field of the annotations). The 30,000-character window approximates the output truncation of Claude Code's Bash tool; it is not a measurement of the client. "Rough tokens" (bytes/4) are not a tokenizer measurement.

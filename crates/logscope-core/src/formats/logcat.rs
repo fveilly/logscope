@@ -14,11 +14,14 @@
 //! zone is ever invented.
 //!
 //! Grouping (`group=stack`, the default): logcat prints a multi-line message as several lines
-//! sharing an identical header, so consecutive lines with the same timestamp, pid, tid, level
-//! and tag form one event (a crash and its stack trace, for instance). Without a timestamp
-//! (`brief`), only stack-trace continuations (`\tat ...`, `Caused by: ...`) are grouped.
-//! Indented header-less lines are attached to the previous event. The decoded message of a
-//! group joins the per-line messages with `\n`, without the repeated headers.
+//! sharing an identical header. A line joins the previous event when its header is identical
+//! (timestamp, pid, tid, level, tag) and it looks like a continuation: indented text, a stack
+//! frame (`\tat ...`, `Caused by: ...`) or a Java exception headline. Real logs hold many
+//! distinct messages under identical headers (same millisecond, thread and tag), so a header
+//! alone is not enough (ADR-0013); `group=header` restores header-only grouping,
+//! `group=none` disables grouping. Indented header-less lines are attached to the previous
+//! event. The decoded message of a group joins the per-line messages with `\n`, without the
+//! repeated headers.
 //! All Android knowledge stays inside this module.
 
 use std::ops::Range;
@@ -308,6 +311,28 @@ fn is_stack_continuation(message: &[u8]) -> bool {
         || message.starts_with(b"    at ")
 }
 
+/// A line that continues a multi-line message under an identical header: indented text, a
+/// stack frame, or a Java exception headline (`java.lang.IllegalStateException: ...`). Real
+/// logs have many distinct messages sharing a millisecond, a thread and a tag: those are
+/// not merged (loghub Android sample, ADR-0013).
+fn is_continuation_line(message: &[u8]) -> bool {
+    if matches!(message.first(), Some(b' ' | b'\t')) || is_stack_continuation(message) {
+        return true;
+    }
+    // Exception headline: dotted Java name whose last part ends with Exception or Error.
+    let name_end = message
+        .iter()
+        .position(|b| !(b.is_ascii_alphanumeric() || matches!(b, b'.' | b'$' | b'_')))
+        .unwrap_or(message.len());
+    let name = &message[..name_end];
+    let last = name.rsplit(|b| *b == b'.').next().unwrap_or(&[]);
+    name.contains(&b'.')
+        && (last.ends_with(b"Exception")
+            || last.ends_with(b"Error")
+            || last.ends_with(b"Throwable"))
+        && matches!(message.get(name_end), None | Some(b':'))
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct LogcatBackend;
 
@@ -381,11 +406,12 @@ impl FormatBackend for LogcatBackend {
             }
         };
         let group = match config.get("group") {
-            None | Some("stack") => true,
-            Some("none") => false,
+            None | Some("stack") => Grouping::Stack,
+            Some("header") => Grouping::Header,
+            Some("none") => Grouping::None,
             Some(other) => {
                 return Err(Error::InvalidQuery(format!(
-                    "logcat: group must be `stack` or `none`, got `{other}`"
+                    "logcat: group must be `stack`, `header` or `none`, got `{other}`"
                 )));
             }
         };
@@ -434,9 +460,19 @@ struct LastHeader {
     time: EventTime,
 }
 
+/// How lines sharing an identical header are grouped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Grouping {
+    /// Only continuation-looking lines (default).
+    Stack,
+    /// Every line with an identical timestamped header (before ADR-0013).
+    Header,
+    None,
+}
+
 struct LogcatParser {
     mode: Mode,
-    group: bool,
+    group: Grouping,
     tracker: RolloverTracker,
     buffer: Option<String>,
     pending: Option<Pending>,
@@ -552,7 +588,7 @@ impl LogcatParser {
     }
 
     fn continues(&self, pending: &Pending, kind: &Kind, line: &[u8]) -> bool {
-        if !self.group || pending.bytes.len() + line.len() + 2 > MAX_GROUP_LEN {
+        if self.group == Grouping::None || pending.bytes.len() + line.len() + 2 > MAX_GROUP_LEN {
             return false;
         }
         let Kind::Parsed { header: first, .. } = &pending.kind else {
@@ -560,9 +596,14 @@ impl LogcatParser {
         };
         match kind {
             Kind::Parsed { header, .. } => {
+                let message = &line[header.message_start..];
                 header.same_entry(first, line, &pending.bytes[..pending.first_line_len])
-                    && (header.date_time.is_some()
-                        || is_stack_continuation(&line[header.message_start..]))
+                    && match self.group {
+                        Grouping::Header => {
+                            header.date_time.is_some() || is_stack_continuation(message)
+                        }
+                        _ => is_continuation_line(message),
+                    }
             }
             Kind::Unparsed => matches!(line.first(), Some(b' ' | b'\t')),
             Kind::Separator => false,
@@ -648,6 +689,59 @@ mod tests {
 
     fn tag<'a>(line: &'a str, h: &Header) -> &'a str {
         &line[h.tag.clone()]
+    }
+
+    struct Lines(Vec<(u64, u64)>);
+
+    impl EventSink for Lines {
+        fn accept(&mut self, e: &ParsedEvent<'_>) -> Result<()> {
+            self.0.push((e.lines.start, e.lines.end));
+            Ok(())
+        }
+    }
+
+    fn event_lines(data: &str, config: ParserConfig) -> Vec<(u64, u64)> {
+        let mut parser = LogcatBackend.create_parser(&config).unwrap();
+        let mut sink = Lines(Vec::new());
+        crate::ingest::frame(
+            data.as_bytes(),
+            crate::ingest::FramingOptions::default(),
+            &logscope_model::CancelToken::new(),
+            std::path::Path::new("t"),
+            |r| parser.push(&r, &mut sink),
+        )
+        .unwrap();
+        parser.finish(&mut sink).unwrap();
+        sink.0
+    }
+
+    #[test]
+    fn identical_headers_group_only_continuations() {
+        let data = "\
+03-17 16:13:38.819  1702  8671 D PowerManagerService: acquire lock=233570404, flags=0x1
+03-17 16:13:38.819  1702  8671 D PowerManagerService: release lock=233570404, flags=0x1
+03-17 16:13:40.000  2104  2104 E AndroidRuntime: FATAL EXCEPTION: main
+03-17 16:13:40.000  2104  2104 E AndroidRuntime: java.lang.IllegalStateException: codec released
+03-17 16:13:40.000  2104  2104 E AndroidRuntime: \tat android.media.MediaCodec.native_dequeue(Native Method)
+03-17 16:13:40.000  2104  2104 E AndroidRuntime: Caused by: java.io.IOException: boom
+";
+        // Distinct messages under one header stay apart; a crash and its stack group.
+        assert_eq!(
+            event_lines(data, ParserConfig::default()),
+            [(1, 1), (2, 2), (3, 6)]
+        );
+        assert_eq!(
+            event_lines(data, ParserConfig::default().with("group", "header")),
+            [(1, 2), (3, 6)]
+        );
+        assert_eq!(
+            event_lines(data, ParserConfig::default().with("group", "none")).len(),
+            6
+        );
+        assert!(!is_continuation_line(b"release lock=1"));
+        assert!(is_continuation_line(b"java.lang.IllegalStateException: x"));
+        assert!(is_continuation_line(b"  indented"));
+        assert!(!is_continuation_line(b"ExceptionHandler: started"));
     }
 
     #[test]

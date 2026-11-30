@@ -13,9 +13,11 @@ use crate::store::index::severity_from_code;
 /// Bytes of a message considered for its template.
 const TEMPLATE_PREFIX: usize = 256;
 
-/// Template of a message: digit runs, and the hexadecimal characters glued to them, become
-/// `#`, so `seg_00015.m4s timeout after 5000 ms` and `seg_00016.m4s timeout after 5001 ms`
-/// share a template. Keyed by component as well.
+/// Template of a message: every alphanumeric token holding a digit becomes `#` (numbers,
+/// hexadecimal ids, `seg_00015`, `a692162415ae`), so `seg_00015.m4s timeout after 5000 ms`
+/// and `seg_00016.m4s timeout after 5001 ms` share a template, while words without digits
+/// are kept: different words never share a template. A minus sign starting a number belongs
+/// to it (`err=-110` and `err=0x1f` share a template). Keyed by component as well.
 pub fn template_key(component: u32, message: &[u8]) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     component.hash(&mut hasher);
@@ -23,12 +25,23 @@ pub fn template_key(component: u32, message: &[u8]) -> u64 {
     let mut i = 0;
     while i < message.len() {
         let b = message[i];
-        if b.is_ascii_digit() {
-            b'#'.hash(&mut hasher);
-            while i < message.len()
-                && (message[i].is_ascii_hexdigit() || matches!(message[i], b'x' | b'X'))
-            {
+        let signed = b == b'-'
+            && message.get(i + 1).is_some_and(u8::is_ascii_digit)
+            && (i == 0 || !message[i - 1].is_ascii_alphanumeric());
+        if signed {
+            i += 1;
+            continue;
+        }
+        if b.is_ascii_alphanumeric() {
+            let start = i;
+            while i < message.len() && message[i].is_ascii_alphanumeric() {
                 i += 1;
+            }
+            let token = &message[start..i];
+            if token.iter().any(u8::is_ascii_digit) {
+                b'#'.hash(&mut hasher);
+            } else {
+                token.hash(&mut hasher);
             }
         } else {
             b.hash(&mut hasher);
@@ -84,6 +97,20 @@ mod tests {
             template_key(1, b"addr 0x7f3a21"),
             template_key(1, b"addr 0x1")
         );
+        assert_eq!(template_key(1, b"err=-110"), template_key(1, b"err=0x1f"));
+        assert_eq!(template_key(1, b"err=-110"), template_key(1, b"err=7"));
+        // A hyphen inside a word is not a sign.
+        assert_ne!(template_key(1, b"utf-8 ok"), template_key(1, b"utf8 ok"));
+        // Ids starting with a letter are variables too; words are not.
+        assert_eq!(
+            template_key(1, b"req-38101a0b-2096 a692162415ae done"),
+            template_key(1, b"req-91ab02cd-7777 b11c22d33e44 done")
+        );
+        assert_ne!(
+            template_key(1, b"user root failed"),
+            template_key(1, b"user guest failed")
+        );
+        assert_ne!(template_key(1, b"ab"), template_key(1, b"abc"));
     }
 
     #[test]

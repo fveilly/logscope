@@ -89,17 +89,43 @@ pub fn annotations(corpus: &Path) -> Result<Vec<Annotation>> {
         .collect()
 }
 
-/// Line numbers covered by a response: compact search rows (`[offset, line, ...]`), item
+/// Event references `[offset, line, time, ...]` anywhere in a value: compact rows, group
+/// ends, metric extremes, transitions, first errors, gaps.
+fn referenced_lines(value: &Value, lines: &mut BTreeSet<u64>) {
+    match value {
+        Value::Array(a) => {
+            let offset_like = a.first().is_some_and(|o| {
+                o.is_u64()
+                    || o.as_str()
+                        .is_some_and(|s| s.split('.').all(|p| p.parse::<u64>().is_ok()))
+            });
+            if a.len() >= 3
+                && offset_like
+                && (a[2].is_string() || a[2].is_null())
+                && let Some(line) = a[1].as_u64()
+            {
+                lines.insert(line);
+            }
+            for v in a {
+                referenced_lines(v, lines);
+            }
+        }
+        Value::Object(m) => {
+            for v in m.values() {
+                referenced_lines(v, lines);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Line numbers covered by a response: compact rows and every event reference in them, item
 /// line ranges, evidence context lines, and ranking references whose offset is known.
 pub fn covered_lines(envelope: &Value, offsets: &BTreeMap<u64, u64>) -> BTreeSet<u64> {
     let mut lines = BTreeSet::new();
     for item in envelope["data"].as_array().into_iter().flatten() {
-        if let Some(row) = item.as_array() {
-            if row.len() > 2
-                && let Some(line) = row[1].as_u64()
-            {
-                lines.insert(line);
-            }
+        if item.is_array() || item.get("kind").is_some() {
+            referenced_lines(item, &mut lines);
             continue;
         }
         if let (Some(a), Some(b)) = (item["lines"][0].as_u64(), item["lines"][1].as_u64()) {
@@ -223,6 +249,9 @@ pub struct CallRecord {
     pub estimated_tokens: u64,
     pub returned: u64,
     pub matched: Option<u64>,
+    /// Compact timelines: events represented by the returned rows (sum of `n`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub represented: Option<u64>,
     pub essential_found: Vec<u64>,
 }
 
@@ -287,6 +316,14 @@ impl Run<'_> {
             estimated_tokens: envelope["budget"]["estimated_tokens"].as_u64().unwrap_or(0),
             returned: envelope["returned"].as_u64().unwrap_or(0),
             matched: envelope["stats"]["matched"].as_u64(),
+            represented: (tool == "timeline" && envelope["mode"] == "compact").then(|| {
+                envelope["data"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|row| row[8]["n"].as_u64().unwrap_or(1))
+                    .sum()
+            }),
             essential_found: hits,
         });
         if is_error {
@@ -294,6 +331,19 @@ impl Run<'_> {
         }
         Ok(envelope)
     }
+}
+
+/// Mechanical keywords of all naive queries of an incident, deduplicated.
+fn mechanical_terms(ann: &Annotation) -> Vec<String> {
+    let mut terms: Vec<String> = Vec::new();
+    for q in &ann.naive_queries {
+        for k in keywords(q) {
+            if !terms.iter().any(|t| t.eq_ignore_ascii_case(&k)) {
+                terms.push(k);
+            }
+        }
+    }
+    terms
 }
 
 /// Event id of the first row of a search page (compact rows: `[offset, ...]`).
@@ -315,7 +365,22 @@ pub const STRATEGIES: &[&str] = &[
     "same-queries-exhaustive",
     "symptom-window",
     "rank-evidence",
+    "symptom-timeline",
+    "rank-timeline",
 ];
+
+/// Compact then summary timeline around `anchor` (60 s before, 10 s after), first page.
+fn timelines(run: &mut Run<'_>, anchor: &str) -> Result<()> {
+    run.call(
+        "timeline",
+        json!({"anchors": [anchor], "before_ms": 60_000, "after_ms": 10_000}),
+    )?;
+    run.call(
+        "timeline",
+        json!({"anchors": [anchor], "before_ms": 60_000, "after_ms": 10_000, "mode": "summary"}),
+    )?;
+    Ok(())
+}
 
 fn run_strategy(run: &mut Run<'_>, strategy: &str, ann: &Annotation) -> Result<()> {
     let open = run.call(
@@ -339,17 +404,32 @@ fn run_strategy(run: &mut Run<'_>, strategy: &str, ann: &Annotation) -> Result<(
                 run.call("search_events", json!({"terms": [q], "regex": true}))?;
             }
         }
+        // The most relevant match of the symptom query as anchor, then its timelines.
+        "symptom-timeline" => {
+            let page = run.call(
+                "search_events",
+                json!({"terms": [ann.naive_queries[0]], "regex": true, "limit": 5}),
+            )?;
+            if let Some(anchor) = first_id(&page) {
+                timelines(run, &anchor)?;
+            }
+        }
+        // The first representative event of the top-ranked component as anchor, then its
+        // timelines.
+        "rank-timeline" => {
+            let ranking = run.call(
+                "rank_components",
+                json!({"terms": mechanical_terms(ann), "profiles": open["data"][0]["profiles"].clone(), "top_k": 10}),
+            )?;
+            if let Some(anchor) = ranking["data"][0]["refs"][0].as_str() {
+                let anchor = anchor.to_owned();
+                timelines(run, &anchor)?;
+            }
+        }
         // Components ranked from the queries' words and the profiles the server suggests,
         // then the evidence of the top 5 components' representative events.
         "rank-evidence" => {
-            let mut terms: Vec<String> = Vec::new();
-            for q in &ann.naive_queries {
-                for k in keywords(q) {
-                    if !terms.iter().any(|t| t.eq_ignore_ascii_case(&k)) {
-                        terms.push(k);
-                    }
-                }
-            }
+            let terms = mechanical_terms(ann);
             let profiles = open["data"][0]["profiles"].clone();
             let ranking = run.call(
                 "rank_components",
@@ -529,13 +609,15 @@ mod tests {
         let envelope = json!({"data": [
             {"id": "a:1", "lines": [10, 12]},
             [7, "=q1"],
-            [900, 77, "t", "W", "C", 1, 2, "m"],
+            [900, 77, "t", "W", "C", 1, 2, "m", {"n": 5, "last": [950, 88, "t2"], "values": [{"min": [0.0, 940]}]}],
             {"id": "a:3", "lines": [40, 40], "before": [{"line": 38}, {"line": 39}], "after": [{"line": 41}]},
-            {"key": "C", "refs": ["abc:5000", "abc:6000"]}
+            {"key": "C", "refs": ["abc:5000", "abc:6000"]},
+            {"kind": "metric", "first_zero": [1000, 99, "t"], "min": [0.0, [1000, 99, "t"]]},
+            {"kind": "transition", "changes": [[["1200.1", 120, null], "READY"]]}
         ]});
         let offsets: BTreeMap<u64, u64> = [(5000, 500)].into_iter().collect();
         let lines: Vec<u64> = covered_lines(&envelope, &offsets).into_iter().collect();
-        assert_eq!(lines, [10, 11, 12, 38, 39, 40, 41, 77, 500]);
+        assert_eq!(lines, [10, 11, 12, 38, 39, 40, 41, 77, 88, 99, 120, 500]);
     }
 
     #[test]

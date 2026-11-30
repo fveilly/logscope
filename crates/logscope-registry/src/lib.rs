@@ -46,6 +46,51 @@ fn to_i64(value: u64, what: &str) -> Result<i64> {
     i64::try_from(value).map_err(|_| Error::InvalidQuery(format!("{what} is too large")))
 }
 
+/// Name of the salt file of stable redaction markers in the state directory.
+pub const SALT_FILE: &str = "redaction.salt";
+
+/// Private per-installation salt of stable redaction markers (ADR-0012): 32 random bytes in
+/// the private state directory, created on first use (mode 0600 on Unix).
+pub fn load_or_create_salt(state_dir: &Path) -> Result<[u8; 32]> {
+    ensure_private_dir(state_dir)?;
+    let path = state_dir.join(SALT_FILE);
+    match std::fs::read(&path) {
+        Ok(bytes) if bytes.len() == 32 => {
+            let mut salt = [0u8; 32];
+            salt.copy_from_slice(&bytes);
+            return Ok(salt);
+        }
+        Ok(_) => {
+            return Err(Error::Registry(format!(
+                "{} is corrupt (expected 32 bytes); delete it to create a new salt",
+                path.display()
+            )));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(Error::io(&path, e)),
+    }
+    let mut salt = [0u8; 32];
+    getrandom::fill(&mut salt)
+        .map_err(|e| Error::Internal(format!("OS randomness unavailable: {e}")))?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    match options.open(&path) {
+        Ok(mut file) => {
+            use std::io::Write;
+            file.write_all(&salt).map_err(|e| Error::io(&path, e))?;
+            Ok(salt)
+        }
+        // Another process created it first: use theirs.
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => load_or_create_salt(state_dir),
+        Err(e) => Err(Error::io(&path, e)),
+    }
+}
+
 /// Parameters for creating an investigation.
 #[derive(Debug, Clone)]
 pub struct NewInvestigation {

@@ -15,6 +15,10 @@ const SECRETS: &[&str] = &[
     "SECRETAPIKEY111",
     "SECRETAT222",
     "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+    "a1b2c3d4e5f6a7b8",
+    "356938035643809",
+    "jane.doe@example.com",
+    "00:1A:7D:DA:71:13",
 ];
 
 struct Run {
@@ -24,13 +28,25 @@ struct Run {
 }
 
 fn run(home: &Path, args: &[&str]) -> Run {
-    let out = Command::new(env!("CARGO_BIN_EXE_logscope"))
+    run_with(home, args, None, None)
+}
+
+/// Runs with an optional configuration file and working directory.
+fn run_with(home: &Path, args: &[&str], config: Option<&Path>, cwd: Option<&Path>) -> Run {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_logscope"));
+    command
         .args(args)
         .env("LOGSCOPE_HOME", home)
-        // Built-in profiles only, whatever the machine's user profiles.
+        // Built-in profiles and default configuration, whatever the machine's own.
         .env("LOGSCOPE_PROFILES_DIR", home.join("no-user-profiles"))
-        .output()
-        .expect("run logscope");
+        .env(
+            "LOGSCOPE_CONFIG",
+            config.map_or_else(|| home.join("no-config.toml"), Path::to_path_buf),
+        );
+    if let Some(dir) = cwd {
+        command.current_dir(dir);
+    }
+    let out = command.output().expect("run logscope");
     Run {
         code: out.status.code().expect("exit code"),
         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -96,7 +112,10 @@ fn no_secret_leaks_from_any_command_or_mode() {
          11-20 10:00:00.001     1     1 I Http    : Authorization: Bearer SECRETBEARER456\n\
          11-20 10:00:00.002     1     1 I Http    : Cookie: sid=SECRETCOOKIE789; theme=dark\n\
          11-20 10:00:00.003     1     1 W Auth    : login password=SECRETPASS000 user=bob\n\
-         11-20 10:00:00.004     1     1 I Jwt     : got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\n",
+         11-20 10:00:00.004     1     1 I Jwt     : got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c\n\
+         11-20 10:00:00.005     1     1 E Drm     : onKeyStatusChange kid=a1b2c3d4e5f6a7b8 status=EXPIRED\n\
+         11-20 10:00:00.006     1     1 I Device  : imei=356938035643809 owner jane.doe@example.com\n\
+         11-20 10:00:00.007     1     1 W bt_hci  : connect to 00:1A:7D:DA:71:13 failed\n",
     );
     let jsonl = write(
         dir.path(),
@@ -122,7 +141,34 @@ fn no_secret_leaks_from_any_command_or_mode() {
                 "SECRET".into(),
             ]);
             let overview = with_mode(vec!["overview".into(), file.clone()]);
-            for args in [search_all, search_raw, overview] {
+            let rank = with_mode(vec![
+                "rank".into(),
+                file.clone(),
+                "-t".into(),
+                "SECRET,kid,imei".into(),
+            ]);
+            let mut commands = vec![search_all, search_raw, overview, rank];
+            // Timelines in every mode around the first event that has a time.
+            let first = json(&run(
+                home.path(),
+                &["search", file, "--json", "--limit", "1"],
+            ));
+            let anchor = first["data"][0]["id"].as_str().unwrap().to_owned();
+            for tl_mode in ["raw", "compact", "summary"] {
+                commands.push(with_mode(vec![
+                    "timeline".into(),
+                    file.clone(),
+                    "--anchor".into(),
+                    anchor.clone(),
+                    "--before".into(),
+                    "1m".into(),
+                    "--after".into(),
+                    "1m".into(),
+                    "--mode".into(),
+                    tl_mode.into(),
+                ]));
+            }
+            for args in commands {
                 let argv: Vec<&str> = args.iter().map(String::as_str).collect();
                 let r = run(home.path(), &argv);
                 assert_eq!(r.code, 0, "{args:?}: {}", r.stderr);
@@ -155,6 +201,147 @@ fn no_secret_leaks_from_any_command_or_mode() {
         redacted += out.matches("[REDACTED:").count();
     }
     assert!(redacted > 0, "redaction markers expected");
+    // Stable markers by default: the same secret gets the same tag everywhere.
+    let all: String = outputs.iter().map(|(_, o)| o.as_str()).collect();
+    assert!(
+        all.contains("[REDACTED:credential#"),
+        "stable markers expected"
+    );
+}
+
+#[test]
+fn timeline_command_groups_and_summarises() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut content = String::new();
+    for i in 0..300u32 {
+        content.push_str(&format!(
+            "11-20 10:{:02}:{:02}.000   100   101 D Player  : doSomeWork bufferedDurationUs={}\n",
+            i / 60,
+            i % 60,
+            (300 - i) * 1000
+        ));
+    }
+    content
+        .push_str("11-20 10:05:00.500   100   101 I Player  : state change READY -> BUFFERING\n");
+    let file = write(dir.path(), "player.log", &content);
+    let anchor = json(&run(
+        home.path(),
+        &["search", &file, "-t", "BUFFERING", "--json"],
+    ))["data"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let compact = json(&run(
+        home.path(),
+        &[
+            "timeline", &file, "--anchor", &anchor, "--before", "10m", "--json",
+        ],
+    ));
+    assert_eq!(compact["window"]["events"], 301);
+    assert_eq!(compact["entries_total"], 2, "{compact}");
+    let group = &compact["data"][0];
+    assert_eq!(group[8]["n"], 300);
+    assert!(group[8]["values"].to_string().contains("\"min\":[1000.0"));
+    let summary = json(&run(
+        home.path(),
+        &[
+            "timeline", &file, "--anchor", &anchor, "--before", "10m", "--mode", "summary",
+            "--json",
+        ],
+    ));
+    let kinds: Vec<&str> = summary["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|i| i["kind"].as_str())
+        .collect();
+    assert!(
+        kinds.contains(&"metric") && kinds.contains(&"transition"),
+        "{kinds:?}"
+    );
+    let text = run(
+        home.path(),
+        &["timeline", &file, "--anchor", &anchor, "--before", "10m"],
+    );
+    assert_eq!(text.code, 0);
+    assert!(text.stdout.contains("x300"), "{}", text.stdout);
+    assert!(text.stdout.contains(">> "), "anchor marked");
+    let bad = run(
+        home.path(),
+        &["timeline", &file, "--anchor", "000000000000:0"],
+    );
+    assert_eq!(bad.code, 2, "{}", bad.stderr);
+}
+
+#[test]
+fn configuration_and_project_rules() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let file = write(
+        dir.path(),
+        "app.log",
+        &(0..200)
+            .map(|i| {
+                format!(
+                    "11-20 10:00:{:02}.{:03}     1     1 I App     : handled TICKET-{i} password=hunter{i} padding padding padding\n",
+                    i / 10,
+                    (i % 10) * 100
+                )
+            })
+            .collect::<String>(),
+    );
+    // An invalid configuration is a usage error, never ignored.
+    let bad = write(
+        dir.path(),
+        "bad.toml",
+        "[budget]\ncall_target_tokens = 99999\n",
+    );
+    let r = run_with(
+        home.path(),
+        &["search", &file, "--json"],
+        Some(Path::new(&bad)),
+        None,
+    );
+    assert_eq!(r.code, 1, "{}", r.stdout);
+    assert!(r.stdout.contains("call_target_tokens"));
+
+    // The configured call target lowers the default output.
+    let small = write(
+        dir.path(),
+        "small.toml",
+        "[budget]\ncall_target_tokens = 500\n[redaction]\nstable_substitutions = false\n",
+    );
+    let r = run_with(
+        home.path(),
+        &["search", &file, "--json", "--limit", "100"],
+        Some(Path::new(&small)),
+        None,
+    );
+    assert_eq!(r.code, 0);
+    assert!(r.stdout.trim().len() <= 1_500, "{}", r.stdout.len());
+    assert!(
+        r.stdout.contains("[REDACTED:credential]"),
+        "plain markers when disabled"
+    );
+
+    // Project rules (cwd/.logscope/redaction.toml) add masking.
+    let project = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(project.path().join(".logscope")).unwrap();
+    std::fs::write(
+        project.path().join(".logscope/redaction.toml"),
+        "[[rules]]\nname = \"ticket\"\npattern = 'TICKET-[0-9]+'\n",
+    )
+    .unwrap();
+    let r = run_with(
+        home.path(),
+        &["search", &file, "--json", "--limit", "5"],
+        None,
+        Some(project.path()),
+    );
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert!(!r.stdout.contains("TICKET-"), "{}", r.stdout);
+    assert!(r.stdout.contains("[REDACTED:ticket#"));
 }
 
 #[test]

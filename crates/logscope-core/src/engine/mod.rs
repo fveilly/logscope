@@ -9,6 +9,7 @@ pub mod query;
 pub mod rank;
 pub mod raw;
 pub mod relevance;
+pub mod timeline;
 pub mod views;
 
 pub use open::{OpenOptions, OpenedIndex, open_index};

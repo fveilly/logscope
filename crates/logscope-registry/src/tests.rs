@@ -39,6 +39,26 @@ fn manifest(id: CaptureId) -> CaptureManifest {
 }
 
 #[test]
+fn salt_is_created_once_and_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = load_or_create_salt(dir.path()).unwrap();
+    let b = load_or_create_salt(dir.path()).unwrap();
+    assert_eq!(a, b);
+    assert_ne!(a, [0; 32]);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(dir.path().join(SALT_FILE))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+    std::fs::write(dir.path().join(SALT_FILE), b"short").unwrap();
+    assert!(load_or_create_salt(dir.path()).is_err());
+}
+
+#[test]
 fn creates_schema_and_reopens_idempotently() {
     let (dir, registry) = open();
     assert_eq!(registry.schema_version().unwrap(), SCHEMA_VERSION);

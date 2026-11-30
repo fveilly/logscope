@@ -29,7 +29,7 @@ cargo build --release -p logscope-corpus
 
 ```bash
 cd bench-out/agentic/workdir
-LS='mcp__plugin_logscope_logscope__open_investigation,mcp__plugin_logscope_logscope__rank_components,mcp__plugin_logscope_logscope__search_events,mcp__plugin_logscope_logscope__read_evidence'
+LS='mcp__plugin_logscope_logscope__open_investigation,mcp__plugin_logscope_logscope__rank_components,mcp__plugin_logscope_logscope__search_events,mcp__plugin_logscope_logscope__timeline,mcp__plugin_logscope_logscope__read_evidence'
 for i in i01-playback-freeze i02-drm-renewal i03-vendor-hdcp i04-hbbtv-info-only i05-inconclusive-truncated i06-jsonl-pool-exhaustion; do
   p="$(cat ../prompts/$i.md)"
   claude -p "$p" --output-format stream-json --verbose --max-turns 40 \

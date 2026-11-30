@@ -82,6 +82,15 @@ pub struct MetricSpec {
     pub pattern: String,
 }
 
+/// A categorical state whose changes are reported (spec section 8.4): the pattern's `value`
+/// group is the state.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransitionSpec {
+    pub name: String,
+    pub pattern: String,
+}
+
 /// A profile as written in TOML.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -101,6 +110,8 @@ pub struct ProfileSpec {
     pub terms: Vec<TermSpec>,
     #[serde(default)]
     pub metrics: Vec<MetricSpec>,
+    #[serde(default)]
+    pub transitions: Vec<TransitionSpec>,
 }
 
 /// Where a profile comes from.
@@ -119,6 +130,10 @@ pub struct Profile {
     /// True when a user profile replaced the built-in one with the same id.
     pub overrides_builtin: bool,
     pub component_patterns: Vec<Regex>,
+    /// Compiled metric patterns, in `spec.metrics` order.
+    pub metrics: Vec<Regex>,
+    /// Compiled transition patterns, in `spec.transitions` order.
+    pub transitions: Vec<Regex>,
 }
 
 impl Profile {
@@ -186,11 +201,27 @@ pub fn parse_profile(text: &str, origin: ProfileOrigin) -> Result<Profile> {
     if let Some(r) = spec.related_profiles.iter().find(|r| !valid_id(r)) {
         return bad(format!("invalid related profile id `{r}`"));
     }
+    if spec.metrics.len() + spec.transitions.len() > MAX_PATTERNS {
+        return bad(format!("at most {MAX_PATTERNS} metrics and transitions"));
+    }
+    let mut metrics = Vec::new();
     for m in &spec.metrics {
         let regex = bounded_regex(&m.pattern, &format!("metric {}", m.name))?;
         if !regex.capture_names().any(|n| n == Some("value")) {
             return bad(format!("metric `{}` needs a named group `value`", m.name));
         }
+        metrics.push(regex);
+    }
+    let mut transitions = Vec::new();
+    for t in &spec.transitions {
+        let regex = bounded_regex(&t.pattern, &format!("transition {}", t.name))?;
+        if !regex.capture_names().any(|n| n == Some("value")) {
+            return bad(format!(
+                "transition `{}` needs a named group `value`",
+                t.name
+            ));
+        }
+        transitions.push(regex);
     }
     let component_patterns = spec
         .component_patterns
@@ -202,6 +233,8 @@ pub fn parse_profile(text: &str, origin: ProfileOrigin) -> Result<Profile> {
         origin,
         overrides_builtin: false,
         component_patterns,
+        metrics,
+        transitions,
     })
 }
 
@@ -212,16 +245,7 @@ pub fn default_profiles_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os(PROFILES_DIR_ENV).filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(dir));
     }
-    if cfg!(windows) {
-        return std::env::var_os("APPDATA")
-            .map(|d| PathBuf::from(d).join("LogScope").join("profiles"));
-    }
-    match std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()) {
-        Some(d) => Some(PathBuf::from(d).join("logscope").join("profiles")),
-        None => {
-            std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/logscope/profiles"))
-        }
-    }
+    crate::config::config_dir().map(|d| d.join("profiles"))
 }
 
 /// The profiles available to a query.

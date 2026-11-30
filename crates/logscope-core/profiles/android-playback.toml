@@ -62,3 +62,17 @@ weight = 0.5
 name = "buffered_duration"
 unit = "us"
 pattern = 'bufferedDurationUs=(?P<value>[0-9]+)'
+
+[[metrics]]
+name = "position"
+unit = "us"
+pattern = '\bpositionUs=(?P<value>[0-9]+)'
+
+[[metrics]]
+name = "dropped_frames"
+pattern = '(?i)dropped ?frames?[=: ]+(?P<value>[0-9]+)'
+
+# Player states written `state=READY` or `state change READY -> BUFFERING`.
+[[transitions]]
+name = "player_state"
+pattern = '\b(?:playback)?[Ss]tate(?:=| change [A-Z_]+ -> )(?:STATE_)?(?P<value>[A-Z][A-Z_]+)\b'

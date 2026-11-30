@@ -245,7 +245,7 @@
   "fixture": "commands/cargo-test-fail.txt",
   "report": {
     "backend": "text",
-    "backend_version": "1",
+    "backend_version": "2",
     "candidates": [
       {
         "id": "text",

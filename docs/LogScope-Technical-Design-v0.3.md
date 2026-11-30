@@ -355,7 +355,7 @@ Android metadata is parser-specific, not core-specific. Android profiles bring s
 
 ### 5.3 Generic and JSONL backends
 
-Generic text exposes each line (or explicit group of continuations) as an event with a message and provenance. Unavailable fields stay absent. JSONL accepts one object per line and a configured field mapping (timestamp, severity, logger, message, pid, trace_id); wrong types and invalid lines are reported and stay accessible. No code is ever executed from configuration files.
+Generic text exposes each line (or explicit group of continuations) as an event with a message and provenance. Common line headers (timestamp layouts, then level, process id, component) are recognised conservatively (ADR-0013); unavailable fields stay absent. JSONL accepts one object per line and a configured field mapping (timestamp, severity, logger, message, pid, trace_id); wrong types and invalid lines are reported and stay accessible. No code is ever executed from configuration files.
 
 ### 5.4 Adding a new backend
 
@@ -884,7 +884,7 @@ The raw store potentially contains code, sensitive arguments and secrets. Privat
 
 ### 15.1 Reference corpus
 
-Create a public synthetic corpus and an anonymised real corpus kept outside the repository if needed. Each annotated incident has a user question, sources, a known cause or an inconclusive status, references to the essential evidence, relevant components, distractors and plausible alternatives. Annotations are not included in the logs and are not accessible to the system during trials.
+Create a public synthetic corpus and an anonymised real corpus kept outside the repository if needed. Public real logs (loghub 2k samples, fetched on demand and checked by digest, ADR-0013) measure parsing and grouping against their ground truth; they carry no incident causes. Each annotated incident has a user question, sources, a known cause or an inconclusive status, references to the essential evidence, relevant components, distractors and plausible alternatives. Annotations are not included in the logs and are not accessible to the system during trials.
 
 Minimum scenarios: video freeze at a known media position; DRM renewal and missing key; network buffering; HbbTV selection error `ERROR_UNKNOWN_CHANNEL` with or without a channel list update; Java crash and native stack trace; unknown vendor tag; cause expressed only at INFO/DEBUG; silent component; capture without timestamps; desynchronised multi-source captures; incident without sufficient evidence. Add JSONL, generic text and at least one non-Android incident to check the engine's independence. Use real captures only with the necessary permissions and without secrets in public fixtures.
 
@@ -1038,14 +1038,16 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependencies:** M3, M4. **Deliverable:** compact, traceable data for an LLM.
 
-- [ ] Exact deduplication and bounded grouping, count and first/last.
-- [ ] Deterministic templates and protected fields, simple metrics, known transitions.
-- [ ] Timeline with anchors, time windows, raw/compact/summary modes and paginated excerpts.
-- [ ] Versioned token estimator calibrated on samples, envelope and omission policy.
-- [ ] `seen` history with short references, soft investigation budget, warnings and optional hard cap, debits in the registry ledger. *Done in M3.5 except the configurable hard cap (ADR-0010).*
-- [ ] Extend redaction (project rules, stable substitutions, DRM identifiers) and leak tests; measure the real rendering.
+- [x] Exact deduplication and bounded grouping, count and first/last.
+- [x] Deterministic templates and protected fields, simple metrics, known transitions. *Protected fields are declared in profiles; error groups keep every distinct value of their numbers.*
+- [x] Timeline with anchors, time windows, raw/compact/summary modes and paginated excerpts.
+- [ ] Versioned token estimator calibrated on samples, envelope and omission policy. *Envelope and omission policy done (ADR-0012); calibration tooling ready (`token-samples`, `calibrate-tokens`), real counts pending.*
+- [x] `seen` history with short references, soft investigation budget, warnings and optional hard cap, debits in the registry ledger. *Hard cap from `config.toml` in M5.*
+- [x] Extend redaction (project rules, stable substitutions, DRM identifiers) and leak tests; measure the real rendering.
 
 **Acceptance:** adversarial tests on huge messages, error codes, zero/peak values and transitions; no loss of provenance; strict budget verified on every output; compression vs grep comparison; 1 GiB tested or an explicit, documented limit error.
+
+*Status ([ADR-0012](adr/0012-compression-timelines-budgets.md), [M5 report](benchmarks/2026-11-30-m5-windows-timeline.md)): adversarial tests in `m5_timeline.rs`, property test of the cap; ranking then timelines find 18/19 essential lines at most 6,200 estimated tokens per incident (grep: 15/19 for 1.36 MB); 1 GiB timelines in under 0.7 s and an explicit `RESOURCE_LIMIT` beyond 1,000,000 events. Indicative: synthetic corpus.*
 
 ### M5.1 — Explicit command capture (MVP sub-milestone)
 

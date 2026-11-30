@@ -9,6 +9,8 @@ description = "Deterministic incident corpus generator, baselines (M0) and MCP b
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
+logscope-core.workspace = true
+logscope-model.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

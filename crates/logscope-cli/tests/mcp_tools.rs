@@ -306,6 +306,115 @@ fn cursor_of(server: &mut McpChild, inv: &str) -> String {
 }
 
 #[test]
+fn timeline_tool_compacts_summarises_and_paginates() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_project(&project);
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}]}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let (errors, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["exhausted"]}),
+    );
+    let anchor = ids(&errors)[0].clone();
+
+    let (compact, len) = server.ok(
+        "timeline",
+        json!({"investigation_id": inv, "anchors": [anchor], "before_ms": 60000, "after_ms": 60000}),
+    );
+    assert!(len <= 6_000);
+    assert_eq!(compact["mode"], "compact");
+    assert_eq!(compact["window"]["events"], 200);
+    let rows = compact["data"].as_array().unwrap();
+    // 200 events in a handful of entries: noise ticks, slow acquires, the anchor...
+    assert!(
+        compact["stats"]["entries_total"].as_u64().unwrap() < 12,
+        "{compact}"
+    );
+    assert!(rows.iter().any(|r| r[8]["anchor"] == true));
+    let noise = rows
+        .iter()
+        .find(|r| r.as_array().unwrap().len() > 2 && r[4] == "Noise")
+        .unwrap();
+    assert!(noise[8]["n"].as_u64().unwrap() > 100);
+    // The anchor was sent by the search: not shortened (anchors stay whole).
+    assert!(compact.to_string().contains("exhausted 20/20"));
+
+    let (summary, _) = server.ok(
+        "timeline",
+        json!({"investigation_id": inv, "anchors": [ids(&errors)[0]], "before_ms": 60000, "after_ms": 60000, "mode": "summary"}),
+    );
+    assert_eq!(summary["data"][0]["kind"], "severity");
+    assert!(summary["trend_method"].is_string());
+    assert!(summary.to_string().contains("first_error"), "{summary}");
+
+    // Tight budget, raw mode: every page under the cap, every event exactly once.
+    let mut events = 0;
+    let mut cursor: Option<String> = None;
+    for _ in 0..200 {
+        let mut args = json!({"investigation_id": inv, "anchors": [ids(&errors)[0]], "before_ms": 60000, "after_ms": 60000, "mode": "raw", "max_tokens": 500, "limit": 100});
+        if let Some(c) = &cursor {
+            args["cursor"] = json!(c);
+        }
+        let (page, len) = server.ok("timeline", args);
+        assert!(len <= 1_500, "{len}");
+        events += page["data"].as_array().unwrap().len();
+        match page["next_cursor"].as_str() {
+            Some(c) => cursor = Some(c.to_owned()),
+            None => break,
+        }
+    }
+    assert_eq!(events, 200);
+    assert_eq!(
+        server.err("timeline", json!({"investigation_id": inv, "anchors": []})),
+        "INVALID_QUERY"
+    );
+    assert!(server.close().success());
+}
+
+#[test]
+fn configured_hard_cap_stops_the_investigation() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_project(&project);
+    let config = dir.path().join("config.toml");
+    std::fs::write(
+        &config,
+        "[budget]\ninvestigation_soft_tokens = 1000\ninvestigation_hard_tokens = 3000\n",
+    )
+    .unwrap();
+    let mut server = McpChild::spawn_with(Some(&project), Some(&home), Some(&config));
+    server.initialize();
+    // A client cannot raise the hard cap through its own budget.
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}], "budget_tokens": 1000000}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let mut exhausted = false;
+    for _ in 0..10 {
+        let (is_error, text, _) = server.call(
+            "search_events",
+            json!({"investigation_id": inv, "include_seen": true, "limit": 100, "max_tokens": 4000}),
+        );
+        if is_error {
+            assert!(text.contains("BUDGET_EXHAUSTED"), "{text}");
+            exhausted = true;
+            break;
+        }
+    }
+    assert!(exhausted);
+    assert!(server.close().success());
+}
+
+#[test]
 fn soft_budget_warns_then_reduces_output() {
     let dir = tempfile::tempdir().unwrap();
     let project = dir.path().join("project");

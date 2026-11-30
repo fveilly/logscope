@@ -32,6 +32,9 @@ rustc-ice-*.txt
 # Deterministically generated corpus; only its digests are versioned.
 /corpus/generated/
 
+# Real third-party logs (loghub): fetched on demand, digests in corpus/loghub.sha256.
+/corpus/external/
+
 # Local benchmark outputs (reports worth keeping go to docs/benchmarks/).
 /bench-out/
 

@@ -1,7 +1,7 @@
 # LogScope Claude Code plugin
 
 Minimal plugin: the LogScope MCP server (`open_investigation`, `rank_components`,
-`search_events`, `read_evidence`) and the `investigate` Skill. No hooks.
+`search_events`, `timeline`, `read_evidence`) and the `investigate` Skill. No hooks.
 
 | Path | Role |
 |---|---|
@@ -24,8 +24,8 @@ Minimal plugin: the LogScope MCP server (`open_investigation`, `rank_components`
    ```
 
 The tools then appear to the model as `mcp__plugin_logscope_logscope__open_investigation`,
-`mcp__plugin_logscope_logscope__rank_components`, `mcp__plugin_logscope_logscope__search_events`
-and `mcp__plugin_logscope_logscope__read_evidence`.
+`mcp__plugin_logscope_logscope__rank_components`, `mcp__plugin_logscope_logscope__search_events`,
+`mcp__plugin_logscope_logscope__timeline` and `mcp__plugin_logscope_logscope__read_evidence`.
 Claude Code asks for permission on first use, as for any MCP tool; to allow them for a project,
 add these names to `permissions.allow` in `.claude/settings.local.json`.
 
@@ -41,7 +41,11 @@ Domain profiles: the built-in Android profiles, plus user profiles (`*.toml`) fr
 `%APPDATA%\LogScope\profiles` on Windows; a user profile replaces the built-in one with the same
 id. Profiles inside the project are never loaded.
 
-State (registry, index cache) lives under `LOGSCOPE_HOME`, by default
+Budgets and redaction come from the user configuration (`LOGSCOPE_CONFIG`, by default
+`config.toml` in the same configuration directory; see the repository README). Extra redaction
+rules in the project's `.logscope/redaction.toml` are always applied: they can only add masking.
+
+State (registry, index cache, redaction salt) lives under `LOGSCOPE_HOME`, by default
 `$XDG_STATE_HOME/logscope` (`~/.local/state/logscope`) on Linux and `%LOCALAPPDATA%\LogScope`
 on Windows.
 

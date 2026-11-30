@@ -39,6 +39,7 @@ fn skill_has_frontmatter_and_safety_rules() {
         "open_investigation",
         "rank_components",
         "search_events",
+        "timeline",
         "read_evidence",
     ] {
         assert!(text.contains(tool), "{tool}");

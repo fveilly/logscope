@@ -23,8 +23,8 @@ use logscope_core::engine::views::{
     offset_value,
 };
 use logscope_core::render::{
-    DEFAULT_TARGET_TOKENS, Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len,
-    json_page_reserving, truncate,
+    Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len, json_page_reserving,
+    truncate,
 };
 use logscope_model::{CancelToken, Error, EventRef, InvestigationId, Result, Severity};
 use logscope_registry::{BudgetLevel, BudgetState, NewInvestigation};
@@ -37,8 +37,6 @@ use crate::state::{LoadedSource, ServerState, Session, SourceRequest};
 
 /// Sources opened by one call.
 pub const MAX_SOURCES: usize = 8;
-/// Default soft budget of an investigation (spec section 9.1).
-pub const DEFAULT_INVESTIGATION_BUDGET: u64 = 40_000;
 /// Event references per `read_evidence` call.
 pub const MAX_EVIDENCE_REFS: usize = 20;
 /// Smallest per-call target a client may ask for.
@@ -158,6 +156,62 @@ pub struct RankParams {
     /// Groups returned, 1 to 50 (default 12); 20 % are exploratory candidates.
     #[serde(default)]
     pub top_k: Option<usize>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ModeParam {
+    Raw,
+    #[default]
+    Compact,
+    Summary,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TimelineParams {
+    pub investigation_id: String,
+    /// Source label; by default the anchors' source.
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Event ids (1 to 10, same clock); the window spans them.
+    pub anchors: Vec<String>,
+    /// Window before the earliest anchor, in milliseconds (default 30000).
+    #[serde(default)]
+    pub before_ms: Option<u64>,
+    /// Window after the latest anchor, in milliseconds (default 10000).
+    #[serde(default)]
+    pub after_ms: Option<u64>,
+    /// compact (default: repetitions grouped with counts and varying values), raw (every
+    /// event) or summary (severities, profile metrics and state transitions, first errors,
+    /// gaps, frequent templates, components).
+    #[serde(default)]
+    pub mode: Option<ModeParam>,
+    /// Only events matching one of these terms (message or component).
+    #[serde(default)]
+    pub terms: Vec<String>,
+    #[serde(default)]
+    pub regex: bool,
+    #[serde(default)]
+    pub components: Vec<String>,
+    #[serde(default)]
+    pub exclude_components: Vec<String>,
+    #[serde(default)]
+    pub severity_min: Option<SeverityParam>,
+    /// Profiles whose metrics and transitions the summary extracts (all by default).
+    #[serde(default)]
+    pub profiles: Vec<String>,
+    /// Largest gap between two grouped occurrences, in milliseconds (default 10000).
+    #[serde(default)]
+    pub max_gap_ms: Option<u64>,
+    /// Entries per page, 1 to 100 (default 30).
+    #[serde(default)]
+    pub limit: Option<u32>,
+    #[serde(default)]
+    pub cursor: Option<String>,
     /// Output target of this call in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
@@ -328,7 +382,7 @@ impl Call {
     ) -> Result<Self> {
         let before = state.with_registry(|r| r.budget(investigation))?;
         let mut tokens = max_tokens
-            .unwrap_or(DEFAULT_TARGET_TOKENS)
+            .unwrap_or(logscope_core::config::current().budget.call_target_tokens)
             .max(MIN_CALL_TOKENS);
         let mut warnings = Vec::new();
         if before.level == BudgetLevel::Exceeded {
@@ -543,10 +597,14 @@ pub fn open_investigation(
     let investigation = match &existing {
         Some(session) => session.id.clone(),
         None => {
+            let configured = &logscope_core::config::current().budget;
             let budget = params
                 .budget_tokens
-                .unwrap_or(DEFAULT_INVESTIGATION_BUDGET)
+                .unwrap_or(configured.investigation_soft_tokens)
                 .clamp(1_000, 10_000_000);
+            // The hard cap comes from the local configuration only: a client cannot set or
+            // raise it (ADR-0004).
+            let hard = configured.investigation_hard_tokens;
             let goal = params.goal.as_deref().map(|g| truncate(g, 500).0);
             state
                 .with_registry(|r| {
@@ -554,7 +612,7 @@ pub fn open_investigation(
                         project_root: state.config.project_key(),
                         goal,
                         soft_budget_tokens: budget,
-                        hard_budget_tokens: None,
+                        hard_budget_tokens: hard,
                     })
                 })?
                 .id
@@ -863,6 +921,178 @@ pub fn rank_components(
     e.insert("redactions".into(), json!(redactions.0));
     let page = call.page(e, items);
     call.finish(state, &page)
+}
+
+// --- timeline ------------------------------------------------------------------------------
+
+pub fn timeline_events(
+    state: &ServerState,
+    params: TimelineParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    use logscope_core::engine::timeline::{
+        DEFAULT_AFTER_MS, DEFAULT_BEFORE_MS, DEFAULT_MAX_GAP_MS, TimelineMode, TimelineSpec,
+        timeline, timeline_cursor,
+    };
+    use logscope_core::engine::views::{fit_page, summary_items, timeline_row};
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let source = pick_source(
+        &session,
+        params.source.as_deref(),
+        params.anchors.first().map(String::as_str),
+    )?;
+    let call = Call::begin(state, "timeline", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let mode = match params.mode.unwrap_or_default() {
+        ModeParam::Raw => TimelineMode::Raw,
+        ModeParam::Compact => TimelineMode::Compact,
+        ModeParam::Summary => TimelineMode::Summary,
+    };
+    let spec = TimelineSpec {
+        anchors: params.anchors.clone(),
+        before_ms: params.before_ms.unwrap_or(DEFAULT_BEFORE_MS),
+        after_ms: params.after_ms.unwrap_or(DEFAULT_AFTER_MS),
+        query: QuerySpec {
+            components: ComponentFilter {
+                include: params.components.clone(),
+                exclude: params.exclude_components.clone(),
+            },
+            severity_min: params.severity_min.map(Severity::from),
+            terms: params.terms.clone(),
+            match_mode: if params.regex {
+                MatchMode::Regex
+            } else {
+                MatchMode::Literal
+            },
+            ..QuerySpec::default()
+        },
+        mode,
+        max_gap_ms: params.max_gap_ms.unwrap_or(DEFAULT_MAX_GAP_MS),
+        profiles: params.profiles.clone(),
+        limit: params.limit.unwrap_or(DEFAULT_LIMIT),
+        cursor: params.cursor.clone(),
+        ..TimelineSpec::default()
+    };
+    let opened = &source.opened;
+    let tl = timeline(
+        &opened.snapshot,
+        &opened.index,
+        &state.profiles,
+        &spec,
+        cancel,
+    )?;
+    warnings.extend(tl.warnings.iter().cloned());
+    let mut redactions = Redactions::default();
+    // Single events already sent become short rows; groups carry new information (counts,
+    // values) and are always shown in full.
+    let mut items = Vec::new();
+    let mut fresh = Vec::new();
+    match &tl.summary {
+        Some(summary) => {
+            items = summary_items(&state.formats, opened, summary, &mut redactions)?;
+            fresh.resize(items.len(), None);
+        }
+        None => {
+            for entry in &tl.entries {
+                let event_id = opened.index.event(entry.first).id();
+                let id = event_id.to_string();
+                let seen = if entry.count == 1 && !entry.anchor {
+                    state.with_registry(|r| r.seen_in(&session.id, &id))?
+                } else {
+                    None
+                };
+                match seen {
+                    Some(query) => {
+                        items.push(json!([offset_value(&event_id), format!("={query}")]));
+                        fresh.push(None);
+                    }
+                    None => {
+                        items.push(timeline_row(
+                            &state.formats,
+                            opened,
+                            entry,
+                            &mut redactions,
+                        )?);
+                        fresh.push(Some(id));
+                    }
+                }
+            }
+        }
+    }
+    let window = tl.window.map(|(a, b)| {
+        (
+            logscope_core::render::format_time(&opened.index.event(a).time()),
+            logscope_core::render::format_time(&opened.index.event(b).time()),
+        )
+    });
+    let is_summary = tl.summary.is_some();
+    let render = |mut items: Vec<Value>, page_state: &PageState| -> Page {
+        let common = (!is_summary)
+            .then(|| hoist_common_attributes(&mut items))
+            .flatten();
+        let already_seen = items
+            .iter()
+            .filter(|i| i.as_array().is_some_and(|r| r.len() == 2))
+            .count();
+        let mut all_warnings = warnings.clone();
+        all_warnings.extend(page_state.warning.clone());
+        let mut e = call.envelope();
+        e.insert("source".into(), json!(source.label));
+        e.insert("snapshot".into(), json!(opened.snapshot.id.short()));
+        e.insert(
+            "mode".into(),
+            json!(match mode {
+                TimelineMode::Raw => "raw",
+                TimelineMode::Compact => "compact",
+                TimelineMode::Summary => "summary",
+            }),
+        );
+        e.insert(
+            "window".into(),
+            json!({
+                "from": window.as_ref().and_then(|w| w.0.clone()),
+                "to": window.as_ref().and_then(|w| w.1.clone()),
+                "events": tl.events,
+            }),
+        );
+        if is_summary {
+            e.insert(
+                "trend_method".into(),
+                json!(logscope_core::engine::timeline::TREND_METHOD),
+            );
+        } else {
+            e.insert("columns".into(), json!(ROW_COLUMNS));
+            if let Some(common) = common {
+                e.insert("common".into(), json!({"attributes": common}));
+            }
+            e.insert(
+                "stats".into(),
+                json!({"entries_total": tl.entries_total, "already_seen": already_seen}),
+            );
+            e.insert("next_cursor".into(), json!(page_state.next_cursor));
+            e.insert("complete".into(), json!(page_state.complete));
+        }
+        e.insert(
+            "warnings".into(),
+            json!(bounded_warnings(&all_warnings, &mut redactions)),
+        );
+        e.insert("redactions".into(), json!(redactions.0));
+        call.page(e, items)
+    };
+    let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+    let (page, _) = fit_page(
+        tl.next_cursor.clone(),
+        &tl.positions,
+        |p| timeline_cursor(&tl.query_hash, p),
+        spec.cursor.as_deref(),
+        items,
+        cap,
+        render,
+    );
+    let text = call.finish(state, &page)?;
+    let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
+    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    Ok(text)
 }
 
 // --- read_evidence -------------------------------------------------------------------------

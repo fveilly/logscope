@@ -7,10 +7,12 @@ mod baseline;
 mod bench_mcp;
 mod generate;
 mod incidents;
+mod loghub;
 mod model;
 mod noise;
 mod render;
 mod rng;
+mod tokens;
 
 use std::fs;
 use std::path::PathBuf;
@@ -96,6 +98,31 @@ enum Cmd {
         #[arg(long, default_value = "corpus/generated")]
         corpus: PathBuf,
         #[arg(long, default_value = "bench-out/agentic")]
+        out: PathBuf,
+    },
+    /// Evaluation on the loghub 2k samples (fetched by corpus/fetch-loghub.*): parsing,
+    /// grouping against the ground-truth templates, and alerts in relevance order.
+    LoghubEval {
+        #[arg(long, default_value = "corpus/external/loghub")]
+        dir: PathBuf,
+        #[arg(long, default_value = "bench-out/loghub-eval.json")]
+        out: PathBuf,
+    },
+    /// M5: renders representative outputs for token counting (`tokens` left empty).
+    TokenSamples {
+        /// Path of the `logscope` binary.
+        #[arg(long)]
+        logscope: String,
+        #[arg(long, default_value = "corpus/generated")]
+        corpus: PathBuf,
+        #[arg(long, default_value = "bench-out/token-samples.jsonl")]
+        out: PathBuf,
+    },
+    /// M5: compares the token estimator with real counts filled in the samples.
+    CalibrateTokens {
+        #[arg(long, default_value = "bench-out/token-samples.jsonl")]
+        samples: PathBuf,
+        #[arg(long, default_value = "bench-out/token-calibration.json")]
         out: PathBuf,
     },
     /// M3.5: scores one live Claude Code run from its transcript (JSONL).
@@ -257,6 +284,77 @@ fn main() -> Result<()> {
                 println!("wrote {} (logs/{name})", path.display());
             }
             println!("logs copied to {}", logs.display());
+        }
+        Cmd::LoghubEval { dir, out } => {
+            let report = loghub::evaluate(&dir)?;
+            println!(
+                "{:<12} {:<7} {:>6} {:>5} {:>5} {:>5} {:>5} {:>5} {:>4}/{:<4} {:>5} {:>5}  alerts",
+                "dataset",
+                "format",
+                "events",
+                "time",
+                "sev",
+                "comp",
+                "sevOK",
+                "compOK",
+                "pred",
+                "true",
+                "GA",
+                "pure"
+            );
+            for d in &report.datasets {
+                let f = |x: Option<f64>| x.map_or("  -  ".to_owned(), |v| format!("{v:.2}"));
+                println!(
+                    "{:<12} {:<7} {:>6} {:>5.2} {:>5.2} {:>5.2} {:>5} {:>5} {:>4}/{:<4} {:>5.2} {:>5.2}  {}",
+                    d.dataset,
+                    d.format,
+                    d.events,
+                    d.with_time,
+                    d.with_severity,
+                    d.with_component,
+                    f(d.severity_agreement),
+                    f(d.component_agreement),
+                    d.predicted_groups,
+                    d.true_templates,
+                    d.grouping_accuracy,
+                    d.merge_purity,
+                    d.alerts.map_or(String::new(), |a| format!(
+                        "{a} total, first 30: file {} / relevance {}",
+                        d.alerts_in_first30_file_order.unwrap_or(0),
+                        d.alerts_in_first30_relevance.unwrap_or(0)
+                    ))
+                );
+            }
+            write_json(&out, &report)?;
+        }
+        Cmd::TokenSamples {
+            logscope,
+            corpus,
+            out,
+        } => {
+            let home = out
+                .parent()
+                .map(|p| p.join("token-state"))
+                .unwrap_or_else(|| PathBuf::from("token-state"));
+            let samples = tokens::samples(&logscope, &corpus, &home)?;
+            tokens::write_samples(&out, &samples)?;
+            println!(
+                "wrote {} samples to {}; fill `tokens` with a real tokenizer, then run calibrate-tokens",
+                samples.len(),
+                out.display()
+            );
+        }
+        Cmd::CalibrateTokens { samples, out } => {
+            let report = tokens::calibrate(&samples)?;
+            println!(
+                "{} samples, {} underestimated, estimate/real median {:.2} (min {:.2}), safe bytes/token {:.2}",
+                report.samples,
+                report.underestimated,
+                report.ratio_median,
+                report.ratio_min,
+                report.safe_bytes_per_token
+            );
+            write_json(&out, &report)?;
         }
         Cmd::AgenticReport {
             corpus,

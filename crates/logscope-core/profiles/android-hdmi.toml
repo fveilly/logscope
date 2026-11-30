@@ -44,3 +44,7 @@ weight = 0.8
 [[terms]]
 value = "mode change"
 weight = 0.6
+
+[[transitions]]
+name = "hdcp_state"
+pattern = '(?i)\bhdcp\w*\b.*?\b(?:state|status)[=: ]+(?P<value>[A-Za-z_]+)'

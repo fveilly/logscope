@@ -22,15 +22,24 @@ pub struct McpChild {
 impl McpChild {
     /// Starts `logscope mcp`, optionally with a project directory and a state directory.
     pub fn spawn(project: Option<&Path>, home: Option<&Path>) -> Self {
+        Self::spawn_with(project, home, None)
+    }
+
+    /// Same, with a configuration file.
+    pub fn spawn_with(project: Option<&Path>, home: Option<&Path>, config: Option<&Path>) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_logscope"));
         command
             .arg("mcp")
             .env("LOGSCOPE_LOG", "info")
             .env_remove("LOGSCOPE_ALLOWED_ROOTS")
-            // Built-in profiles only, whatever the machine's user profiles.
+            // Built-in profiles and default configuration, whatever the machine's own.
             .env(
                 "LOGSCOPE_PROFILES_DIR",
                 std::env::temp_dir().join("logscope-test-no-user-profiles"),
+            )
+            .env(
+                "LOGSCOPE_CONFIG",
+                std::env::temp_dir().join("logscope-test-no-config.toml"),
             )
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -40,6 +49,9 @@ impl McpChild {
         }
         if let Some(h) = home {
             command.env("LOGSCOPE_HOME", h);
+        }
+        if let Some(c) = config {
+            command.env("LOGSCOPE_CONFIG", c);
         }
         let mut child = command.spawn().expect("spawn logscope mcp");
         let stdin = child.stdin.take();

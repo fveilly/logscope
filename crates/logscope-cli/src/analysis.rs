@@ -58,8 +58,12 @@ pub struct OutputArgs {
 }
 
 impl OutputArgs {
+    /// Requested limits; without `--max-tokens`, the configured call target.
     fn limits(&self) -> Limits {
-        Limits::resolve(self.max_bytes, self.max_tokens)
+        let target = self
+            .max_tokens
+            .unwrap_or(logscope_core::config::current().budget.call_target_tokens);
+        Limits::resolve(self.max_bytes, Some(target))
     }
 }
 
@@ -802,6 +806,247 @@ pub fn run_profiles(output: &OutputArgs) -> Result<Page> {
         .collect();
     let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
     Ok(text_page(&[], &lines, &footer, &limits))
+}
+
+#[derive(Debug, Args)]
+pub struct TimelineArgs {
+    #[command(flatten)]
+    pub source: SourceArgs,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Anchor event id (repeatable, 1 to 10, same clock).
+    #[arg(long = "anchor", required = true)]
+    pub anchors: Vec<String>,
+    /// Window before the earliest anchor (`500ms`, `10s`, `2m`).
+    #[arg(long, default_value = "30s")]
+    pub before: String,
+    /// Window after the latest anchor.
+    #[arg(long, default_value = "10s")]
+    pub after: String,
+    /// raw (every event), compact (repetitions grouped) or summary (aggregates).
+    #[arg(long, value_parser = ["raw", "compact", "summary"], default_value = "compact")]
+    pub mode: String,
+    /// Only events matching one of these terms (message or component).
+    #[arg(long = "term", short = 't')]
+    pub terms: Vec<String>,
+    #[arg(long)]
+    pub regex: bool,
+    #[arg(long = "component", short = 'c')]
+    pub components: Vec<String>,
+    #[arg(long = "exclude-component")]
+    pub exclude_components: Vec<String>,
+    #[arg(long)]
+    pub severity_min: Option<String>,
+    /// Profiles whose metrics and transitions the summary extracts (all by default).
+    #[arg(long = "profile", short = 'p', value_delimiter = ',')]
+    pub profiles: Vec<String>,
+    /// Largest gap between two grouped occurrences.
+    #[arg(long, default_value = "10s")]
+    pub max_gap: String,
+    /// Entries per page (1 to 100).
+    #[arg(long, default_value_t = 30)]
+    pub limit: u32,
+    #[arg(long)]
+    pub cursor: Option<String>,
+}
+
+fn timeline_line(row: &Value) -> String {
+    let s = |i: usize| row[i].as_str().unwrap_or("");
+    let ids = match (row[5].as_u64(), row[6].as_u64()) {
+        (Some(p), Some(t)) => format!("[{p}/{t}]"),
+        (Some(p), None) => format!("[{p}]"),
+        _ => String::new(),
+    };
+    let mut line = format!(
+        "{}  L{}  {} {}{ids}: {}",
+        row[2].as_str().unwrap_or("-"),
+        row[1],
+        row[3].as_str().unwrap_or("-"),
+        s(4),
+        s(7).replace('\n', "\n    ")
+    );
+    let extra = &row[8];
+    if extra["anchor"] == json!(true) {
+        line.insert_str(0, ">> ");
+    }
+    if let Some(n) = extra["n"].as_u64() {
+        line.push_str(&format!(
+            "  (x{n}{} until {}",
+            if extra["similar"] == json!(true) {
+                ", similar"
+            } else {
+                ""
+            },
+            extra["last"][2].as_str().unwrap_or("?")
+        ));
+        if let Some(every) = extra["every_ms"].as_array() {
+            line.push_str(&format!(", every {}..{} ms", every[0], every[2]));
+        }
+        line.push(')');
+        for c in extra["codes"].as_array().into_iter().flatten() {
+            let values: Vec<String> = c["values"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|v| v[0].as_str().unwrap_or("").to_owned())
+                .collect();
+            line.push_str(&format!(
+                "\n    #{} values: {}{}",
+                c["i"],
+                values.join(", "),
+                c["more"]
+                    .as_u64()
+                    .map_or(String::new(), |m| format!(" (+{m} more)"))
+            ));
+        }
+        for v in extra["values"].as_array().into_iter().flatten() {
+            line.push_str(&format!(
+                "\n    #{}: {} -> {} (min {}, max {}{})",
+                v["i"],
+                v["first"],
+                v["last"],
+                v["min"][0],
+                v["max"][0],
+                if v.get("zero").is_some() {
+                    ", reaches 0"
+                } else {
+                    ""
+                }
+            ));
+        }
+    }
+    line
+}
+
+pub fn run_timeline(
+    args: &TimelineArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<Page> {
+    use logscope_core::engine::timeline::{TimelineMode, TimelineSpec, timeline, timeline_cursor};
+    use logscope_core::engine::views::{ROW_COLUMNS, fit_page, summary_items, timeline_row};
+    let spec = TimelineSpec {
+        anchors: args.anchors.clone(),
+        before_ms: parse_duration_ms(&args.before)?,
+        after_ms: parse_duration_ms(&args.after)?,
+        query: QuerySpec {
+            components: ComponentFilter {
+                include: args.components.clone(),
+                exclude: args.exclude_components.clone(),
+            },
+            severity_min: args
+                .severity_min
+                .as_deref()
+                .map(parse_severity)
+                .transpose()?,
+            terms: args.terms.clone(),
+            match_mode: if args.regex {
+                MatchMode::Regex
+            } else {
+                MatchMode::Literal
+            },
+            ..QuerySpec::default()
+        },
+        mode: match args.mode.as_str() {
+            "raw" => TimelineMode::Raw,
+            "summary" => TimelineMode::Summary,
+            _ => TimelineMode::Compact,
+        },
+        max_gap_ms: parse_duration_ms(&args.max_gap)?,
+        profiles: args.profiles.clone(),
+        limit: args.limit,
+        cursor: args.cursor.clone(),
+        ..TimelineSpec::default()
+    };
+    let profiles = profile_set();
+    let opened = open(&args.source, registry, cancel)?;
+    let tl = timeline(&opened.snapshot, &opened.index, &profiles, &spec, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let items: Vec<Value> = match &tl.summary {
+        Some(summary) => summary_items(registry, &opened, summary, &mut redactions)?,
+        None => tl
+            .entries
+            .iter()
+            .map(|e| timeline_row(registry, &opened, e, &mut redactions))
+            .collect::<Result<_>>()?,
+    };
+    let mut warnings = source_warnings(&opened);
+    warnings.extend(tl.warnings.iter().cloned());
+    let window = tl.window.map(|(a, b)| {
+        (
+            logscope_core::render::format_time(&opened.index.event(a).time()),
+            logscope_core::render::format_time(&opened.index.event(b).time()),
+        )
+    });
+    let summary = tl.summary.is_some();
+    let render = |items: Vec<Value>, state: &PageState| -> Page {
+        let mut all = warnings.clone();
+        all.extend(state.warning.clone());
+        let warnings = bounded_warnings(&all, &mut redactions);
+        if args.output.json {
+            let mut e = envelope("timeline", &args.source, &opened);
+            e.insert("mode".into(), json!(args.mode));
+            e.insert(
+                "window".into(),
+                json!({"from": window.as_ref().map(|w| &w.0), "to": window.as_ref().map(|w| &w.1), "events": tl.events}),
+            );
+            if !summary {
+                e.insert("columns".into(), json!(ROW_COLUMNS));
+                e.insert("entries_total".into(), json!(tl.entries_total));
+                e.insert("next_cursor".into(), json!(state.next_cursor));
+                e.insert("complete".into(), json!(state.complete));
+            }
+            return json_page(finish(e, &redactions, warnings), items, &limits);
+        }
+        let header = vec![
+            header_line(&opened, &args.source),
+            format!(
+                "timeline ({}) {} -> {}: {} events, {} entries",
+                args.mode,
+                window
+                    .as_ref()
+                    .and_then(|w| w.0.clone())
+                    .unwrap_or_default(),
+                window
+                    .as_ref()
+                    .and_then(|w| w.1.clone())
+                    .unwrap_or_default(),
+                tl.events,
+                if summary {
+                    items.len()
+                } else {
+                    tl.entries_total
+                }
+            ),
+        ];
+        let lines: Vec<String> = items
+            .iter()
+            .map(|item| {
+                if item.is_array() {
+                    timeline_line(item)
+                } else {
+                    item.to_string()
+                }
+            })
+            .collect();
+        let mut footer = Vec::new();
+        if let Some(c) = &state.next_cursor {
+            footer.push(format!("next page: --cursor {c}"));
+        }
+        footer.extend(warnings.iter().map(|w| format!("warning: {w}")));
+        text_page(&header, &lines, &footer, &limits)
+    };
+    let (page, _) = fit_page(
+        tl.next_cursor.clone(),
+        &tl.positions,
+        |p| timeline_cursor(&tl.query_hash, p),
+        args.cursor.as_deref(),
+        items,
+        limits.byte_cap(),
+        render,
+    );
+    Ok(page)
 }
 
 /// Exit codes of the analysis commands (spec section 10.3).

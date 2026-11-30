@@ -144,6 +144,183 @@ pub fn hoist_common_attributes(rows: &mut [Value]) -> Option<Value> {
     Some(Value::Object(common))
 }
 
+/// Short reference to an event inside an envelope that names its snapshot:
+/// `[offset, line, time]`.
+pub fn event_ref(opened: &OpenedIndex, row: usize) -> Value {
+    let view = opened.index.event(row);
+    let line = view.line_start();
+    json!([offset_value(&view.id()), line, format_time(&view.time())])
+}
+
+/// A timeline entry as a compact row (`ROW_COLUMNS`) whose `extra` adds, for a group: `n`
+/// occurrences, the `last` one, `every_ms` [min, median, max], the varying numbers
+/// (`values`: slot, first, last, min and max with their event, first zero) and `similar`
+/// when the messages differ by their numbers (the first one is shown). Anchors carry
+/// `anchor: true`.
+pub fn timeline_row(
+    formats: &FormatRegistry,
+    opened: &OpenedIndex,
+    entry: &crate::engine::timeline::Entry,
+    redactions: &mut Redactions,
+) -> Result<Value> {
+    let mut row = compact_row(formats, opened, entry.first, redactions)?;
+    let Some(fields) = row.as_array_mut() else {
+        return Ok(row);
+    };
+    let mut extra = match fields.get(8) {
+        Some(Value::Object(m)) => m.clone(),
+        _ => serde_json::Map::new(),
+    };
+    if entry.anchor {
+        extra.insert("anchor".into(), json!(true));
+    }
+    if entry.count > 1 {
+        extra.insert("n".into(), json!(entry.count));
+        extra.insert("last".into(), event_ref(opened, entry.last));
+        if let Some((min, median, max)) = entry.every_ms {
+            let r = |x: f64| (x * 10.0).round() / 10.0;
+            extra.insert("every_ms".into(), json!([r(min), r(median), r(max)]));
+        }
+        if !entry.exact {
+            extra.insert("similar".into(), json!(true));
+        }
+        if !entry.values.is_empty() {
+            let values: Vec<Value> = entry
+                .values
+                .iter()
+                .map(|s| {
+                    let mut v = json!({
+                        "i": s.slot,
+                        "first": s.first,
+                        "last": s.last,
+                        "min": [s.min.0, offset_value(&opened.index.event(s.min.1).id())],
+                        "max": [s.max.0, offset_value(&opened.index.event(s.max.1).id())],
+                    });
+                    if let Some(z) = s.first_zero {
+                        v["zero"] = offset_value(&opened.index.event(z).id());
+                    }
+                    v
+                })
+                .collect();
+            extra.insert("values".into(), json!(values));
+        }
+        if !entry.codes.is_empty() {
+            let codes: Vec<Value> = entry
+                .codes
+                .iter()
+                .map(|c| {
+                    let values: Vec<Value> = c
+                        .values
+                        .iter()
+                        .map(|(text, row)| {
+                            json!([
+                                redactions.clean(text),
+                                offset_value(&opened.index.event(*row).id())
+                            ])
+                        })
+                        .collect();
+                    let mut v = json!({"i": c.slot, "values": values});
+                    if c.more > 0 {
+                        v["more"] = json!(c.more);
+                    }
+                    v
+                })
+                .collect();
+            extra.insert("codes".into(), json!(codes));
+        }
+    }
+    fields.truncate(8);
+    if !extra.is_empty() {
+        fields.push(Value::Object(extra));
+    }
+    Ok(row)
+}
+
+/// Summary sections as items, most important first, so that a tight budget cuts the least
+/// useful ones: severity, metrics, transitions, first errors, gaps, frequent templates,
+/// components. Every item has a `kind`.
+pub fn summary_items(
+    formats: &FormatRegistry,
+    opened: &OpenedIndex,
+    summary: &crate::engine::timeline::Summary,
+    redactions: &mut Redactions,
+) -> Result<Vec<Value>> {
+    let short = |row: Value| -> Value {
+        // Summary rows keep a 200-byte message.
+        let mut row = row;
+        if let Some(m) = row.get_mut(7).and_then(|m| m.as_str().map(str::to_owned)) {
+            let (t, _) = truncate(&m, 200);
+            row[7] = json!(t);
+        }
+        row
+    };
+    let mut items = vec![json!({"kind": "severity", "counts": summary.severity})];
+    for m in &summary.metrics {
+        let r = |p: (f64, usize)| json!([p.0, event_ref(opened, p.1)]);
+        let mut item = json!({
+            "kind": "metric",
+            "profile": m.profile,
+            "name": m.name,
+            "unit": m.unit,
+            "points": m.points,
+            "first": r(m.first),
+            "last": r(m.last),
+            "min": r(m.min),
+            "max": r(m.max),
+            "trend": m.trend,
+        });
+        if let Some(z) = m.first_zero {
+            item["first_zero"] = event_ref(opened, z);
+        }
+        items.push(item);
+    }
+    for t in &summary.transitions {
+        let changes: Vec<Value> = t
+            .changes
+            .iter()
+            .map(|(row, value)| json!([event_ref(opened, *row), redactions.clean(value)]))
+            .collect();
+        items.push(json!({
+            "kind": "transition",
+            "profile": t.profile,
+            "name": t.name,
+            "total_changes": t.total_changes,
+            "changes": changes,
+        }));
+    }
+    for row in &summary.first_errors {
+        items.push(json!({
+            "kind": "first_error",
+            "event": short(compact_row(formats, opened, *row, redactions)?),
+        }));
+    }
+    for g in &summary.gaps {
+        items.push(json!({
+            "kind": "gap",
+            "ms": (g.ms * 10.0).round() / 10.0,
+            "before": event_ref(opened, g.before),
+            "after": event_ref(opened, g.after),
+        }));
+    }
+    for t in &summary.templates {
+        items.push(json!({
+            "kind": "template",
+            "n": t.count,
+            "first": short(compact_row(formats, opened, t.first, redactions)?),
+            "last": event_ref(opened, t.last),
+        }));
+    }
+    for c in &summary.components {
+        items.push(json!({
+            "kind": "component",
+            "name": redactions.clean(&c.name),
+            "events": c.events,
+            "wef": [c.warn, c.error, c.fatal],
+        }));
+    }
+    Ok(items)
+}
+
 /// Evidence item: the event's exact bytes (redacted, bounded) and its context lines.
 pub fn evidence_item(opened: &OpenedIndex, ev: &Evidence, redactions: &mut Redactions) -> Value {
     let view = opened.index.event(ev.row);
@@ -192,6 +369,28 @@ pub struct PageState {
 pub fn fit_search_page(
     outcome: &SearchOutcome,
     requested_cursor: Option<&str>,
+    items: Vec<Value>,
+    byte_cap: usize,
+    render: impl FnMut(Vec<Value>, &PageState) -> Page,
+) -> (Page, PageState) {
+    fit_page(
+        outcome.next_cursor.clone(),
+        &outcome.cursor_keys,
+        |key| cursor_after(&outcome.query_hash, key),
+        requested_cursor,
+        items,
+        byte_cap,
+        render,
+    )
+}
+
+/// [`fit_search_page`] for any paged list: `next_cursor` is the cursor after the full page,
+/// `keys[i]` the cursor key of item `i`, `make_cursor` builds the cursor after a key.
+pub fn fit_page(
+    next_cursor: Option<String>,
+    keys: &[usize],
+    make_cursor: impl Fn(usize) -> String,
+    requested_cursor: Option<&str>,
     mut items: Vec<Value>,
     byte_cap: usize,
     mut render: impl FnMut(Vec<Value>, &PageState) -> Page,
@@ -207,12 +406,14 @@ pub fn fit_search_page(
         (render(Vec::new(), &state), state)
     };
     let state = PageState {
-        next_cursor: outcome.next_cursor.clone(),
-        complete: outcome.next_cursor.is_none(),
+        complete: next_cursor.is_none(),
+        next_cursor,
         warning: None,
     };
     let page = render(items.clone(), &state);
-    if page.omitted == 0 {
+    // Nothing to page through (for example summary sections): the cut stays reported in
+    // `omitted_for_budget`.
+    if page.omitted == 0 || keys.len() < items.len() {
         return (page, state);
     }
     let mut shown = page.included;
@@ -222,10 +423,7 @@ pub fn fit_search_page(
         }
         items.truncate(shown);
         let state = PageState {
-            next_cursor: Some(cursor_after(
-                &outcome.query_hash,
-                outcome.cursor_keys[shown - 1],
-            )),
+            next_cursor: Some(make_cursor(keys[shown - 1])),
             complete: false,
             warning: None,
         };
@@ -312,6 +510,25 @@ mod tests {
         ];
         hoist_common_attributes(&mut only).unwrap();
         assert_eq!(only[0].as_array().unwrap().len(), 8);
+    }
+
+    #[test]
+    fn lists_without_cursor_keys_are_cut_not_paged() {
+        let items: Vec<Value> = (0..40)
+            .map(|i| json!({"kind": "x", "i": i, "pad": "y".repeat(60)}))
+            .collect();
+        let limits = Limits::resolve(Some(800), None);
+        let (page, state) = fit_page(
+            None,
+            &[],
+            |_| unreachable!(),
+            None,
+            items,
+            limits.byte_cap(),
+            render_with(limits),
+        );
+        assert!(page.omitted > 0 && page.included > 0);
+        assert!(state.next_cursor.is_none());
     }
 
     #[test]

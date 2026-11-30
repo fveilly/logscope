@@ -596,6 +596,65 @@ pub fn search(
     })
 }
 
+/// Every row matching `spec` (filters and terms), in file order. Ignores the page size,
+/// the cursor and the order. More than `max_rows` matches is a `RESOURCE_LIMIT` error,
+/// never a silent cut: callers say how to narrow the request.
+pub fn matching_rows(
+    snapshot: &Snapshot,
+    index: &EventIndex,
+    spec: &QuerySpec,
+    cancel: &CancelToken,
+    max_rows: usize,
+) -> Result<(Vec<usize>, Vec<String>)> {
+    spec.validate()?;
+    let matcher = Matcher::new(spec)?;
+    let mut warnings = Vec::new();
+    let filters = prepare_filters(index, spec, &mut warnings)?;
+    let has_terms = !matches!(matcher, Matcher::None);
+    let mut reader = if has_terms && spec.target != SearchTarget::Component {
+        Some(RawReader::new(snapshot)?)
+    } else {
+        None
+    };
+    let mut rows = Vec::new();
+    let mut buffer = Vec::new();
+    for row in 0..index.len() {
+        if row % 65_536 == 0 {
+            cancel.check()?;
+        }
+        if !passes(index, spec, &filters, row) {
+            continue;
+        }
+        if has_terms {
+            let view = index.event(row);
+            let raw: &[u8] = match reader.as_mut() {
+                Some(reader) => reader.read(view.byte_start(), view.byte_len())?,
+                None => &[],
+            };
+            let hay = haystack(
+                spec.target,
+                view.component(),
+                raw,
+                view.message_offset(),
+                &mut buffer,
+            );
+            if !matcher.is_match(hay) {
+                continue;
+            }
+        }
+        if rows.len() == max_rows {
+            return Err(Error::ResourceLimit(format!(
+                "more than {max_rows} events match; narrow the time window or add filters"
+            )));
+        }
+        rows.push(row);
+    }
+    if let Some(reader) = reader {
+        reader.finish()?;
+    }
+    Ok((rows, warnings))
+}
+
 /// A match kept for relevance ordering.
 struct Hit {
     row: usize,

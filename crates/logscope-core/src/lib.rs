@@ -8,6 +8,7 @@
 //!
 //! The `profiles` module and relevance ranking arrive in M4 (spec section 3.1).
 
+pub mod config;
 pub mod engine;
 pub mod formats;
 pub mod ingest;

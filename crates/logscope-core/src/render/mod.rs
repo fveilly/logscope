@@ -274,6 +274,38 @@ mod tests {
         assert!(page.text.contains("more item(s) omitted"));
     }
 
+    proptest::proptest! {
+        /// The cap holds for any items, limits and reserve (spec section 9.2, M5 acceptance).
+        #[test]
+        fn json_pages_never_exceed_the_cap(
+            sizes in proptest::collection::vec(0usize..3_000, 0..60),
+            max_bytes in 256usize..20_000,
+            max_tokens in 64u64..5_000,
+            reserve in 0usize..400,
+            text in "[a-zé\"\\\\\n ]{0,40}",
+        ) {
+            let limits = Limits::resolve(Some(max_bytes), Some(max_tokens));
+            let items: Vec<Value> = sizes
+                .iter()
+                .map(|n| json!({"t": format!("{text}{}", "x".repeat(*n))}))
+                .collect();
+            let mut env = Map::new();
+            env.insert("schema_version".into(), json!(1));
+            env.insert("warnings".into(), json!([text.clone()]));
+            let page = json_page_reserving(env, items, &limits, reserve);
+            // With items, the page always leaves the reserved room.
+            proptest::prop_assert!(page.included == 0 || page.text.len() + reserve <= limits.byte_cap());
+            // Without reserve, even an empty page fits (the envelope is smaller than the
+            // smallest cap).
+            if reserve == 0 {
+                proptest::prop_assert!(page.text.len() <= limits.byte_cap());
+            }
+            proptest::prop_assert_eq!(page.included + page.omitted, sizes.len());
+            let v: Value = serde_json::from_str(&page.text).unwrap();
+            proptest::prop_assert_eq!(v["data"].as_array().unwrap().len(), page.included);
+        }
+    }
+
     #[test]
     fn truncation_is_char_safe() {
         let (t, cut) = truncate("ééééé", 3);

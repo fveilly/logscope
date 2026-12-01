@@ -147,3 +147,60 @@ fn filters_apply_to_both_sides_and_the_same_snapshot_is_refused() {
         Err(Error::InvalidQuery(_))
     ));
 }
+
+/// A buffer that drains to zero and a latency that spikes, in patterns both runs share.
+fn playback(bad: bool) -> Vec<(char, &'static str, String)> {
+    let mut lines = Vec::new();
+    for i in 0..100u32 {
+        let buffer = if bad && i >= 60 {
+            f64::from(100 - i) * 0.1 - 2.0
+        } else {
+            5.0 + f64::from(i % 5) * 0.5
+        }
+        .max(0.0);
+        lines.push(('I', "Player", format!("buffer level {buffer:.2}s")));
+        let latency = if bad && i == 70 { 4_000 } else { 80 + i % 20 };
+        lines.push(('I', "Net", format!("request done in {latency} ms")));
+        lines.push(('I', "Decoder", format!("frame {i} rendered")));
+    }
+    lines
+}
+
+#[test]
+fn value_changes_of_shared_patterns() {
+    let (_g, good) = open(&playback(false));
+    let (_b, bad) = open(&playback(true));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    let kinds: Vec<(ChangeKind, Option<&str>)> = c
+        .changes
+        .iter()
+        .map(|ch| (ch.kind, ch.component.as_deref()))
+        .collect();
+    assert!(
+        kinds.contains(&(ChangeKind::ReachesZero, Some("Player"))),
+        "{kinds:?}"
+    );
+    assert!(
+        kinds.contains(&(ChangeKind::AboveRange, Some("Net"))),
+        "{kinds:?}"
+    );
+    // The frame counter moves on both sides but is not a change.
+    assert!(!kinds.iter().any(|k| k.1 == Some("Decoder")), "{kinds:?}");
+    let zero = c
+        .changes
+        .iter()
+        .find(|ch| ch.kind == ChangeKind::ReachesZero)
+        .unwrap();
+    let v = zero.values.unwrap();
+    assert_eq!(v.target.first_zero, Some(v.target_row));
+    assert!(v.baseline.min.0 > 0.0);
+    assert!(bad.index.event(v.target_row).line_start() > 0);
+    let spike = c
+        .changes
+        .iter()
+        .find(|ch| ch.kind == ChangeKind::AboveRange)
+        .unwrap()
+        .values
+        .unwrap();
+    assert_eq!(spike.target.max.0, 4_000.0);
+}

@@ -1165,14 +1165,14 @@ Not taken from RTK: rewriting by default and command denylists (LogScope only wr
 
 - [ ] Snapshot collections, per-source filters and a timeline with multiple clock domains.
 - [ ] Alignment through anchors/IDs, uncertainty and an explicit unaligned mode.
-- [ ] Scenario comparison: patterns, states, latencies, new errors, metrics. *Patterns and new errors done (new, missing, more, fewer; robust scale; components); states, latencies and metrics remain.*
+- [ ] Scenario comparison: patterns, states, latencies, new errors, metrics. *Patterns and new errors done (new, missing, more, fewer; robust scale; components); numbers of shared patterns too (reaches zero, above or below range, shifted), which covers latencies and levels written in messages. Profile metrics, state transitions and numbers in structured attributes remain.*
 - [ ] Before/after comparison of command captures: native results, diagnostics, tests, conditions and comparability limits; driven by IDs without full re-reading. *`logscope compare cap_a cap_b` (or `:stderr`) with outcome, completeness and the Cargo outcome line of each; run conditions are not recorded yet.*
 - [x] `compare` CLI, typed extension of MCP views without multiplying tools. *`logscope compare` and `inspect view=compare` (`baseline`, `source`).*
 - [ ] Tests with desynchronised files, reused PIDs, scenarios with different versions and incomplete logs.
 
 **Acceptance:** compare a successful playback with a failing one and find the annotated divergences; evidence from both sides; no merging of clocks or components without justification.
 
-*Status (part 1, [ADR-0025](adr/0025-run-comparison.md), [report](benchmarks/2026-12-01-m9-compare.md)): each corpus incident compared with a healthy run of the same scenario (distractors kept in both) shows 13 of 19 essential lines in its top 5 changes and 15 in its top 15, with no distractor; the misses are value or state changes inside patterns both runs share. Remaining: metrics, states and latencies, the multi-source timeline across clock domains, alignment by anchors, run conditions, and tests with desynchronised files, reused PIDs and different versions.*
+*Status (part 1, [ADR-0025](adr/0025-run-comparison.md), [report](benchmarks/2026-12-01-m9-compare.md)): each corpus incident compared with a healthy run of the same scenario (distractors kept in both) shows 13 of 19 essential lines in its top 5 changes and 15 in its top 15, with no distractor.* *Part 2: value changes of the numbers of shared patterns bring the top 15 to 16 of 19 (the i01 buffer reaching zero); the misses left are a timeout the evaluation's healthy run keeps, a template both runs share, and where a capture starts. Remaining: profile metrics, state transitions and attribute numbers, the multi-source timeline across clock domains, alignment by anchors, run conditions, and tests with desynchronised files, reused PIDs and different versions.*
 
 ### M10 — Backend catalogue extension
 

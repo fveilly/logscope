@@ -10,7 +10,11 @@
 //! - `missing`: patterns of the baseline expected at least [`MIN_EXPECTED_MISSING`] times in
 //!   the target and never seen there;
 //! - `more` / `fewer`: patterns of both whose target count differs from the expected one by a
-//!   factor of at least [`MIN_RATIO`] and by at least [`MIN_DIFFERENCE`] events.
+//!   factor of at least [`MIN_RATIO`] and by at least [`MIN_DIFFERENCE`] events;
+//! - value changes of a number of a pattern both sources share (part 2): it reaches zero in
+//!   the target only (`reaches_zero`), goes at least twice above the baseline's maximum
+//!   (`above_range`) or below half its minimum (`below_range`), or its mean moves by a factor
+//!   of 2 (`shifted`). Counters (values that never decrease in the target) are skipped.
 //!
 //! Changes are ordered by a deterministic score (severity, then strength of the change);
 //! every change points to its first and last occurrence on each side. A difference is never
@@ -51,6 +55,37 @@ pub enum ChangeKind {
     Missing,
     More,
     Fewer,
+    ReachesZero,
+    AboveRange,
+    BelowRange,
+    Shifted,
+}
+
+/// Numbers tracked per pattern (in message order).
+pub const MAX_VALUE_SLOTS: usize = 4;
+/// Values needed on each side before a value change is reported.
+pub const MIN_VALUE_POINTS: u64 = 5;
+
+/// Statistics of one number of a pattern on one side; rows are that side's.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct SlotStats {
+    pub points: u64,
+    pub min: (f64, usize),
+    pub max: (f64, usize),
+    pub mean: f64,
+    pub first_zero: Option<usize>,
+}
+
+/// A number of a shared pattern whose values changed.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct ValueChange {
+    /// Position of the number in the message (0 = first number).
+    pub slot: usize,
+    pub baseline: SlotStats,
+    pub target: SlotStats,
+    /// Event showing the change on each side (the zero, the maximum or the minimum).
+    pub baseline_row: usize,
+    pub target_row: usize,
 }
 
 /// Occurrences of a pattern in one source (rows of that source's index).
@@ -72,6 +107,8 @@ pub struct PatternChange {
     /// Baseline count scaled to the target (0 for `new`).
     pub expected: f64,
     pub score: f64,
+    /// Value changes only.
+    pub values: Option<ValueChange>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -121,10 +158,131 @@ pub struct Comparison {
     pub warnings: Vec<String>,
 }
 
+#[derive(Clone, Copy)]
+struct SlotAcc {
+    points: u64,
+    min: (f64, usize),
+    max: (f64, usize),
+    sum: f64,
+    first_zero: Option<usize>,
+    prev: f64,
+    non_decreasing: bool,
+}
+
+impl SlotAcc {
+    fn new(v: f64, row: usize) -> Self {
+        Self {
+            points: 1,
+            min: (v, row),
+            max: (v, row),
+            sum: v,
+            first_zero: (v == 0.0).then_some(row),
+            prev: v,
+            non_decreasing: true,
+        }
+    }
+
+    fn add(&mut self, v: f64, row: usize) {
+        self.points += 1;
+        if v < self.min.0 {
+            self.min = (v, row);
+        }
+        if v > self.max.0 {
+            self.max = (v, row);
+        }
+        self.sum += v;
+        if v == 0.0 && self.first_zero.is_none() {
+            self.first_zero = Some(row);
+        }
+        if v < self.prev {
+            self.non_decreasing = false;
+        }
+        self.prev = v;
+    }
+
+    fn stats(&self) -> SlotStats {
+        SlotStats {
+            points: self.points,
+            min: self.min,
+            max: self.max,
+            mean: self.sum / self.points as f64,
+            first_zero: self.first_zero,
+        }
+    }
+
+    /// A counter, position or clock: never decreases, and moves.
+    fn is_counter(&self) -> bool {
+        self.non_decreasing && self.max.0 > self.min.0
+    }
+}
+
+/// Numbers of a message, in order: decimal numbers standing alone or followed by a short
+/// unit (`120`, `-110`, `29.24s`, `5000ms`). Digits inside identifiers (`seg_00015`,
+/// `0x1f`, `3f9a0c12`, `1920x1080`, `v1.2`) are not numbers.
+pub fn numbers(message: &[u8]) -> Vec<f64> {
+    let m = &message[..message.len().min(256)];
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < m.len() && out.len() < MAX_VALUE_SLOTS {
+        let glued = i > 0 && (m[i - 1].is_ascii_alphanumeric() || matches!(m[i - 1], b'_' | b'.'));
+        if !m[i].is_ascii_digit() || glued {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < m.len() && m[i].is_ascii_digit() {
+            i += 1;
+        }
+        if i + 1 < m.len() && m[i] == b'.' && m[i + 1].is_ascii_digit() {
+            i += 1;
+            while i < m.len() && m[i].is_ascii_digit() {
+                i += 1;
+            }
+        }
+        let end = i;
+        let mut j = i;
+        while j < m.len() && (m[j].is_ascii_alphanumeric() || m[j] == b'_') {
+            j += 1;
+        }
+        let suffix = &m[end..j];
+        i = j;
+        let unit = suffix.is_empty()
+            || (suffix.len() <= 3
+                && suffix.iter().all(u8::is_ascii_alphabetic)
+                && !matches!(suffix[0], b'x' | b'X'));
+        if !unit {
+            continue;
+        }
+        let negative = start > 0
+            && m[start - 1] == b'-'
+            && (start < 2 || !m[start - 2].is_ascii_alphanumeric());
+        if let Some(v) = std::str::from_utf8(&m[start..end])
+            .ok()
+            .and_then(|t| t.parse::<f64>().ok())
+        {
+            out.push(if negative { -v } else { v });
+        }
+    }
+    out
+}
+
 struct Group {
     component: u32,
     severity: u8,
     occ: Occurrences,
+    slots: Vec<SlotAcc>,
+}
+
+impl Group {
+    fn add_values(&mut self, message: &[u8], row: usize) {
+        for (i, v) in numbers(message).into_iter().enumerate() {
+            if i < self.slots.len() {
+                self.slots[i].add(v, row);
+            } else {
+                self.slots.push(SlotAcc::new(v, row));
+            }
+        }
+    }
 }
 
 struct Side {
@@ -176,20 +334,21 @@ fn collect(
             Some(g) => {
                 g.occ.count += 1;
                 g.occ.last = row;
+                g.add_values(message, row);
             }
             None if len < MAX_PATTERNS => {
-                groups.insert(
-                    key,
-                    Group {
-                        component,
-                        severity: sev,
-                        occ: Occurrences {
-                            count: 1,
-                            first: row,
-                            last: row,
-                        },
+                let mut g = Group {
+                    component,
+                    severity: sev,
+                    occ: Occurrences {
+                        count: 1,
+                        first: row,
+                        last: row,
                     },
-                );
+                    slots: Vec::new(),
+                };
+                g.add_values(message, row);
+                groups.insert(key, g);
             }
             None => untracked += 1,
         }
@@ -219,6 +378,17 @@ fn score(kind: ChangeKind, severity: u8, target: f64, expected: f64) -> f64 {
         ChangeKind::New => w * (0.7 + 0.3 * strength(target, 20.0)),
         // A routine message that stops is a strong signal whatever its severity.
         ChangeKind::Missing => w.max(0.5) * (0.5 + 0.3 * strength(expected, 20.0)),
+        ChangeKind::ReachesZero => w.max(0.5) * 0.9,
+        ChangeKind::AboveRange | ChangeKind::BelowRange => {
+            // `target` and `expected` carry the extreme values here.
+            let ratio = if kind == ChangeKind::AboveRange {
+                target / expected.max(f64::MIN_POSITIVE)
+            } else {
+                expected / target.max(f64::MIN_POSITIVE)
+            };
+            w.max(0.4) * (0.5 + 0.3 * (ratio.ln() / 16f64.ln()).clamp(0.0, 1.0))
+        }
+        ChangeKind::Shifted => w.max(0.3) * 0.5,
         ChangeKind::More | ChangeKind::Fewer => {
             let ratio = (target + 1.0) / (expected + 1.0);
             let s = (ratio.ln().abs() / 16f64.ln()).min(1.0);
@@ -226,6 +396,62 @@ fn score(kind: ChangeKind, severity: u8, target: f64, expected: f64) -> f64 {
             w * factor * (0.5 + 0.5 * s)
         }
     }
+}
+
+/// Value changes between the numbers of a pattern on both sides, one per slot at most.
+fn value_changes(b: &Group, t: &Group) -> Vec<(ChangeKind, ValueChange, f64)> {
+    let mut out = Vec::new();
+    for (slot, (bs, ts)) in b.slots.iter().zip(&t.slots).enumerate() {
+        if bs.points < MIN_VALUE_POINTS || ts.points < MIN_VALUE_POINTS || ts.is_counter() {
+            continue;
+        }
+        let (bst, tst) = (bs.stats(), ts.stats());
+        let change = |kind, baseline_row, target_row, strength| {
+            (
+                kind,
+                ValueChange {
+                    slot,
+                    baseline: bst,
+                    target: tst,
+                    baseline_row,
+                    target_row,
+                },
+                strength,
+            )
+        };
+        if let (Some(zero), None) = (tst.first_zero, bst.first_zero)
+            && bst.min.0 > 0.0
+        {
+            out.push(change(ChangeKind::ReachesZero, bst.min.1, zero, 0.0));
+            continue;
+        }
+        if bst.min.0 < 0.0 || tst.min.0 < 0.0 {
+            continue;
+        }
+        if bst.max.0 > 0.0 && tst.max.0 >= 2.0 * bst.max.0 {
+            out.push(change(
+                ChangeKind::AboveRange,
+                bst.max.1,
+                tst.max.1,
+                tst.max.0 / bst.max.0,
+            ));
+        } else if bst.min.0 > 0.0 && tst.min.0 <= bst.min.0 / 2.0 {
+            out.push(change(
+                ChangeKind::BelowRange,
+                bst.min.1,
+                tst.min.1,
+                bst.min.0 / tst.min.0.max(f64::MIN_POSITIVE),
+            ));
+        } else if bst.mean > 0.0 && tst.mean > 0.0 {
+            let ratio = tst.mean / bst.mean;
+            if ratio >= 2.0 {
+                out.push(change(ChangeKind::Shifted, bst.max.1, tst.max.1, ratio));
+            } else if ratio <= 0.5 {
+                out.push(change(ChangeKind::Shifted, bst.min.1, tst.min.1, ratio));
+            }
+        }
+    }
+    out
 }
 
 fn components(
@@ -354,8 +580,25 @@ pub fn compare(
                 target: Some(t.occ),
                 expected: 0.0,
                 score: score(ChangeKind::New, t.severity, tc, 0.0),
+                values: None,
             }),
             Some(b) => {
+                for (kind, values, _) in value_changes(b, t) {
+                    let (bv, tv) = match kind {
+                        ChangeKind::BelowRange => (values.baseline.min.0, values.target.min.0),
+                        _ => (values.baseline.max.0, values.target.max.0),
+                    };
+                    changes.push(PatternChange {
+                        kind,
+                        component: component_name(&target.index, t.component),
+                        severity: t.severity,
+                        baseline: Some(b.occ),
+                        target: Some(t.occ),
+                        expected: b.occ.count as f64 * scale,
+                        score: score(kind, t.severity, tv, bv),
+                        values: Some(values),
+                    });
+                }
                 let expected = b.occ.count as f64 * scale;
                 let ratio = (tc + 1.0) / (expected + 1.0);
                 let kind = if ratio >= MIN_RATIO {
@@ -376,6 +619,7 @@ pub fn compare(
                     target: Some(t.occ),
                     expected,
                     score: score(kind, t.severity, tc, expected),
+                    values: None,
                 });
             }
         }
@@ -396,6 +640,7 @@ pub fn compare(
             target: None,
             expected,
             score: score(ChangeKind::Missing, b.severity, 0.0, expected),
+            values: None,
         });
     }
     let first_row = |c: &PatternChange| c.target.or(c.baseline).map_or(usize::MAX, |o| o.first);
@@ -468,4 +713,20 @@ pub fn compare(
         notes,
         warnings,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_skip_identifiers_and_keep_units() {
+        assert_eq!(
+            numbers(b"seg_00015.m4s downloaded in 120ms, buffer 29.24s err=-110"),
+            [120.0, 29.24, -110.0]
+        );
+        assert!(numbers(b"id 3f9a0c12 addr 0x1f mode 1920x1080p60 v1.2 a692").is_empty());
+        assert_eq!(numbers(b"pool 20/20 waiters=7"), [20.0, 20.0, 7.0]);
+        assert_eq!(numbers(b"1 2 3 4 5 6").len(), MAX_VALUE_SLOTS);
+    }
 }

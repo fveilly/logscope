@@ -705,3 +705,40 @@ fn compare_two_runs() {
     );
     assert_eq!(run(&home, &["compare", &good, &good]).code, 1);
 }
+
+#[test]
+fn compare_reports_value_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let log = |drain: bool| -> String {
+        (0..60u32)
+            .map(|i| {
+                let level = if drain && i >= 30 {
+                    60 - 2 * i.min(30)
+                } else {
+                    40 + i % 5
+                };
+                format!(
+                    "11-20 10:00:{:02}.000  100  200 I Player: buffer level {level}\n",
+                    i % 60
+                )
+            })
+            .collect()
+    };
+    let good = write(dir.path(), "good.log", &log(false));
+    let bad = write(dir.path(), "bad.log", &log(true));
+    let out = run(&home, &["compare", &good, &bad]);
+    assert_eq!(out.code, 0, "{}", out.stderr);
+    assert!(out.stdout.contains("reaches_zero"), "{}", out.stdout);
+    assert!(
+        out.stdout.contains("number 0: baseline 40.0..44.0"),
+        "{}",
+        out.stdout
+    );
+    let json = json(&run(&home, &["compare", &good, &bad, "--json"]));
+    let v = &json["data"][0]["values"];
+    assert_eq!(v["target"]["min"], 0.0, "{json}");
+    let at = v["target_at"].as_str().unwrap();
+    let ev = run(&home, &["evidence", &bad, "-e", at]);
+    assert!(ev.stdout.contains("buffer level 0"), "{}", ev.stdout);
+}

@@ -1612,17 +1612,38 @@ pub fn run_compare(
                     )
                 }
             };
-            format!(
-                "{:.2} {:<7} {} {}: {}\n     baseline {} | target {} (expected {})",
+            let head = format!(
+                "{:.2} {:<7} {} {}: {}",
                 i["score"].as_f64().unwrap_or(0.0),
                 i["kind"].as_str().unwrap_or(""),
                 i["sev"].as_str().unwrap_or("-"),
                 i["component"].as_str().unwrap_or("<none>"),
                 i["message"].as_str().unwrap_or(""),
-                side(&i["baseline"]),
-                side(&i["target"]),
-                i["expected"]
-            )
+            );
+            let v = &i["values"];
+            if v.is_object() {
+                let range = |s: &Value| {
+                    format!(
+                        "{}..{} (mean {}, {} values)",
+                        s["min"], s["max"], s["mean"], s["points"]
+                    )
+                };
+                format!(
+                    "{head}\n     number {}: baseline {} at {} | target {} at {}",
+                    v["slot"],
+                    range(&v["baseline"]),
+                    v["baseline_at"].as_str().unwrap_or(""),
+                    range(&v["target"]),
+                    v["target_at"].as_str().unwrap_or("")
+                )
+            } else {
+                format!(
+                    "{head}\n     baseline {} | target {} (expected {})",
+                    side(&i["baseline"]),
+                    side(&i["target"]),
+                    i["expected"]
+                )
+            }
         })
         .collect();
     let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();

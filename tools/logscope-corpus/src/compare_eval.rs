@@ -38,6 +38,8 @@ pub struct IncidentResult {
     pub missing: usize,
     pub more: usize,
     pub fewer: usize,
+    /// Value changes of shared patterns (reaches_zero, above_range, below_range, shifted).
+    pub values: usize,
     pub essential_total: usize,
     /// Essential lines shown by the top 5 and top 15 changes.
     pub essential_shown: [usize; 2],
@@ -100,8 +102,13 @@ pub fn evaluate(scratch: &Path) -> Result<CompareReport> {
             c.changes
                 .iter()
                 .take(n)
-                .filter_map(|ch| ch.target)
-                .flat_map(|o| [line(o.first), line(o.last)])
+                .flat_map(|ch| {
+                    let mut rows: Vec<usize> =
+                        ch.target.map_or(Vec::new(), |o| vec![o.first, o.last]);
+                    rows.extend(ch.values.map(|v| v.target_row));
+                    rows
+                })
+                .map(line)
                 .collect()
         };
         let count = |kind: ChangeKind| c.changes.iter().filter(|ch| ch.kind == kind).count();
@@ -117,6 +124,10 @@ pub fn evaluate(scratch: &Path) -> Result<CompareReport> {
             missing: count(ChangeKind::Missing),
             more: count(ChangeKind::More),
             fewer: count(ChangeKind::Fewer),
+            values: count(ChangeKind::ReachesZero)
+                + count(ChangeKind::AboveRange)
+                + count(ChangeKind::BelowRange)
+                + count(ChangeKind::Shifted),
             essential_total: essential.len(),
             essential_shown: TOP.map(|n| shown(n).intersection(&essential).count()),
             distractors_shown: TOP.map(|n| shown(n).intersection(&distractors).count()),
@@ -124,13 +135,14 @@ pub fn evaluate(scratch: &Path) -> Result<CompareReport> {
             first_new_problem_essential: first_line.is_some_and(|l| essential.contains(&l)),
         };
         println!(
-            "{:<32} changes {:>3} (new {:>3}, missing {:>2}, more {:>2}, fewer {:>2})  essential {}/{} top5, {}/{} top15  distractors {}/{}  first problem essential: {}",
+            "{:<32} changes {:>3} (new {:>3}, missing {:>2}, more {:>2}, fewer {:>2}, values {:>2})  essential {}/{} top5, {}/{} top15  distractors {}/{}  first problem essential: {}",
             result.incident,
             result.changes,
             result.new,
             result.missing,
             result.more,
             result.fewer,
+            result.values,
             result.essential_shown[0],
             result.essential_total,
             result.essential_shown[1],

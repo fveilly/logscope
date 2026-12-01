@@ -1,4 +1,4 @@
-# ADR-0025: Comparison of two runs (M9, part 1)
+# ADR-0025: Comparison of two runs (M9, parts 1 and 2)
 
 - Status: Accepted
 - Date: 2026-12-01
@@ -33,6 +33,18 @@ The median resists a flood of errors in one run, which would distort the event r
 | `new` | pattern absent from the baseline |
 | `missing` | baseline pattern expected at least 3 times in the target (scaled count) and absent from it |
 | `more` / `fewer` | in both, target count at least 4 times above or below the expected count, and differing by at least 5 events |
+| `reaches_zero` | a number of a shared pattern is zero in the target, never in the baseline, whose minimum is positive |
+| `above_range` / `below_range` | a number of a shared pattern goes to at least twice the baseline's maximum, or to at most half its minimum (non-negative values) |
+| `shifted` | the mean of a number of a shared pattern moves by a factor of 2 or more, within the baseline's range |
+
+**Value changes (part 2).** The numbers of a message are the decimal numbers standing alone or followed by a unit of at most 3 letters, such as `120`, `-110`, `29.24s` or `5000ms`. Digits inside identifiers are not numbers: `seg_00015`, `0x1f`, `3f9a0c12`, `1920x1080`, `v1.2`.
+
+- **Tracking:** the first 4 numbers of each pattern are tracked by position, on each side: count, minimum and maximum with their events, mean, and the first zero.
+- **When compared:** a slot needs at least 5 values on each side.
+- **Counters:** a slot whose values never decrease in the target is a counter, a position or a clock, and is skipped.
+- **One kind per slot:** at most one value change is reported per slot, the first that applies in the order of the table.
+- **Evidence:** the change points to the event that carries it on each side (the zero, the maximum or the minimum), and its message is the target's.
+- **Generic:** this covers latencies and levels written in messages without any profile. Profile metrics and state transitions (`MetricSeries`, `TransitionSeries`) are not compared, and neither are numbers held in structured attributes.
 
 Each change carries:
 
@@ -63,10 +75,14 @@ It names differences, never causes.
 
 `logscope-corpus compare-eval` compares each incident with a healthy run of the same scenario: the incident without its essential, supporting and consequence records. The distractors stay in both runs, as they would in a real pair.
 
-- Over the 6 incidents, the top 5 changes show 13 of the 19 essential lines and the top 15 show 15 of them.
+- Over the 6 incidents, the top 5 changes show 13 of the 19 essential lines and the top 15 show 16 of them (15 before value changes).
+- The single value change found is the playback buffer reaching zero in i01, one of its essential lines.
 - No distractor appears.
 - The first new problem is an essential line in 4 incidents.
-- The missed lines are changes inside patterns both runs share (a buffer value reaching zero, a timeout whose template already occurs), or a property of the capture itself (where it starts). Comparing metrics and states is the next part.
+- The 3 lines still missed:
+  - in i06, a timeout whose 39 copies the method's "healthy" run keeps, with the pool figures in JSON attributes;
+  - in i03, a warning whose template the healthy run also has;
+  - in i05, a property of the capture itself (where it starts).
 
 See the [report](../benchmarks/2026-12-01-m9-compare.md).
 
@@ -75,9 +91,8 @@ See the [report](../benchmarks/2026-12-01-m9-compare.md).
 - A failing run can be read through what it does differently: one call instead of two full explorations.
 - Before and after captures of a test are compared by id, with their exit codes and outcome lines.
 - Both runs of the evaluation share their noise, which favours the comparison: real runs also differ by their noise, where `new` information patterns will be more numerous (they rank below new warnings and errors).
-- Not done in this part:
-  - comparing metrics and state transitions (`MetricSeries`, `TransitionSeries` of the timeline summary);
-  - latencies;
+- Not done yet:
+  - comparing profile metrics and state transitions (`MetricSeries`, `TransitionSeries` of the timeline summary) and numbers in structured attributes;
   - a multi-source timeline across clock domains;
   - alignment by anchors;
   - recording run conditions (versions, devices).

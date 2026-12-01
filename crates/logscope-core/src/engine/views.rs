@@ -258,14 +258,16 @@ pub fn compare_item(
     change: &crate::engine::compare::PatternChange,
     redactions: &mut Redactions,
 ) -> Result<Value> {
-    let (opened, row) = match (change.target, change.baseline) {
-        (Some(t), _) => (target, t.first),
-        (None, Some(b)) => (baseline, b.first),
-        (None, None) => unreachable!("a change has at least one side"),
+    // A value change shows the target event that carries it (the zero or the extreme).
+    let (opened, row) = match (change.values, change.target, change.baseline) {
+        (Some(v), _, _) => (target, v.target_row),
+        (None, Some(t), _) => (target, t.first),
+        (None, None, Some(b)) => (baseline, b.first),
+        (None, None, None) => unreachable!("a change has at least one side"),
     };
     let item = search_item(formats, opened, row, redactions)?;
     let message = item["message"].as_str().unwrap_or("");
-    Ok(json!({
+    let mut out = json!({
         "kind": change.kind,
         "sev": severity_letter(severity_from_code(change.severity)),
         "component": change.component.as_deref().map(|c| redactions.clean(c)),
@@ -274,7 +276,19 @@ pub fn compare_item(
         "target": compare_side(target, change.target),
         "expected": (change.expected * 10.0).round() / 10.0,
         "score": (change.score * 1000.0).round() / 1000.0,
-    }))
+    });
+    if let Some(v) = change.values {
+        let r = |x: f64| (x * 1000.0).round() / 1000.0;
+        let stats = |s: &crate::engine::compare::SlotStats| json!({"min": r(s.min.0), "max": r(s.max.0), "mean": r(s.mean), "points": s.points});
+        out["values"] = json!({
+            "slot": v.slot,
+            "baseline": stats(&v.baseline),
+            "target": stats(&v.target),
+            "baseline_at": baseline.index.event(v.baseline_row).id().to_string(),
+            "target_at": target.index.event(v.target_row).id().to_string(),
+        });
+    }
+    Ok(out)
 }
 
 /// A component of a comparison: `[events, warn, errors]` on each side (null when absent).

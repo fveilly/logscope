@@ -1,0 +1,149 @@
+//! M9 comparison of a good run (baseline) with a failing one (target): new, missing, more
+//! and fewer patterns, scaling robust to a flood, components, and the first new problem.
+
+use std::io::Write;
+
+use logscope_core::engine::compare::{ChangeKind, compare};
+use logscope_core::engine::query::QuerySpec;
+use logscope_core::engine::{OpenOptions, OpenedIndex, open_index};
+use logscope_core::formats::FormatRegistry;
+use logscope_model::{CancelToken, Error};
+
+fn open(lines: &[(char, &str, String)]) -> (tempfile::NamedTempFile, OpenedIndex) {
+    let mut f = tempfile::NamedTempFile::new().unwrap();
+    for (i, (level, tag, msg)) in lines.iter().enumerate() {
+        let ms = i * 10;
+        writeln!(
+            f,
+            "11-20 10:{:02}:{:02}.{:03}  100  200 {level} {tag}: {msg}",
+            ms / 60_000,
+            (ms / 1000) % 60,
+            ms % 1000
+        )
+        .unwrap();
+    }
+    f.flush().unwrap();
+    let opened = open_index(
+        f.path(),
+        &FormatRegistry::with_builtin(),
+        &OpenOptions::default(),
+        &CancelToken::new(),
+    )
+    .unwrap();
+    (f, opened)
+}
+
+/// A playback session: segments downloaded and decoded, heartbeats, a periodic cleanup.
+/// `bad` adds a DRM error, stops the decoder's "frame rendered" lines after the error, and
+/// adds 200 retries; it also logs twice as long (the scale must absorb that).
+fn run(bad: bool) -> Vec<(char, &'static str, String)> {
+    let mut lines = Vec::new();
+    let rounds = if bad { 400 } else { 200 };
+    for i in 0..rounds {
+        lines.push((
+            'I',
+            "Net",
+            format!("segment seg_{i:05}.m4s downloaded in {} ms", 20 + i % 7),
+        ));
+        lines.push(('D', "Heartbeat", format!("alive t={i}")));
+        if !bad || i < 50 {
+            lines.push(('I', "Decoder", format!("frame {i} rendered")));
+        }
+        if i % 25 == 0 {
+            lines.push(('I', "Cleanup", format!("removed {} stale entries", i % 3)));
+        }
+        if bad && i == 50 {
+            lines.push((
+                'E',
+                "MediaDrm",
+                "key request failed: status=403 session=3f9a0c12".to_owned(),
+            ));
+        }
+        if bad && i > 50 && i <= 250 {
+            lines.push(('W', "Net", format!("retry {} for license server", i - 50)));
+        }
+    }
+    lines
+}
+
+#[test]
+fn finds_new_missing_and_more_with_a_robust_scale() {
+    let (_g, good) = open(&run(false));
+    let (_b, bad) = open(&run(true));
+    let cancel = CancelToken::new();
+    let c = compare(&good, &bad, &QuerySpec::default(), &cancel).unwrap();
+
+    // Net, Heartbeat and Cleanup double: the scale is 2, from the shared patterns.
+    assert!(c.scale_from_shared_patterns, "{c:?}");
+    assert!((c.scale - 2.0).abs() < 0.01, "scale {}", c.scale);
+
+    let kinds: Vec<(ChangeKind, Option<&str>)> = c
+        .changes
+        .iter()
+        .map(|ch| (ch.kind, ch.component.as_deref()))
+        .collect();
+    // The DRM error is new and comes first; the retries are new warnings.
+    assert_eq!(kinds[0], (ChangeKind::New, Some("MediaDrm")), "{kinds:?}");
+    assert!(kinds.contains(&(ChangeKind::New, Some("Net"))), "{kinds:?}");
+    // Frames rendered: 400 expected at scale 2, 50 seen: fewer.
+    assert!(
+        kinds.contains(&(ChangeKind::Fewer, Some("Decoder"))),
+        "{kinds:?}"
+    );
+    // Nothing else changed.
+    assert_eq!(c.changes.len(), 3, "{kinds:?}");
+    let drm = &c.changes[0];
+    assert_eq!(drm.target.unwrap().count, 1);
+    assert!(drm.baseline.is_none());
+    assert_eq!(c.first_new_problem, Some(drm.target.unwrap().first));
+
+    // Components: MediaDrm is new; Net gains warnings, not errors; Decoder shrinks.
+    let names: Vec<&str> = c.components.iter().map(|x| x.name.as_str()).collect();
+    assert_eq!(names[0], "MediaDrm", "{names:?}");
+    assert!(names.contains(&"Decoder"), "{names:?}");
+    assert!(!names.contains(&"Heartbeat"), "{names:?}");
+    assert!(c.notes.is_empty(), "{:?}", c.notes);
+}
+
+#[test]
+fn missing_patterns_need_enough_expected_occurrences() {
+    // The good run has a periodic `sync done` (40 times) and a single `boot ok`; the bad run
+    // has neither. Only the periodic one is reported missing.
+    let mut good = run(false);
+    for i in 0..40 {
+        good.push(('I', "Sync", format!("sync done in {i} ms")));
+    }
+    good.push(('I', "Boot", "boot ok".to_owned()));
+    let (_g, good) = open(&good);
+    let (_b, bad) = open(&run(true));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    let missing: Vec<&str> = c
+        .changes
+        .iter()
+        .filter(|ch| ch.kind == ChangeKind::Missing)
+        .filter_map(|ch| ch.component.as_deref())
+        .collect();
+    assert_eq!(missing, ["Sync"]);
+    assert_eq!(c.changes_by_kind.get("missing"), Some(&1));
+}
+
+#[test]
+fn filters_apply_to_both_sides_and_the_same_snapshot_is_refused() {
+    let (_g, good) = open(&run(false));
+    let (_b, bad) = open(&run(true));
+    let errors_only = QuerySpec {
+        severity_min: Some(logscope_model::Severity::Warn),
+        ..QuerySpec::default()
+    };
+    let c = compare(&good, &bad, &errors_only, &CancelToken::new()).unwrap();
+    assert_eq!(c.baseline.events, 0);
+    assert!(c.changes.iter().all(|ch| ch.kind == ChangeKind::New));
+    assert!(
+        !c.notes.is_empty(),
+        "no shared pattern: the scale falls back"
+    );
+    assert!(matches!(
+        compare(&good, &good, &QuerySpec::default(), &CancelToken::new()),
+        Err(Error::InvalidQuery(_))
+    ));
+}

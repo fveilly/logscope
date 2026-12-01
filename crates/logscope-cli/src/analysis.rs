@@ -1389,6 +1389,246 @@ pub fn run_anomalies(
     Ok(text_page(&header, &lines, &footer, &limits))
 }
 
+#[derive(Debug, Args)]
+pub struct CompareArgs {
+    /// Baseline: the good run, or the capture before a fix (a file, `cap_<id>` for its
+    /// stdout or `cap_<id>:stderr`).
+    pub baseline: String,
+    /// Target: the failing run, or the capture after.
+    pub target: String,
+    /// Format id of both sources; detected from the content when omitted.
+    #[arg(long)]
+    pub format: Option<String>,
+    /// Neither read nor write the persistent index cache.
+    #[arg(long)]
+    pub no_cache: bool,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Only these components, on both sides (repeatable, exact name).
+    #[arg(long = "component", short = 'c')]
+    pub components: Vec<String>,
+    /// Minimum severity on both sides: trace, debug, info, warn, error, fatal.
+    #[arg(long)]
+    pub severity_min: Option<String>,
+    /// Only events matching one of these terms, on both sides (repeatable).
+    #[arg(long = "term", short = 't')]
+    pub terms: Vec<String>,
+    /// Changes listed (1 to 100).
+    #[arg(long, default_value_t = 20)]
+    pub limit: usize,
+}
+
+/// A compared side: the file or capture stream, opened, with its capture line if any.
+struct CompareSide {
+    name: String,
+    opened: OpenedIndex,
+    capture: Option<String>,
+}
+
+fn compare_side(
+    spec: &str,
+    args: &CompareArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<CompareSide> {
+    let (file, capture) = match crate::run::capture_stream(spec)? {
+        Some((path, manifest)) => {
+            let spool = path.parent().map(PathBuf::from).unwrap_or_default();
+            (path, Some(crate::run::capture_line(&manifest, &spool)))
+        }
+        None => (PathBuf::from(spec), None),
+    };
+    let source = SourceArgs {
+        file,
+        format: args.format.clone(),
+        options: Vec::new(),
+        no_cache: args.no_cache,
+    };
+    let opened = open(&source, registry, cancel)?;
+    let name = if capture.is_some() {
+        spec.to_owned()
+    } else {
+        source
+            .file
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    Ok(CompareSide {
+        name,
+        opened,
+        capture,
+    })
+}
+
+fn compare_side_json(s: &CompareSide, stats: &logscope_core::engine::compare::SideStats) -> Value {
+    json!({
+        "name": s.name,
+        "snapshot": s.opened.snapshot.id.short(),
+        "format": s.opened.meta.backend_id,
+        "events": stats.events,
+        "severity": stats.severity,
+        "patterns": stats.patterns,
+        "capture": s.capture,
+    })
+}
+
+fn compare_side_line(
+    label: &str,
+    s: &CompareSide,
+    stats: &logscope_core::engine::compare::SideStats,
+) -> String {
+    let mut line = format!(
+        "{label}: {}  snapshot {}  format {}  {} event(s)",
+        s.name,
+        s.opened.snapshot.id.short(),
+        s.opened.meta.backend_id,
+        stats.events
+    );
+    if let Some(capture) = &s.capture {
+        line.push_str(&format!("\n  {capture}"));
+    }
+    line
+}
+
+/// `logscope compare <baseline> <target>`: patterns new, missing, more or less frequent in
+/// the target, and the components that changed (M9, ADR-0025).
+pub fn run_compare(
+    args: &CompareArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<Page> {
+    use logscope_core::engine::compare::{SCALE_METHOD, compare};
+    use logscope_core::engine::views::{compare_component_item, compare_item};
+    let base = compare_side(&args.baseline, args, registry, cancel)?;
+    let target = compare_side(&args.target, args, registry, cancel)?;
+    let query = QuerySpec {
+        components: ComponentFilter {
+            include: args.components.clone(),
+            exclude: Vec::new(),
+        },
+        severity_min: args
+            .severity_min
+            .as_deref()
+            .map(parse_severity)
+            .transpose()?,
+        terms: args.terms.clone(),
+        ..QuerySpec::default()
+    };
+    let c = compare(&base.opened, &target.opened, &query, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let items = c
+        .changes
+        .iter()
+        .take(args.limit.clamp(1, 100))
+        .map(|ch| compare_item(registry, &base.opened, &target.opened, ch, &mut redactions))
+        .collect::<Result<Vec<Value>>>()?;
+    let components: Vec<Value> = c
+        .components
+        .iter()
+        .take(10)
+        .map(|x| compare_component_item(x, &mut redactions))
+        .collect();
+    let first_new_problem = c
+        .first_new_problem
+        .map(|r| target.opened.index.event(r).id().to_string());
+    let mut warnings = source_warnings(&base.opened);
+    warnings.extend(source_warnings(&target.opened));
+    warnings.extend(c.warnings.iter().cloned());
+    let warnings = bounded_warnings(&warnings, &mut redactions);
+    let notes: Vec<String> = c.notes.iter().map(|n| redactions.clean(n)).collect();
+    if args.output.json {
+        let mut e = Map::new();
+        e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
+        e.insert("kind".into(), json!("compare"));
+        e.insert("baseline".into(), compare_side_json(&base, &c.baseline));
+        e.insert("target".into(), compare_side_json(&target, &c.target));
+        e.insert(
+            "scale".into(),
+            json!({"factor": (c.scale * 1000.0).round() / 1000.0, "from_shared_patterns": c.scale_from_shared_patterns, "shared_patterns": c.shared_patterns, "method": SCALE_METHOD}),
+        );
+        e.insert("changes_total".into(), json!(c.changes.len()));
+        e.insert("changes_by_kind".into(), json!(c.changes_by_kind));
+        e.insert("first_new_problem".into(), json!(first_new_problem));
+        e.insert("components".into(), json!(components));
+        e.insert("notes".into(), json!(notes));
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let kinds: Vec<String> = c
+        .changes_by_kind
+        .iter()
+        .map(|(k, n)| format!("{k} {n}"))
+        .collect();
+    let mut header = vec![
+        compare_side_line("baseline", &base, &c.baseline),
+        compare_side_line("target", &target, &c.target),
+        format!(
+            "scale {:.3} ({}); {} change(s){}",
+            c.scale,
+            if c.scale_from_shared_patterns {
+                format!("median of {} shared patterns", c.shared_patterns)
+            } else {
+                "event ratio".to_owned()
+            },
+            c.changes.len(),
+            if kinds.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", kinds.join(", "))
+            }
+        ),
+    ];
+    if let Some(id) = &first_new_problem {
+        header.push(format!("first new problem in the target: {id}"));
+    }
+    for comp in &components {
+        let side = |v: &Value| {
+            v.as_array().map_or("-".to_owned(), |a| {
+                format!("{} ev, {} warn, {} err", a[0], a[1], a[2])
+            })
+        };
+        header.push(format!(
+            "  component {}: baseline {} | target {}",
+            comp["component"].as_str().unwrap_or(""),
+            side(&comp["baseline"]),
+            side(&comp["target"])
+        ));
+    }
+    header.extend(notes.iter().map(|n| format!("note: {n}")));
+    header.push("differences, not causes: read both sides with `logscope evidence`".to_owned());
+    let lines: Vec<String> = items
+        .iter()
+        .map(|i| {
+            let side = |v: &Value| {
+                if v.is_null() {
+                    "-".to_owned()
+                } else {
+                    format!(
+                        "{}x {}..{}",
+                        v["count"],
+                        v["first"].as_str().unwrap_or(""),
+                        v["last"].as_str().unwrap_or("")
+                    )
+                }
+            };
+            format!(
+                "{:.2} {:<7} {} {}: {}\n     baseline {} | target {} (expected {})",
+                i["score"].as_f64().unwrap_or(0.0),
+                i["kind"].as_str().unwrap_or(""),
+                i["sev"].as_str().unwrap_or("-"),
+                i["component"].as_str().unwrap_or("<none>"),
+                i["message"].as_str().unwrap_or(""),
+                side(&i["baseline"]),
+                side(&i["target"]),
+                i["expected"]
+            )
+        })
+        .collect();
+    let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
+    Ok(text_page(&header, &lines, &footer, &limits))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

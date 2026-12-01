@@ -1026,6 +1026,66 @@ pub fn run_command(
     (page.text, result.exit_code())
 }
 
+/// `cap_<id>` (its stdout) or `cap_<id>:stderr` as the spool file of a capture of this
+/// project, with its manifest; `None` when `spec` does not name a capture.
+pub fn capture_stream(spec: &str) -> Result<Option<(std::path::PathBuf, CaptureManifest)>> {
+    if !spec.starts_with("cap_") {
+        return Ok(None);
+    }
+    let (id, stream) = match spec.split_once(':') {
+        Some((id, "stdout")) => (id, StreamKind::Stdout),
+        Some((id, "stderr")) => (id, StreamKind::Stderr),
+        Some(_) => {
+            return Err(Error::InvalidQuery(format!(
+                "`{spec}`: use cap_<id>, cap_<id>:stdout or cap_<id>:stderr"
+            )));
+        }
+        None => (spec, StreamKind::Stdout),
+    };
+    let id: CaptureId = id.parse()?;
+    let (registry, state_dir, project_key) = open_registry()?;
+    let record = registry.capture(&id)?;
+    if record.project_root != project_key {
+        return Err(Error::PermissionDenied(format!(
+            "capture {id} belongs to another project"
+        )));
+    }
+    let file = match stream {
+        StreamKind::Stdout => "stdout.log",
+        StreamKind::Stderr => "stderr.log",
+    };
+    Ok(Some((
+        spool_dir(&state_dir, &id).join(file),
+        record.manifest,
+    )))
+}
+
+/// One line on a capture: id, command, outcome, completeness, and the outcome line of a
+/// recognised test or build command.
+pub fn capture_line(manifest: &CaptureManifest, spool: &Path) -> String {
+    let mut command = vec![manifest.invocation.program.clone()];
+    command.extend(manifest.invocation.args.iter().cloned());
+    let mut line = format!(
+        "capture {}: `{}` {}",
+        manifest.capture_id,
+        truncate(&command.join(" "), 120).0,
+        outcome_text(&manifest.outcome)
+    );
+    if !matches!(manifest.completeness, CaptureCompleteness::Complete) {
+        line.push_str(" (capture not complete)");
+    }
+    let streams = [spool.join("stdout.log"), spool.join("stderr.log")];
+    let paths: Vec<&Path> = streams.iter().map(|p| p.as_path()).collect();
+    if let Some(outcome) = crate::outcome::summarize(
+        &manifest.invocation.program,
+        &manifest.invocation.args,
+        &paths,
+    ) {
+        line.push_str(&format!("; outcome: {}", truncate(&outcome, 300).0));
+    }
+    redact(&line).0.into_owned()
+}
+
 fn open_registry() -> Result<(Registry, std::path::PathBuf, String)> {
     let project = project_root_from_env()?;
     let state_dir = default_state_dir()?;

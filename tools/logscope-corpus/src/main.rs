@@ -6,6 +6,7 @@ mod agentic;
 mod baseline;
 mod bench_hooks;
 mod bench_mcp;
+mod compare_eval;
 mod generate;
 mod incidents;
 mod loghub;
@@ -94,6 +95,11 @@ enum Cmd {
         #[arg(long)]
         machine: String,
         #[arg(long, default_value = "bench-out/m81-hooks.json")]
+        out: PathBuf,
+    },
+    /// M9: compares every incident with a healthy run of the same scenario.
+    CompareEval {
+        #[arg(long, default_value = "bench-out/m9-compare.json")]
         out: PathBuf,
     },
     /// M3.5: scripted investigations of every incident through `logscope mcp`.
@@ -278,6 +284,14 @@ fn main() -> Result<()> {
                 .map(|p| p.join("hooks-scratch"))
                 .unwrap_or_else(|| PathBuf::from("hooks-scratch"));
             let report = bench_hooks::hook_benchmark(&logscope, runs.max(1), &machine, &scratch)?;
+            write_json(&out, &report)?;
+        }
+        Cmd::CompareEval { out } => {
+            let scratch = out
+                .parent()
+                .map(|p| p.join("compare-scratch"))
+                .unwrap_or_else(|| PathBuf::from("compare-scratch"));
+            let report = compare_eval::evaluate(&scratch)?;
             write_json(&out, &report)?;
         }
         Cmd::BenchMcp {

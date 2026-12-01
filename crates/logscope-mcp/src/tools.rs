@@ -171,6 +171,7 @@ pub enum ViewParam {
     Anomalies,
     Activity,
     Related,
+    Compare,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -192,8 +193,12 @@ pub struct InspectParams {
     pub investigation_id: String,
     /// overview, components, patterns, activity (histogram), anomalies (bursts, rate
     /// changes, silences, new patterns), related (events sharing identifiers with
-    /// `anchors`) or session.
+    /// `anchors`), compare (`source` against `baseline`) or session.
     pub view: ViewParam,
+    /// compare: label of the baseline source (the good run, or the capture before a fix);
+    /// `source` is the run to explain.
+    #[serde(default)]
+    pub baseline: Option<String>,
     /// related: event ids to expand from (1 to 10).
     #[serde(default)]
     pub anchors: Vec<String>,
@@ -205,16 +210,16 @@ pub struct InspectParams {
     pub source: Option<String>,
     #[serde(default)]
     pub sort: Option<InspectSort>,
-    /// patterns and activity: only these components.
+    /// patterns, activity and compare: only these components.
     #[serde(default)]
     pub components: Vec<String>,
     /// activity and anomalies: number of time buckets, 10 to 120 (default 60).
     #[serde(default)]
     pub buckets: Option<u32>,
-    /// patterns: minimum severity.
+    /// patterns and compare: minimum severity.
     #[serde(default)]
     pub severity_min: Option<SeverityParam>,
-    /// patterns: only events matching one of these terms.
+    /// patterns and compare: only events matching one of these terms.
     #[serde(default)]
     pub terms: Vec<String>,
     /// Rows per page, 1 to 100 (default 30).
@@ -237,7 +242,7 @@ pub struct CloseParams {
 pub fn capabilities() -> Value {
     json!({
         "tools": ["open_investigation", "inspect", "rank_components", "search_events", "timeline", "read_evidence", "manage_captures", "close_investigation"],
-        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "session"],
+        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "compare", "session"],
     })
 }
 
@@ -1251,12 +1256,13 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
         ViewParam::Activity => "activity",
         ViewParam::Anomalies => "anomalies",
         ViewParam::Related => "related",
+        ViewParam::Compare => "compare",
         ViewParam::Session => "session",
     };
     if sort.is_some()
         && matches!(
             params.view,
-            ViewParam::Activity | ViewParam::Anomalies | ViewParam::Related
+            ViewParam::Activity | ViewParam::Anomalies | ViewParam::Related | ViewParam::Compare
         )
     {
         return bad_sort("absent");
@@ -1653,6 +1659,114 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
                 e.insert(
                     "stats".into(),
                     json!({"related_events": found.rows_total, "depth": depth}),
+                );
+                e.insert("next_cursor".into(), json!(page_state.next_cursor));
+                e.insert("complete".into(), json!(page_state.complete));
+                let mut all = warnings.clone();
+                all.extend(page_state.warning.clone());
+                e.insert(
+                    "warnings".into(),
+                    json!(bounded_warnings(&all, &mut redactions)),
+                );
+                e.insert("redactions".into(), json!(redactions.0));
+                call.page(e, items)
+            };
+            let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+            fit_page(
+                next,
+                &positions,
+                |p| format!("k1.{key}.{p}"),
+                params.cursor.as_deref(),
+                items,
+                cap,
+                render,
+            )
+            .0
+        }
+        ViewParam::Compare => {
+            use logscope_core::engine::compare::{SCALE_METHOD, compare};
+            use logscope_core::engine::views::{compare_component_item, compare_item};
+            let Some(baseline_label) = params.baseline.as_deref() else {
+                return Err(Error::InvalidQuery(
+                    "compare needs `baseline` (the good run or the capture before) and `source` (the run to explain)".into(),
+                ));
+            };
+            if params.source.is_none() {
+                return Err(Error::InvalidQuery(
+                    "compare needs `source`: the run to explain (the target)".into(),
+                ));
+            }
+            let base = pick_source(&session, Some(baseline_label), None)?;
+            let target = pick_source(&session, params.source.as_deref(), None)?;
+            let query = QuerySpec {
+                components: ComponentFilter {
+                    include: params.components.clone(),
+                    exclude: Vec::new(),
+                },
+                severity_min: params.severity_min.map(Severity::from),
+                terms: params.terms.clone(),
+                ..QuerySpec::default()
+            };
+            let c = compare(&base.opened, &target.opened, &query, cancel)?;
+            warnings.extend(c.warnings.iter().cloned());
+            let mut hasher = std::hash::DefaultHasher::new();
+            std::hash::Hash::hash(&(&params.components, &params.terms), &mut hasher);
+            std::hash::Hash::hash(&format!("{:?}", params.severity_min), &mut hasher);
+            let key = format!(
+                "{}{}c{:x}",
+                base.opened.snapshot.id.short(),
+                target.opened.snapshot.id.short(),
+                std::hash::Hasher::finish(&hasher) & 0xffff_ffff
+            );
+            let start = list_start(params.cursor.as_deref(), &key)?;
+            let positions: Vec<usize> = (start..c.changes.len()).take(limit).collect();
+            let items = positions
+                .iter()
+                .map(|p| {
+                    compare_item(
+                        &state.formats,
+                        &base.opened,
+                        &target.opened,
+                        &c.changes[*p],
+                        &mut redactions,
+                    )
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let next = (start + positions.len() < c.changes.len() && !positions.is_empty())
+                .then(|| format!("k1.{key}.{}", positions[positions.len() - 1]));
+            let components: Vec<Value> = c
+                .components
+                .iter()
+                .take(10)
+                .map(|x| compare_component_item(x, &mut redactions))
+                .collect();
+            let notes: Vec<String> = c.notes.iter().map(|n| redactions.clean(n)).collect();
+            let first_new_problem = c
+                .first_new_problem
+                .map(|r| target.opened.index.event(r).id().to_string());
+            let side = |s: &LoadedSource, stats: &logscope_core::engine::compare::SideStats| json!({"source": s.label, "snapshot": s.opened.snapshot.id.short(), "events": stats.events, "severity": stats.severity, "patterns": stats.patterns});
+            let baseline_json = side(&base, &c.baseline);
+            let target_json = side(&target, &c.target);
+            let render = |items: Vec<Value>, page_state: &PageState| -> Page {
+                let mut e = e.clone();
+                e.insert("baseline".into(), baseline_json.clone());
+                e.insert("target".into(), target_json.clone());
+                e.insert(
+                    "scale".into(),
+                    json!({"factor": (c.scale * 1000.0).round() / 1000.0, "from_shared_patterns": c.scale_from_shared_patterns, "shared_patterns": c.shared_patterns, "method": SCALE_METHOD}),
+                );
+                e.insert(
+                    "stats".into(),
+                    json!({"changes_total": c.changes.len(), "by_kind": c.changes_by_kind}),
+                );
+                e.insert("first_new_problem".into(), json!(first_new_problem));
+                e.insert("components".into(), json!(components));
+                if !notes.is_empty() {
+                    e.insert("notes".into(), json!(notes));
+                }
+                e.insert(
+                    "note".into(),
+                    json!("differences, not causes: read both sides with read_evidence"),
                 );
                 e.insert("next_cursor".into(), json!(page_state.next_cursor));
                 e.insert("complete".into(), json!(page_state.complete));

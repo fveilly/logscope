@@ -46,6 +46,9 @@ enum Command {
     Anomalies(Box<analysis::AnomaliesArgs>),
     /// Events sharing identifiers (session, request, segment ids...) with anchor events.
     Related(Box<analysis::RelatedArgs>),
+    /// Compares a baseline (good run, capture before) with a target (failing run, capture
+    /// after): new, missing, more and fewer patterns, changed components.
+    Compare(Box<analysis::CompareArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
     /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
@@ -271,6 +274,7 @@ fn main() -> ExitCode {
             Command::Activity(a) => a.output.json,
             Command::Anomalies(a) => a.output.json,
             Command::Related(a) => a.output.json,
+            Command::Compare(a) => a.output.json,
             Command::Profiles(o) => o.json,
             Command::Captures(c) => match &c.action {
                 run::CapturesAction::List { json, .. }
@@ -351,6 +355,10 @@ fn main() -> ExitCode {
         ),
         Command::Related(args) => (
             analysis::run_related(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Compare(args) => (
+            analysis::run_compare(args, &registry, &cancel),
             args.output.json,
         ),
         Command::Profiles(output) => (analysis::run_profiles(output), output.json),

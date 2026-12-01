@@ -237,6 +237,64 @@ pub fn timeline_row(
     Ok(row)
 }
 
+/// One side of a comparison change: count, first and last event ids.
+fn compare_side(opened: &OpenedIndex, occ: Option<crate::engine::compare::Occurrences>) -> Value {
+    match occ {
+        None => Value::Null,
+        Some(o) => json!({
+            "count": o.count,
+            "first": opened.index.event(o.first).id().to_string(),
+            "last": opened.index.event(o.last).id().to_string(),
+        }),
+    }
+}
+
+/// A comparison change as an item: kind, severity letter, component, the message of its
+/// first occurrence (target side when present), both sides and the expected count.
+pub fn compare_item(
+    formats: &FormatRegistry,
+    baseline: &OpenedIndex,
+    target: &OpenedIndex,
+    change: &crate::engine::compare::PatternChange,
+    redactions: &mut Redactions,
+) -> Result<Value> {
+    let (opened, row) = match (change.target, change.baseline) {
+        (Some(t), _) => (target, t.first),
+        (None, Some(b)) => (baseline, b.first),
+        (None, None) => unreachable!("a change has at least one side"),
+    };
+    let item = search_item(formats, opened, row, redactions)?;
+    let message = item["message"].as_str().unwrap_or("");
+    Ok(json!({
+        "kind": change.kind,
+        "sev": severity_letter(severity_from_code(change.severity)),
+        "component": change.component.as_deref().map(|c| redactions.clean(c)),
+        "message": truncate(message, 200).0,
+        "baseline": compare_side(baseline, change.baseline),
+        "target": compare_side(target, change.target),
+        "expected": (change.expected * 10.0).round() / 10.0,
+        "score": (change.score * 1000.0).round() / 1000.0,
+    }))
+}
+
+/// A component of a comparison: `[events, warn, errors]` on each side (null when absent).
+pub fn compare_component_item(
+    change: &crate::engine::compare::ComponentChange,
+    redactions: &mut Redactions,
+) -> Value {
+    let side = |s: &Option<crate::engine::compare::ComponentSide>| {
+        s.as_ref()
+            .map_or(Value::Null, |s| json!([s.events, s.warn, s.errors]))
+    };
+    json!({
+        "component": redactions.clean(&change.name),
+        "baseline": side(&change.baseline),
+        "target": side(&change.target),
+        "error_excess": (change.error_excess * 10.0).round() / 10.0,
+        "event_ratio": change.event_ratio.map(|r| (r * 100.0).round() / 100.0),
+    })
+}
+
 /// Summary sections as items, most important first, so that a tight budget cuts the least
 /// useful ones: severity, metrics, transitions, first errors, gaps, frequent templates,
 /// components. Every item has a `kind`.

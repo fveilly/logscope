@@ -619,3 +619,89 @@ fn index_cache_status_and_purge() {
         1
     );
 }
+
+/// A good and a failing run of the same scenario, as logcat.
+fn runs(dir: &Path) -> (String, String) {
+    let mut good = String::new();
+    let mut bad = String::new();
+    for i in 0..300u32 {
+        let t = format!(
+            "11-20 10:{:02}:{:02}.{:03}",
+            i / 600,
+            (i / 10) % 60,
+            (i % 10) * 100
+        );
+        let common = format!(
+            "{t}  100  200 I Net: segment {i} downloaded\n{t}  100  200 D Heartbeat: alive {i}\n{t}  100  200 I Player: position {i}\n"
+        );
+        good.push_str(&common);
+        bad.push_str(&common);
+        good.push_str(&format!("{t}  100  200 I Decoder: frame {i} rendered\n"));
+        if i < 50 {
+            bad.push_str(&format!("{t}  100  200 I Decoder: frame {i} rendered\n"));
+        }
+        if i == 100 {
+            bad.push_str(&format!(
+                "{t}  100  200 E MediaDrm: key request failed status=403 password=SECRETPASS000\n"
+            ));
+        }
+    }
+    (write(dir, "good.log", &good), write(dir, "bad.log", &bad))
+}
+
+#[test]
+fn compare_two_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let (good, bad) = runs(dir.path());
+    let out = json(&run(&home, &["compare", &good, &bad, "--json"]));
+    assert_eq!(out["kind"], "compare");
+    assert_eq!(
+        out["changes_by_kind"],
+        serde_json::json!({"fewer": 1, "new": 1}),
+        "{out}"
+    );
+    let first = &out["data"][0];
+    assert_eq!(first["kind"], "new");
+    assert_eq!(first["component"], "MediaDrm");
+    assert_eq!(first["baseline"], Value::Null);
+    let id = first["target"]["first"].as_str().unwrap().to_owned();
+    assert_eq!(out["first_new_problem"], id.as_str());
+    assert!(
+        !out.to_string().contains("SECRETPASS000"),
+        "redacted: {out}"
+    );
+    assert_eq!(out["data"][1]["kind"], "fewer");
+    assert_eq!(out["data"][1]["component"], "Decoder");
+    assert_eq!(out["scale"]["from_shared_patterns"], true);
+
+    // The evidence of a change reads back with the target file.
+    let ev = run(&home, &["evidence", &bad, "-e", &id]);
+    assert_eq!(ev.code, 0, "{}", ev.stderr);
+    assert!(ev.stdout.contains("key request failed"), "{}", ev.stdout);
+
+    let text = run(&home, &["compare", &good, &bad]);
+    assert_eq!(text.code, 0, "{}", text.stderr);
+    assert!(
+        text.stdout.contains("first new problem in the target"),
+        "{}",
+        text.stdout
+    );
+    assert!(
+        text.stdout.contains("differences, not causes"),
+        "{}",
+        text.stdout
+    );
+
+    // Filters apply to both sides; the same file twice is refused.
+    let errors = json(&run(
+        &home,
+        &["compare", &good, &bad, "--json", "--severity-min", "error"],
+    ));
+    assert_eq!(
+        errors["changes_by_kind"],
+        serde_json::json!({"new": 1}),
+        "{errors}"
+    );
+    assert_eq!(run(&home, &["compare", &good, &good]).code, 1);
+}

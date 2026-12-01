@@ -455,3 +455,61 @@ fn short_outputs_in_full_outcome_lines_and_stats() {
         text.stdout
     );
 }
+
+/// M9: two captures compared by id, with their outcome; another project cannot use them.
+#[test]
+fn compare_captures_before_and_after() {
+    let Some(fixture) = fixture() else { return };
+    let fx = fixture.to_string_lossy().into_owned();
+    let d = dirs();
+    let before = json_of(&logscope(
+        &d.project,
+        &d.home,
+        &["run", "--json", "--", &fx, "failing-test"],
+    ));
+    let after = json_of(&logscope(
+        &d.project,
+        &d.home,
+        &["run", "--json", "--", &fx, "exit", "--code", "0"],
+    ));
+    let (a, b) = (
+        before["capture_id"].as_str().unwrap().to_owned(),
+        after["capture_id"].as_str().unwrap().to_owned(),
+    );
+    let out = logscope(&d.project, &d.home, &["compare", &a, &b]);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    assert!(
+        out.stdout.contains(&format!("capture {a}:")),
+        "{}",
+        out.stdout
+    );
+    assert!(
+        out.stdout.contains("exited with code 101"),
+        "{}",
+        out.stdout
+    );
+    assert!(
+        out.stdout.contains(&format!("capture {b}:")),
+        "{}",
+        out.stdout
+    );
+    let stderr = logscope(
+        &d.project,
+        &d.home,
+        &[
+            "compare",
+            &format!("{a}:stderr"),
+            &format!("{b}:stderr"),
+            "--json",
+        ],
+    );
+    assert_eq!(stderr.code, 0, "{}", stderr.stdout);
+    assert_eq!(json_of(&stderr)["baseline"]["name"], format!("{a}:stderr"));
+    assert_eq!(
+        logscope(&d.project, &d.home, &["compare", &format!("{a}:both"), &b]).code,
+        1
+    );
+    let other = d.project.parent().unwrap().join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    assert_eq!(logscope(&other, &d.home, &["compare", &a, &b]).code, 4);
+}

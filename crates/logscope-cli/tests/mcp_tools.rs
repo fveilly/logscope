@@ -413,7 +413,7 @@ fn inspect_views_and_close() {
             .as_array()
             .unwrap()
             .len(),
-        7
+        8
     );
 
     let (overview, _) = server.ok(
@@ -750,6 +750,73 @@ fn related_view_follows_shared_identifiers() {
     assert!(
         drm["features"]["correlation"].as_f64().unwrap() > 0.5,
         "{drm}"
+    );
+    assert!(server.close().success());
+}
+
+#[test]
+fn inspect_compare_between_two_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_project(&project);
+    // The failing run: the same log plus a new error and without the slow acquires.
+    let good = std::fs::read_to_string(project.join("logs/app.log")).unwrap();
+    let mut bad: String = good
+        .lines()
+        .filter(|l| !l.contains("slow acquire"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    bad.push_str("11-20 10:00:20.000  1000  1004 E Disk    : write failed: no space left\n");
+    std::fs::write(project.join("logs/bad.log"), bad).unwrap();
+
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}, {"path": "logs/bad.log"}]}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    assert!(
+        open["capabilities"]["inspect_views"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("compare")),
+        "{open}"
+    );
+    let (c, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "compare", "baseline": "s1", "source": "s2"}),
+    );
+    assert_no_secret(&c.to_string());
+    assert_eq!(c["baseline"]["source"], "s1");
+    assert_eq!(c["target"]["source"], "s2");
+    let kinds: Vec<(&str, &str)> = c["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            (
+                i["kind"].as_str().unwrap(),
+                i["component"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(kinds[0], ("new", "Disk"), "{c}");
+    assert!(kinds.contains(&("missing", "Pool")), "{c}");
+    let id = c["data"][0]["target"]["first"].as_str().unwrap().to_owned();
+    let (ev, _) = server.ok(
+        "read_evidence",
+        json!({"investigation_id": inv, "events": [id]}),
+    );
+    assert!(ev.to_string().contains("no space left"), "{ev}");
+    // Both sides are required.
+    assert_eq!(
+        server.err(
+            "inspect",
+            json!({"investigation_id": inv, "view": "compare", "source": "s2"})
+        ),
+        "INVALID_QUERY"
     );
     assert!(server.close().success());
 }

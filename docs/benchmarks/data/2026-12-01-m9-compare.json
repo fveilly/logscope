@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "method": "target: the incident; baseline: the incident without its essential, supporting and consequence records (distractors kept); shown: first or last occurrence of one of the top changes",
+  "incidents": [
+    {
+      "incident": "i01-playback-freeze",
+      "baseline_events": 18237,
+      "target_events": 18245,
+      "scale": 1.0,
+      "scale_from_shared_patterns": true,
+      "changes": 7,
+      "new": 7,
+      "missing": 0,
+      "more": 0,
+      "fewer": 0,
+      "essential_total": 5,
+      "essential_shown": [
+        3,
+        4
+      ],
+      "distractors_shown": [
+        0,
+        0
+      ],
+      "first_new_problem_line": 14289,
+      "first_new_problem_essential": true
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "baseline_events": 19340,
+      "target_events": 19347,
+      "scale": 1.0,
+      "scale_from_shared_patterns": true,
+      "changes": 7,
+      "new": 7,
+      "missing": 0,
+      "more": 0,
+      "fewer": 0,
+      "essential_total": 3,
+      "essential_shown": [
+        2,
+        3
+      ],
+      "distractors_shown": [
+        0,
+        0
+      ],
+      "first_new_problem_line": 14664,
+      "first_new_problem_essential": true
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "baseline_events": 19102,
+      "target_events": 19108,
+      "scale": 1.0,
+      "scale_from_shared_patterns": true,
+      "changes": 4,
+      "new": 4,
+      "missing": 0,
+      "more": 0,
+      "fewer": 0,
+      "essential_total": 4,
+      "essential_shown": [
+        3,
+        3
+      ],
+      "distractors_shown": [
+        0,
+        0
+      ],
+      "first_new_problem_line": 15452,
+      "first_new_problem_essential": true
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "baseline_events": 22491,
+      "target_events": 22497,
+      "scale": 1.0,
+      "scale_from_shared_patterns": true,
+      "changes": 6,
+      "new": 6,
+      "missing": 0,
+      "more": 0,
+      "fewer": 0,
+      "essential_total": 3,
+      "essential_shown": [
+        3,
+        3
+      ],
+      "distractors_shown": [
+        0,
+        0
+      ],
+      "first_new_problem_line": 19554,
+      "first_new_problem_essential": true
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "baseline_events": 3201,
+      "target_events": 3204,
+      "scale": 1.0,
+      "scale_from_shared_patterns": true,
+      "changes": 2,
+      "new": 2,
+      "missing": 0,
+      "more": 0,
+      "fewer": 0,
+      "essential_total": 2,
+      "essential_shown": [
+        1,
+        1
+      ],
+      "distractors_shown": [
+        0,
+        0
+      ],
+      "first_new_problem_line": null,
+      "first_new_problem_essential": false
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "baseline_events": 16691,
+      "target_events": 16694,
+      "scale": 1.0,
+      "scale_from_shared_patterns": true,
+      "changes": 1,
+      "new": 1,
+      "missing": 0,
+      "more": 0,
+      "fewer": 0,
+      "essential_total": 2,
+      "essential_shown": [
+        1,
+        1
+      ],
+      "distractors_shown": [
+        0,
+        0
+      ],
+      "first_new_problem_line": null,
+      "first_new_problem_essential": false
+    }
+  ]
+}

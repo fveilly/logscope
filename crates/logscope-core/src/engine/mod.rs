@@ -2,6 +2,7 @@
 //! queries, statistics, evidence and display items. No adapter re-implements this logic.
 
 pub mod activity;
+pub mod compare;
 pub mod correlate;
 pub mod display;
 pub mod evidence;

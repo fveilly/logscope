@@ -5,8 +5,10 @@
 
 pub mod header;
 pub mod hints;
+pub mod journald;
 pub mod jsonl;
 pub mod logcat;
+pub mod syslog;
 pub mod text;
 
 use std::collections::BTreeMap;
@@ -176,13 +178,16 @@ impl FormatRegistry {
         }
     }
 
-    /// Registry with the built-in backends: generic text, Android logcat, JSON Lines.
+    /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
+    /// journald JSON and syslog.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
             Arc::new(text::TextBackend) as Arc<dyn FormatBackend>,
             Arc::new(logcat::LogcatBackend),
             Arc::new(jsonl::JsonlBackend),
+            Arc::new(journald::JournaldBackend),
+            Arc::new(syslog::SyslogBackend),
         ] {
             registry
                 .register(backend)
@@ -381,7 +386,7 @@ mod tests {
     fn builtin_backends_are_registered() {
         assert_eq!(
             FormatRegistry::with_builtin().ids(),
-            ["text", "logcat", "jsonl"]
+            ["text", "logcat", "jsonl", "journald", "syslog"]
         );
     }
 

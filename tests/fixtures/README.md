@@ -9,10 +9,11 @@ Small, hand-written inputs for the format backends (M2). Each one is ingested by
   continuations, stack traces and a truncated last line.
 - `jsonl/`: field mapping, RFC 3339 with and without offsets, epochs, digit-string epochs
   (journald), bunyan and syslog levels, nested values, escapes, invalid and empty lines.
+- `syslog/`: RFC 3164 files (padded days, tags with `/`, a year rollover, a relayed message without tag, a foreign line), RFC 5424 messages (the RFC's examples, escaped structured data, nil values) and the rsyslog ISO file format. `jsonl/journalctl.jsonl` is read both as `jsonl` with options and by the `journald` backend.
 - `commands/`: outputs of commands Claude typically runs (`cargo test`, `adb logcat -d`,
   FFmpeg stderr), including a capture that needs the command hint to be read as logcat.
-- `ambiguous/`: inputs that must fall back to generic text, or where one format wins
-  despite foreign lines.
+- `ambiguous/`: inputs that must fall back to generic text (including a few syslog lines in
+  a build log), or where one format wins despite foreign lines.
 
 Line endings are LF in the repository (`.gitattributes` keeps these bytes untouched). CRLF
 and invalid UTF-8 variants are derived from these files inside the test, so every byte of

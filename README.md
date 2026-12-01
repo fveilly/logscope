@@ -34,7 +34,9 @@ spikes/hooks/          hooks spike protocol
 |---|---|---|---|
 | Generic text | `text` | always available as the fallback | common line headers recognised (ISO 8601, syslog, Hadoop/Spark/HDFS, Apache, Windows CBS, BGL epochs...): time, level, pid, component (`header=auto`, default, or `none`); option `continuation=indented` groups indented lines |
 | Android logcat | `logcat` | per line: threadtime, time, brief, `year`/`usec`/`nsec` modifiers | `variant=raw` on request; buffer separators; multi-line messages and stack traces grouped (`group=stack`, default: identical header and a continuation-looking line; `header`: identical header only; `none`); dates without a year never get one invented |
-| JSON Lines | `jsonl` | share of lines that are JSON objects | field mapping options (`time_field`, `severity_field`, `component_field`, `message_field`, `pid_field`, `tid_field`), `time_unit`, `severity_scale=syslog` for journald |
+| JSON Lines | `jsonl` | share of lines that are JSON objects | field mapping options (`time_field`, `severity_field`, `component_field`, `message_field`, `pid_field`, `tid_field`), `time_unit`, `severity_scale=syslog` |
+| systemd journal | `journald` | JSON lines with `__REALTIME_TIMESTAMP` and `MESSAGE` (`journalctl -o json`) | time from `_SOURCE_REALTIME_TIMESTAMP` or `__REALTIME_TIMESTAMP`, `PRIORITY`, `SYSLOG_IDENTIFIER`, `_PID`, `TID`; byte-array messages decoded; cursors left out ([ADR-0027](docs/adr/0027-journald-and-syslog-backends.md)) |
+| syslog | `syslog` | per line: RFC 5424, RFC 3164 (with or without `<PRI>`), rsyslog ISO file format | severity from the PRI only; tag, pid, hostname, facility, MSGID and structured data; no year or zone invented for RFC 3164 dates |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.
 

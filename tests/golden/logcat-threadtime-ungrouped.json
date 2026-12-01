@@ -488,7 +488,17 @@
         "variant": null
       },
       {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
         "score": "0.000",
         "variant": null
       }

@@ -1,0 +1,216 @@
+{
+  "case": "ambiguous-syslog-minority",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 22,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Build started at 10:00",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "23",
+      "component": null,
+      "len": 18,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Compiling module a",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "42",
+      "component": "sshd",
+      "len": 63,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "Accepted publickey for deploy",
+      "native_severity": null,
+      "pid": 4242,
+      "quality": "partial",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029601000000000
+        }
+      }
+    },
+    {
+      "at": "106",
+      "component": null,
+      "len": 18,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "Compiling module b",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "125",
+      "component": null,
+      "len": 22,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "warning: unused import",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "148",
+      "component": "sshd",
+      "len": 48,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "session closed",
+      "native_severity": null,
+      "pid": 4242,
+      "quality": "partial",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029602000000000
+        }
+      }
+    },
+    {
+      "at": "197",
+      "component": null,
+      "len": 7,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "Linking",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "205",
+      "component": null,
+      "len": 12,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "Done in 12 s",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "218",
+      "component": null,
+      "len": 18,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "Artifacts uploaded",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "ambiguous/syslog-minority.log",
+  "report": {
+    "backend": "text",
+    "backend_version": "2",
+    "candidates": [
+      {
+        "id": "syslog",
+        "score": "0.211",
+        "variant": "rfc3164"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 9,
+    "framing": {
+      "bytes": 237,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 9,
+      "records": 9,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 7,
+      "full": 0,
+      "partial": 2,
+      "unparsed": 0
+    },
+    "selection_mode": "fallback",
+    "warning": true
+  }
+}

@@ -1,0 +1,10 @@
+Nov 20 10:00:01 web01 systemd[1]: Started Session 42 of user deploy.
+Nov 20 10:00:02 web01 sshd[4242]: Accepted publickey for deploy from 192.0.2.10 port 52114 ssh2
+Nov 20 10:00:02 web01 sshd[4242]: pam_unix(sshd:session): session opened for user deploy(uid=1000) by (uid=0)
+Nov 20 10:00:05 web01 kernel: [12345.678901] usb 1-1: new high-speed USB device number 3 using xhci_hcd
+Nov 20 10:00:07 web01 CRON[5150]: (root) CMD (command -v debian-sa1 > /dev/null && debian-sa1 1 1)
+Nov 20 10:00:09 web01 postfix/smtpd[7781]: connect from unknown[198.51.100.7]
+this line is not syslog
+Dec 31 23:59:59 web01 ntpd[812]: kernel reports TIME_ERROR: 0x41: Clock Unsynchronized
+Jan  1 00:00:01 web01 ntpd[812]: synchronized to 192.0.2.123, stratum 2
+<13>Feb  5 17:32:18 10.0.0.99 Use the BFG!

@@ -58,10 +58,10 @@
         3,
         3
       ],
-      "message": "{\"__REALTIME_TIMESTAMP\":\"1795183321000000\",\"PRIORITY\":\"4\",\"SYSLOG_IDENTIFIER\":\"kernel\",\"MESSAGE\":[104,105],\"_TRANSPORT\":\"kernel\"}",
+      "message": "hi",
       "native_severity": "4",
       "pid": null,
-      "quality": "partial",
+      "quality": "full",
       "severity": "warn",
       "tid": null,
       "time": {
@@ -77,8 +77,13 @@
     "backend_version": "1",
     "candidates": [
       {
+        "id": "journald",
+        "score": "0.990",
+        "variant": null
+      },
+      {
         "id": "jsonl",
-        "score": "0.970",
+        "score": "0.750",
         "variant": null
       },
       {
@@ -88,6 +93,11 @@
       },
       {
         "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
         "score": "0.000",
         "variant": null
       }
@@ -105,11 +115,11 @@
     },
     "quality": {
       "fallback": 0,
-      "full": 2,
-      "partial": 1,
+      "full": 3,
+      "partial": 0,
       "unparsed": 0
     },
-    "selection_mode": "detected",
+    "selection_mode": "explicit",
     "warning": false
   }
 }

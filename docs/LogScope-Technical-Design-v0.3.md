@@ -1178,7 +1178,7 @@ Not taken from RTK: rewriting by default and command denylists (LogScope only wr
 
 **Dependencies:** M2, M8; M9 for multi-source tests. **Deliverable:** a truly multi-format engine.
 
-- [ ] M10a: journalctl JSON and syslog RFC 3164/5424.
+- [x] M10a: journalctl JSON and syslog RFC 3164/5424. *`journald` (`journalctl -o json`, byte-array messages, cursors left out) and `syslog` (RFC 5424, RFC 3164 with or without PRI, rsyslog ISO file format; severity from the PRI only), golden fixtures and a fallback case ([ADR-0027](adr/0027-journald-and-syslog-backends.md)); a corpus incident in these formats remains.*
 - [ ] M10b: native Chromium and FFmpeg (including carriage returns and progress).
 - [ ] M10c: Windows Event Log JSON/XML export, Docker JSON logs and Kubernetes/CRI.
 - [ ] M10d: import of locally serialised OpenTelemetry Logs JSON/OTLP, trace/span IDs.

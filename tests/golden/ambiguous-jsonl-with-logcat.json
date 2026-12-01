@@ -117,6 +117,16 @@
         "id": "text",
         "score": "0.100",
         "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
       }
     ],
     "events": 5,

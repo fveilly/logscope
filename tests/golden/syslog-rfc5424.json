@@ -1,0 +1,206 @@
+{
+  "case": "syslog-rfc5424",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "syslog.facility": 4,
+        "syslog.hostname": "mymachine.example.com",
+        "syslog.msgid": "ID47"
+      },
+      "component": "su",
+      "len": 107,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "'su root' failed for lonvick on /dev/pts/8",
+      "native_severity": "crit",
+      "pid": null,
+      "quality": "full",
+      "severity": "fatal",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1065910455003000000
+        }
+      }
+    },
+    {
+      "at": "108",
+      "attributes": {
+        "syslog.facility": 20,
+        "syslog.hostname": "192.0.2.1"
+      },
+      "component": "myproc",
+      "len": 99,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "%% It's time to make the do-nuts.",
+      "native_severity": "notice",
+      "pid": 8710,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1061727255000003000
+        }
+      }
+    },
+    {
+      "at": "208",
+      "attributes": {
+        "sd.exampleSDID@32473.eventID": "1011",
+        "sd.exampleSDID@32473.eventSource": "Application",
+        "sd.exampleSDID@32473.iut": "3",
+        "syslog.facility": 20,
+        "syslog.hostname": "mymachine.example.com",
+        "syslog.msgid": "ID47"
+      },
+      "component": "evntslog",
+      "len": 169,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "An application event log entry",
+      "native_severity": "notice",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1065910455003000000
+        }
+      }
+    },
+    {
+      "at": "378",
+      "attributes": {
+        "sd.examplePriority@32473.class": "high",
+        "sd.exampleSDID@32473.eventID": "1011",
+        "sd.exampleSDID@32473.eventSource": "Application",
+        "sd.exampleSDID@32473.iut": "3",
+        "syslog.facility": 20,
+        "syslog.hostname": "mymachine.example.com",
+        "syslog.msgid": "ID47"
+      },
+      "component": "evntslog",
+      "len": 174,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "",
+      "native_severity": "notice",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1065910455003000000
+        }
+      }
+    },
+    {
+      "at": "553",
+      "attributes": {
+        "sd.meta@1.req": "r-91\"x]",
+        "syslog.facility": 1,
+        "syslog.hostname": "api01"
+      },
+      "component": "orders",
+      "len": 97,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "upstream timed out",
+      "native_severity": "err",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795165200500000000
+        }
+      }
+    },
+    {
+      "at": "651",
+      "attributes": {
+        "syslog.facility": 1
+      },
+      "component": null,
+      "len": 17,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "syslog/rfc5424.log",
+  "report": {
+    "backend": "syslog",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "syslog",
+        "score": "0.950",
+        "variant": "rfc5424"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 6,
+    "framing": {
+      "bytes": 669,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 6,
+      "records": 6,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 6,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

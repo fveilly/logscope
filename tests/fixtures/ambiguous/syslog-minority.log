@@ -1,0 +1,9 @@
+Build started at 10:00
+Compiling module a
+Nov 20 10:00:01 web01 sshd[4242]: Accepted publickey for deploy
+Compiling module b
+warning: unused import
+Nov 20 10:00:02 web01 sshd[4242]: session closed
+Linking
+Done in 12 s
+Artifacts uploaded

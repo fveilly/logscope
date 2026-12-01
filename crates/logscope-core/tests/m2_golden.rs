@@ -91,8 +91,13 @@ fn cases() -> Vec<Case> {
                 ("component_field", "SYSLOG_IDENTIFIER"),
                 ("pid_field", "_PID"),
             ],
+            format: Some("jsonl"),
             ..case("jsonl-journalctl", "jsonl/journalctl.jsonl")
         },
+        case("journald-journalctl", "jsonl/journalctl.jsonl"),
+        case("syslog-rfc3164", "syslog/rfc3164.log"),
+        case("syslog-rfc5424", "syslog/rfc5424.log"),
+        case("syslog-iso", "syslog/iso.log"),
         case("command-cargo-test", "commands/cargo-test-fail.txt"),
         case("command-ffmpeg-stderr", "commands/ffmpeg-stderr.txt"),
         case("command-adb-logcat-no-hint", "commands/adb-logcat-d.log"),
@@ -105,6 +110,7 @@ fn cases() -> Vec<Case> {
             "ambiguous-jsonl-with-logcat",
             "ambiguous/jsonl-with-logcat.log",
         ),
+        case("ambiguous-syslog-minority", "ambiguous/syslog-minority.log"),
         Case {
             transform: Transform::Empty,
             ..case("ambiguous-empty", "ambiguous/mostly-text.log")

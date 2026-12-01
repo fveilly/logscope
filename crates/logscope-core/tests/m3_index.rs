@@ -416,21 +416,14 @@ fn index_matches_reference_scan_on_fixtures() {
         "jsonl/service.jsonl",
         "commands/cargo-test-fail.txt",
         "ambiguous/jsonl-with-logcat.log",
+        // Detected as journald (M10a).
+        "jsonl/journalctl.jsonl",
+        "syslog/rfc3164.log",
+        "syslog/rfc5424.log",
+        "syslog/iso.log",
     ] {
         check_file(&fixtures.join(name), ParserConfig::default(), &[1, 7, 100]);
     }
-    let journal = ParserConfig::default()
-        .with("time_field", "__REALTIME_TIMESTAMP")
-        .with("time_unit", "us")
-        .with("severity_field", "PRIORITY")
-        .with("severity_scale", "syslog")
-        .with("component_field", "SYSLOG_IDENTIFIER")
-        .with("pid_field", "_PID");
-    check_file(
-        &fixtures.join("jsonl/journalctl.jsonl"),
-        journal,
-        &[1, 7, 100],
-    );
 }
 
 /// Deterministic logcat larger than the raw reader's 4 MiB block, with stack groups,

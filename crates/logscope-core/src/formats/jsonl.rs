@@ -71,6 +71,8 @@ struct Mapping {
     tid: Vec<String>,
     time_unit: TimeUnit,
     severity_scale: SeverityScale,
+    /// Fields left out of the attributes (unique per event, of no use for an investigation).
+    skip: Vec<String>,
 }
 
 fn field_list(config: &ParserConfig, option: &str, defaults: &[&str]) -> Vec<String> {
@@ -112,8 +114,50 @@ impl Mapping {
             pid: field_list(config, "pid_field", PID_FIELDS),
             tid: field_list(config, "tid_field", TID_FIELDS),
             time_unit,
+            skip: Vec::new(),
         })
     }
+
+    /// Fields of `journalctl -o json` (ADR-0027): the source's own realtime timestamp when
+    /// present, otherwise the journal's (microseconds), syslog priorities, the syslog
+    /// identifier (or the command, or the unit) as component. Cursors, sequence numbers and the
+    /// monotonic timestamp are unique per entry and left out.
+    fn journald() -> Self {
+        let names = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        Self {
+            time: names(&["_SOURCE_REALTIME_TIMESTAMP", "__REALTIME_TIMESTAMP"]),
+            severity: names(&["PRIORITY"]),
+            component: names(&["SYSLOG_IDENTIFIER", "_COMM", "_SYSTEMD_UNIT"]),
+            message: names(&["MESSAGE"]),
+            pid: names(&["_PID", "SYSLOG_PID"]),
+            tid: names(&["TID"]),
+            time_unit: TimeUnit::Micros,
+            severity_scale: SeverityScale::Syslog,
+            skip: names(&[
+                "__CURSOR",
+                "__SEQNUM",
+                "__SEQNUM_ID",
+                "__MONOTONIC_TIMESTAMP",
+            ]),
+        }
+    }
+}
+
+/// Parser of `journalctl -o json` lines.
+pub(super) fn journald_parser() -> Box<dyn EventParser> {
+    Box::new(JsonlParser {
+        mapping: Mapping::journald(),
+        tracker: RolloverTracker::default(),
+    })
+}
+
+/// True if a JSON object line is a journal entry (`journalctl -o json`).
+pub(super) fn is_journal_entry(line: &[u8]) -> bool {
+    let trimmed = line.trim_ascii_start();
+    trimmed.first() == Some(&b'{')
+        && memchr::memmem::find(line, b"\"__REALTIME_TIMESTAMP\"").is_some()
+        && serde_json::from_slice::<Value>(line)
+            .is_ok_and(|v| v.get("__REALTIME_TIMESTAMP").is_some() && v.get("MESSAGE").is_some())
 }
 
 fn first_key<'m>(object: &'m Map<String, Value>, names: &[String]) -> Option<&'m str> {
@@ -264,6 +308,7 @@ impl FormatBackend for JsonlBackend {
     fn probe(&self, sample: &[u8]) -> DetectionResult {
         let mut total = 0u32;
         let mut objects = 0u32;
+        let mut journal = 0u32;
         for line in sample.split(|b| *b == b'\n') {
             if line.trim_ascii().is_empty() {
                 continue;
@@ -271,14 +316,23 @@ impl FormatBackend for JsonlBackend {
             total += 1;
             if is_json_object_line(line) {
                 objects += 1;
+                if is_journal_entry(line) {
+                    journal += 1;
+                }
             }
         }
         if total == 0 {
             return DetectionResult::new(0.0, "empty sample");
         }
+        // Journal entries are JSON objects too, but the journald backend reads them better.
+        let factor = if journal == objects && journal > 0 {
+            0.75
+        } else {
+            0.97
+        };
         DetectionResult::new(
-            0.97 * objects as f32 / total as f32,
-            format!("{objects}/{total} lines are JSON objects"),
+            factor * objects as f32 / total as f32,
+            format!("{objects}/{total} lines are JSON objects ({journal} journal entries)"),
         )
     }
 
@@ -347,11 +401,24 @@ impl EventParser for JsonlParser {
             consumed.push(key);
             event.component = object[key].as_str().filter(|s| !s.is_empty());
         }
+        // A non-UTF-8 journal field is an array of byte values (decoded lossily).
+        let bytes_message: Option<String>;
         match first_key(&object, &m.message) {
             Some(key) => {
                 consumed.push(key);
                 match &object[key] {
                     Value::String(s) => event.decoded_message = Some(s),
+                    Value::Array(items) => {
+                        let bytes: Option<Vec<u8>> = items
+                            .iter()
+                            .map(|v| v.as_u64().and_then(|b| u8::try_from(b).ok()))
+                            .collect();
+                        bytes_message = bytes.map(|b| String::from_utf8_lossy(&b).into_owned());
+                        match &bytes_message {
+                            Some(text) => event.decoded_message = Some(text),
+                            None => partial = true,
+                        }
+                    }
                     _ => partial = true,
                 }
             }
@@ -367,6 +434,7 @@ impl EventParser for JsonlParser {
         }
 
         // Remaining fields become typed attributes; nested values are kept as compact JSON.
+        consumed.extend(m.skip.iter().map(String::as_str));
         let nested: Vec<(&str, String)> = object
             .iter()
             .filter(|(k, v)| !consumed.contains(&k.as_str()) && (v.is_object() || v.is_array()))

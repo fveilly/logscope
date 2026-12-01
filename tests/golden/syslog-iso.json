@@ -1,0 +1,125 @@
+{
+  "case": "syslog-iso",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "kernel",
+      "len": 105,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "usb 1-1: new high-speed USB device number 3 using xhci_hcd",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795165201123456000
+        }
+      }
+    },
+    {
+      "at": "106",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "systemd",
+      "len": 101,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Starting Daily apt upgrade and clean activities...",
+      "native_severity": null,
+      "pid": 1,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795165202000000000
+        }
+      }
+    },
+    {
+      "at": "208",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "nginx",
+      "len": 162,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "2026/11/20 10:00:03 [error] 900#900: *1 connect() failed (111: Connection refused) while connecting to upstream",
+      "native_severity": null,
+      "pid": 900,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795165203500000000
+        }
+      }
+    }
+  ],
+  "fixture": "syslog/iso.log",
+  "report": {
+    "backend": "syslog",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "syslog",
+        "score": "0.950",
+        "variant": "iso"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 3,
+    "framing": {
+      "bytes": 371,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 3,
+      "records": 3,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

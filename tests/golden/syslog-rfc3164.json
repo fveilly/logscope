@@ -1,0 +1,316 @@
+{
+  "case": "syslog-rfc3164",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "systemd",
+      "len": 68,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Started Session 42 of user deploy.",
+      "native_severity": null,
+      "pid": 1,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029601000000000
+        }
+      }
+    },
+    {
+      "at": "69",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "sshd",
+      "len": 95,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Accepted publickey for deploy from 192.0.2.10 port 52114 ssh2",
+      "native_severity": null,
+      "pid": 4242,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029602000000000
+        }
+      }
+    },
+    {
+      "at": "165",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "sshd",
+      "len": 109,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "pam_unix(sshd:session): session opened for user deploy(uid=1000) by (uid=0)",
+      "native_severity": null,
+      "pid": 4242,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029602000000000
+        }
+      }
+    },
+    {
+      "at": "275",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "kernel",
+      "len": 103,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "[12345.678901] usb 1-1: new high-speed USB device number 3 using xhci_hcd",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029605000000000
+        }
+      }
+    },
+    {
+      "at": "379",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "CRON",
+      "len": 98,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "(root) CMD (command -v debian-sa1 > /dev/null && debian-sa1 1 1)",
+      "native_severity": null,
+      "pid": 5150,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029607000000000
+        }
+      }
+    },
+    {
+      "at": "478",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "postfix/smtpd",
+      "len": 77,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "connect from unknown[198.51.100.7]",
+      "native_severity": null,
+      "pid": 7781,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029609000000000
+        }
+      }
+    },
+    {
+      "at": "556",
+      "component": null,
+      "len": 23,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "this line is not syslog",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "580",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "ntpd",
+      "len": 86,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "kernel reports TIME_ERROR: 0x41: Clock Unsynchronized",
+      "native_severity": null,
+      "pid": 812,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 31622399000000000
+        }
+      }
+    },
+    {
+      "at": "667",
+      "attributes": {
+        "syslog.hostname": "web01"
+      },
+      "component": "ntpd",
+      "len": 71,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "synchronized to 192.0.2.123, stratum 2",
+      "native_severity": null,
+      "pid": 812,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 1,
+          "utc_offset_secs": null,
+          "within_year_nanos": 1000000000
+        }
+      }
+    },
+    {
+      "at": "739",
+      "attributes": {
+        "syslog.facility": 1,
+        "syslog.hostname": "10.0.0.99"
+      },
+      "component": null,
+      "len": 42,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "Use the BFG!",
+      "native_severity": "notice",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 1,
+          "utc_offset_secs": null,
+          "within_year_nanos": 3087138000000000
+        }
+      }
+    }
+  ],
+  "fixture": "syslog/rfc3164.log",
+  "report": {
+    "backend": "syslog",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "syslog",
+        "score": "0.855",
+        "variant": "rfc3164"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 10,
+    "framing": {
+      "bytes": 782,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 10,
+      "records": 10,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 9,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

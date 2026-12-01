@@ -1425,9 +1425,11 @@ struct CompareSide {
     capture: Option<String>,
 }
 
-fn compare_side(
+/// Opens a file or a capture stream (`cap_<id>`, `cap_<id>:stderr`) of this project.
+fn open_named(
     spec: &str,
-    args: &CompareArgs,
+    format: Option<&str>,
+    no_cache: bool,
     registry: &FormatRegistry,
     cancel: &CancelToken,
 ) -> Result<CompareSide> {
@@ -1440,9 +1442,9 @@ fn compare_side(
     };
     let source = SourceArgs {
         file,
-        format: args.format.clone(),
+        format: format.map(str::to_owned),
         options: Vec::new(),
-        no_cache: args.no_cache,
+        no_cache,
     };
     let opened = open(&source, registry, cancel)?;
     let name = if capture.is_some() {
@@ -1500,8 +1502,17 @@ pub fn run_compare(
 ) -> Result<Page> {
     use logscope_core::engine::compare::{SCALE_METHOD, compare};
     use logscope_core::engine::views::{compare_component_item, compare_item};
-    let base = compare_side(&args.baseline, args, registry, cancel)?;
-    let target = compare_side(&args.target, args, registry, cancel)?;
+    let open_side = |spec: &str| {
+        open_named(
+            spec,
+            args.format.as_deref(),
+            args.no_cache,
+            registry,
+            cancel,
+        )
+    };
+    let base = open_side(&args.baseline)?;
+    let target = open_side(&args.target)?;
     let query = QuerySpec {
         components: ComponentFilter {
             include: args.components.clone(),
@@ -1650,9 +1661,336 @@ pub fn run_compare(
     Ok(text_page(&header, &lines, &footer, &limits))
 }
 
+#[derive(Debug, Args)]
+pub struct MergeArgs {
+    /// Two to eight files or captures (`cap_<id>`, `cap_<id>:stderr`); the first one sets
+    /// the time axis.
+    #[arg(required = true, num_args = 2..)]
+    pub sources: Vec<String>,
+    /// Format id of every source; detected from the content when omitted.
+    #[arg(long)]
+    pub format: Option<String>,
+    #[arg(long)]
+    pub no_cache: bool,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Offset added to a source's times: `2=+3.2s`, `3=-500ms` (sources numbered from 1;
+    /// same kind of clock as the first source only).
+    #[arg(long = "offset", allow_hyphen_values = true)]
+    pub offsets: Vec<String>,
+    /// Simultaneous events of the first source and of another one: `<id>=<id>` (repeatable).
+    #[arg(long = "pair")]
+    pub pairs: Vec<String>,
+    /// Do not align sources by their shared identifiers.
+    #[arg(long)]
+    pub no_ids: bool,
+    /// Window around this event (of any aligned source).
+    #[arg(long)]
+    pub around: Option<String>,
+    #[arg(long, default_value = "30s")]
+    pub before: String,
+    #[arg(long, default_value = "10s")]
+    pub after: String,
+    /// Only events matching one of these terms, in every source (repeatable).
+    #[arg(long = "term", short = 't')]
+    pub terms: Vec<String>,
+    #[arg(long = "component", short = 'c')]
+    pub components: Vec<String>,
+    #[arg(long)]
+    pub severity_min: Option<String>,
+    /// Rows per page (1 to 200).
+    #[arg(long, default_value_t = 50)]
+    pub limit: usize,
+    /// Position of the first row (`next` of the previous page).
+    #[arg(long, default_value_t = 0)]
+    pub start: usize,
+}
+
+/// `+3.2s`, `-500ms`, `2m` as signed nanoseconds.
+fn parse_signed_ns(text: &str) -> Result<i128> {
+    let bad = || Error::InvalidQuery(format!("invalid offset `{text}` (use +3.2s, -500ms or 2m)"));
+    let (sign, rest) = match text.as_bytes().first() {
+        Some(b'-') => (-1.0, &text[1..]),
+        Some(b'+') => (1.0, &text[1..]),
+        _ => (1.0, text),
+    };
+    let (number, factor) = if let Some(n) = rest.strip_suffix("ms") {
+        (n, 1e6)
+    } else if let Some(n) = rest.strip_suffix('s') {
+        (n, 1e9)
+    } else if let Some(n) = rest.strip_suffix('m') {
+        (n, 60e9)
+    } else {
+        return Err(bad());
+    };
+    let v: f64 = number.trim().parse().map_err(|_| bad())?;
+    if !v.is_finite() || v.abs() > 1e7 {
+        return Err(bad());
+    }
+    Ok((sign * v * factor).round() as i128)
+}
+
+fn clock_text(clock: &logscope_core::engine::merge::Clock) -> String {
+    use logscope_core::store::index::TimeKind;
+    let kind = match clock.kind {
+        TimeKind::Absolute => "UTC".to_owned(),
+        TimeKind::Partial if clock.has_date => match clock.utc_offset_secs {
+            Some(o) => format!("local date and time (UTC{:+})", o / 3600),
+            None => "local date and time, no year or zone".to_owned(),
+        },
+        TimeKind::Partial => "local time of day".to_owned(),
+        TimeKind::Relative => format!("relative clock {}", clock.clock),
+    };
+    let mut text = format!("{kind}, {} timed event(s)", clock.events);
+    if clock.other_clock_events > 0 {
+        text.push_str(&format!(
+            ", {} on other clocks left out",
+            clock.other_clock_events
+        ));
+    }
+    if clock.untimed_events > 0 {
+        text.push_str(&format!(", {} without time", clock.untimed_events));
+    }
+    text
+}
+
+fn alignment_text(a: &logscope_core::engine::merge::Alignment) -> String {
+    use logscope_core::engine::merge::AlignMethod;
+    let s = |ns: i128| ns as f64 / 1e9;
+    let mut text = match a.method {
+        AlignMethod::Reference => "reference (sets the axis)".to_owned(),
+        AlignMethod::Explicit => format!("explicit offset {:+.3} s", s(a.offset_ns)),
+        AlignMethod::Anchors => format!(
+            "{} event pair(s): offset {:+.3} s +- {:.3} s",
+            a.pairs,
+            s(a.offset_ns),
+            s(a.uncertainty_ns)
+        ),
+        AlignMethod::Utc => "UTC, offset 0".to_owned(),
+        AlignMethod::Ids => format!(
+            "{} shared identifier(s): offset {:+.3} s +- {:.3} s",
+            a.pairs,
+            s(a.offset_ns),
+            s(a.uncertainty_ns)
+        ),
+        AlignMethod::Unaligned => "NOT ALIGNED: none of its events is placed".to_owned(),
+    };
+    if let Some(note) = &a.note {
+        text.push_str(&format!(" ({note})"));
+    }
+    text
+}
+
+/// `logscope merge <sources...>`: one timeline of several sources whose clocks are aligned
+/// with a stated justification (M9, ADR-0026).
+pub fn run_merge(
+    args: &MergeArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<Page> {
+    use logscope_core::engine::merge::{MergeSource, MergeSpec, merge};
+    use logscope_core::engine::views::compact_row;
+    let sides = args
+        .sources
+        .iter()
+        .map(|s| open_named(s, args.format.as_deref(), args.no_cache, registry, cancel))
+        .collect::<Result<Vec<_>>>()?;
+    let find = |id: &str| -> Result<(usize, usize)> {
+        let reference: EventRef = id.parse()?;
+        sides
+            .iter()
+            .enumerate()
+            .find(|(_, s)| {
+                s.opened
+                    .snapshot
+                    .id
+                    .matches_prefix(&reference.snapshot_prefix)
+            })
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!("event {id} belongs to none of the sources"))
+            })
+            .and_then(|(i, s)| Ok((i, s.opened.index.resolve(&reference)?)))
+    };
+    let mut offsets: Vec<Option<i128>> = vec![None; sides.len()];
+    for o in &args.offsets {
+        let (n, value) = o
+            .split_once('=')
+            .ok_or_else(|| Error::InvalidQuery(format!("`{o}`: use <source number>=<offset>")))?;
+        let n: usize = n
+            .trim()
+            .parse()
+            .ok()
+            .filter(|n| (2..=sides.len()).contains(n))
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!(
+                    "`{o}`: the source number must be 2 to {}",
+                    sides.len()
+                ))
+            })?;
+        offsets[n - 1] = Some(parse_signed_ns(value.trim())?);
+    }
+    let mut pairs: Vec<Vec<(usize, usize)>> = vec![Vec::new(); sides.len()];
+    for p in &args.pairs {
+        let (a, b) = p
+            .split_once('=')
+            .ok_or_else(|| Error::InvalidQuery(format!("`{p}`: use <event id>=<event id>")))?;
+        let (a, b) = (find(a.trim())?, find(b.trim())?);
+        let (first, other) = match (a.0, b.0) {
+            (0, j) if j > 0 => (a.1, b),
+            (j, 0) if j > 0 => (b.1, a),
+            _ => {
+                return Err(Error::InvalidQuery(format!(
+                    "`{p}`: a pair links an event of the first source to an event of another"
+                )));
+            }
+        };
+        pairs[other.0].push((first, other.1));
+    }
+    let around = args.around.as_deref().map(find).transpose()?;
+    let spec = MergeSpec {
+        query: QuerySpec {
+            components: ComponentFilter {
+                include: args.components.clone(),
+                exclude: Vec::new(),
+            },
+            severity_min: args
+                .severity_min
+                .as_deref()
+                .map(parse_severity)
+                .transpose()?,
+            terms: args.terms.clone(),
+            ..QuerySpec::default()
+        },
+        use_ids: !args.no_ids,
+        around,
+        before_ms: parse_duration_ms(&args.before)?,
+        after_ms: parse_duration_ms(&args.after)?,
+        limit: args.limit.clamp(1, 200),
+        start: args.start,
+    };
+    let sources: Vec<MergeSource<'_>> = sides
+        .iter()
+        .enumerate()
+        .map(|(i, s)| MergeSource {
+            opened: &s.opened,
+            offset_ns: offsets[i],
+            pairs: pairs[i].clone(),
+        })
+        .collect();
+    let m = merge(&sources, &spec, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let items = m
+        .rows
+        .iter()
+        .map(|r| {
+            let opened = &sides[r.source].opened;
+            let row = compact_row(registry, opened, r.row, &mut redactions)?;
+            Ok(json!({
+                "source": format!("s{}", r.source + 1),
+                "at_ms": (r.at_ms * 10.0).round() / 10.0,
+                "uncertain_order": r.uncertain_order,
+                "id": opened.index.event(r.row).id().to_string(),
+                "row": row,
+            }))
+        })
+        .collect::<Result<Vec<Value>>>()?;
+    let mut warnings: Vec<String> = sides
+        .iter()
+        .flat_map(|s| source_warnings(&s.opened))
+        .collect();
+    warnings.extend(m.warnings.iter().cloned());
+    let warnings = bounded_warnings(&warnings, &mut redactions);
+    let source_items: Vec<Value> = sides
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            json!({
+                "source": format!("s{}", i + 1),
+                "name": s.name,
+                "snapshot": s.opened.snapshot.id.short(),
+                "format": s.opened.meta.backend_id,
+                "clock": m.clocks[i],
+                "alignment": m.alignments[i],
+                "rows_in_window": m.rows_per_source[i],
+                "capture": s.capture,
+            })
+        })
+        .collect();
+    if args.output.json {
+        let mut e = Map::new();
+        e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
+        e.insert("kind".into(), json!("merge"));
+        e.insert("sources".into(), json!(source_items));
+        e.insert("rows_total".into(), json!(m.rows_total));
+        e.insert("next".into(), json!(m.next_start));
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let mut header: Vec<String> = sides
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let clock = m.clocks[i]
+                .as_ref()
+                .map_or("no timed event".to_owned(), clock_text);
+            let mut line = format!(
+                "s{} {}: {}; {}",
+                i + 1,
+                s.name,
+                clock,
+                alignment_text(&m.alignments[i])
+            );
+            if let Some(capture) = &s.capture {
+                line.push_str(&format!("\n   {capture}"));
+            }
+            line
+        })
+        .collect();
+    header.push(format!(
+        "{} row(s) on the axis; times are milliseconds from the first row; ~ marks rows whose order with a neighbour of another source is uncertain",
+        m.rows_total
+    ));
+    let lines: Vec<String> = items
+        .iter()
+        .map(|i| {
+            let row = &i["row"];
+            format!(
+                "{} {:>+11.1}{} {} {} {}: {}  ({})",
+                i["source"].as_str().unwrap_or(""),
+                i["at_ms"].as_f64().unwrap_or(0.0),
+                if i["uncertain_order"].as_bool() == Some(true) {
+                    "~"
+                } else {
+                    " "
+                },
+                row[2].as_str().unwrap_or("-"),
+                row[3].as_str().unwrap_or("-"),
+                row[4].as_str().unwrap_or("<none>"),
+                row[7].as_str().unwrap_or(""),
+                i["id"].as_str().unwrap_or("")
+            )
+        })
+        .collect();
+    let mut footer = Vec::new();
+    if let Some(next) = m.next_start {
+        footer.push(format!("next page: --start {next}"));
+    }
+    footer.extend(warnings.iter().map(|w| format!("warning: {w}")));
+    Ok(text_page(&header, &lines, &footer, &limits))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn signed_offsets() {
+        assert_eq!(parse_signed_ns("+3.2s").unwrap(), 3_200_000_000);
+        assert_eq!(parse_signed_ns("-500ms").unwrap(), -500_000_000);
+        assert_eq!(parse_signed_ns("2m").unwrap(), 120_000_000_000);
+        assert!(parse_signed_ns("3").is_err());
+        assert!(parse_signed_ns("+xs").is_err());
+    }
 
     #[test]
     fn durations_and_kv() {

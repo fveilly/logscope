@@ -742,3 +742,115 @@ fn compare_reports_value_changes() {
     let ev = run(&home, &["evidence", &bad, "-e", at]);
     assert!(ev.stdout.contains("buffer level 0"), "{}", ev.stdout);
 }
+
+/// A device and a server whose clock is 3.2 s ahead, sharing request ids.
+fn device_and_server(dir: &Path) -> (String, String) {
+    let t = |ms: i64| {
+        format!(
+            "11-20 10:{:02}:{:02}.{:03}",
+            ms / 60_000,
+            (ms / 1000) % 60,
+            ms % 1000
+        )
+    };
+    let mut device = String::new();
+    let mut server = String::new();
+    for i in 0..10i64 {
+        let x = 1_000 + i * 2_000;
+        device.push_str(&format!(
+            "{}  100  200 I Http: send req-7f3a{i:04} password=SECRETPASS000\n",
+            t(x)
+        ));
+        server.push_str(&format!(
+            "{}  900  901 I Api: handled req-7f3a{i:04}\n",
+            t(x + 3_240)
+        ));
+    }
+    (
+        write(dir, "device.log", &device),
+        write(dir, "server.log", &server),
+    )
+}
+
+#[test]
+fn merge_aligns_clocks_with_a_justification() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    let (device, server) = device_and_server(dir.path());
+    let out = json(&run(&home, &["merge", &device, &server, "--json"]));
+    assert_eq!(out["kind"], "merge");
+    assert_eq!(out["sources"][1]["alignment"]["method"], "ids", "{out}");
+    assert_eq!(out["sources"][1]["alignment"]["pairs"], 10);
+    assert_eq!(out["rows_total"], 20);
+    assert!(!out.to_string().contains("SECRETPASS000"));
+    let order: Vec<&str> = out["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .take(4)
+        .map(|r| r["source"].as_str().unwrap())
+        .collect();
+    assert_eq!(order, ["s1", "s2", "s1", "s2"]);
+
+    // Without identifiers the server is not aligned; an explicit offset aligns it.
+    let apart = json(&run(
+        &home,
+        &["merge", &device, &server, "--json", "--no-ids"],
+    ));
+    assert_eq!(apart["sources"][1]["alignment"]["method"], "unaligned");
+    assert_eq!(apart["rows_total"], 10);
+    let text = run(
+        &home,
+        &[
+            "merge",
+            &device,
+            &server,
+            "--no-ids",
+            "--offset",
+            "2=-3240ms",
+        ],
+    );
+    assert_eq!(text.code, 0, "{}", text.stderr);
+    assert!(
+        text.stdout.contains("explicit offset -3.240 s"),
+        "{}",
+        text.stdout
+    );
+    assert!(
+        text.stdout.contains("20 row(s) on the axis"),
+        "{}",
+        text.stdout
+    );
+
+    // A pair of simultaneous events, and a window around one event.
+    let first = apart["data"][0]["id"].as_str().unwrap().to_owned();
+    let server_id = out["data"][1]["id"].as_str().unwrap().to_owned();
+    let paired = json(&run(
+        &home,
+        &[
+            "merge",
+            &device,
+            &server,
+            "--json",
+            "--no-ids",
+            "--pair",
+            &format!("{first}={server_id}"),
+        ],
+    ));
+    assert_eq!(
+        paired["sources"][1]["alignment"]["method"], "anchors",
+        "{paired}"
+    );
+    let window = json(&run(
+        &home,
+        &[
+            "merge", &device, &server, "--json", "--around", &first, "--before", "0", "--after",
+            "1s",
+        ],
+    ));
+    assert_eq!(window["rows_total"], 2, "{window}");
+    assert_eq!(
+        run(&home, &["merge", &device, &server, "--offset", "1=+1s"]).code,
+        1
+    );
+}

@@ -820,3 +820,64 @@ fn inspect_compare_between_two_sources() {
     );
     assert!(server.close().success());
 }
+
+#[test]
+fn merged_timeline_over_mcp() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(project.join("logs")).unwrap();
+    let t = |ms: i64| {
+        format!(
+            "11-20 10:{:02}:{:02}.{:03}",
+            ms / 60_000,
+            (ms / 1000) % 60,
+            ms % 1000
+        )
+    };
+    let mut device = String::new();
+    let mut server = String::new();
+    for i in 0..10i64 {
+        let x = 1_000 + i * 2_000;
+        device.push_str(&format!("{}  100  200 I Http: send req-7f3a{i:04}\n", t(x)));
+        server.push_str(&format!(
+            "{}  900  901 I Api: handled req-7f3a{i:04}\n",
+            t(x + 3_240)
+        ));
+    }
+    std::fs::write(project.join("logs/device.log"), device).unwrap();
+    std::fs::write(project.join("logs/server.log"), server).unwrap();
+    let mut server_mcp = McpChild::spawn(Some(&project), Some(&home));
+    server_mcp.initialize();
+    let (open, _) = server_mcp.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/device.log"}, {"path": "logs/server.log"}]}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let (m, _) = server_mcp.ok(
+        "timeline",
+        json!({"investigation_id": inv, "sources": ["s1", "s2"], "limit": 5}),
+    );
+    assert_eq!(m["mode"], "merged");
+    assert_eq!(m["sources"][1]["alignment"]["method"], "ids", "{m}");
+    assert_eq!(m["rows_total"], 20);
+    assert_eq!(m["data"].as_array().unwrap().len(), 5);
+    let cursor = m["next_cursor"].as_str().unwrap().to_owned();
+    let (next, _) = server_mcp.ok(
+        "timeline",
+        json!({"investigation_id": inv, "sources": ["s1", "s2"], "limit": 5, "cursor": cursor}),
+    );
+    assert_ne!(next["data"][0]["id"], m["data"][0]["id"]);
+    let (apart, _) = server_mcp.ok(
+        "timeline",
+        json!({"investigation_id": inv, "sources": ["s1", "s2"], "align_by_ids": false}),
+    );
+    assert_eq!(apart["sources"][1]["alignment"]["method"], "unaligned");
+    let (shifted, _) = server_mcp.ok(
+        "timeline",
+        json!({"investigation_id": inv, "sources": ["s1", "s2"], "align_by_ids": false, "offsets_ms": {"s2": -3240.0}}),
+    );
+    assert_eq!(shifted["sources"][1]["alignment"]["method"], "explicit");
+    assert_eq!(shifted["rows_total"], 20);
+    assert!(server_mcp.close().success());
+}

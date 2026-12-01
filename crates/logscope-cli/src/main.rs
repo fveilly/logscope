@@ -49,6 +49,9 @@ enum Command {
     /// Compares a baseline (good run, capture before) with a target (failing run, capture
     /// after): new, missing, more and fewer patterns, changed components.
     Compare(Box<analysis::CompareArgs>),
+    /// One timeline of several sources, their clocks aligned by offset, event pairs, UTC or
+    /// shared identifiers; unaligned sources are reported, never interleaved.
+    Merge(Box<analysis::MergeArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
     /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
@@ -275,6 +278,7 @@ fn main() -> ExitCode {
             Command::Anomalies(a) => a.output.json,
             Command::Related(a) => a.output.json,
             Command::Compare(a) => a.output.json,
+            Command::Merge(a) => a.output.json,
             Command::Profiles(o) => o.json,
             Command::Captures(c) => match &c.action {
                 run::CapturesAction::List { json, .. }
@@ -359,6 +363,10 @@ fn main() -> ExitCode {
         ),
         Command::Compare(args) => (
             analysis::run_compare(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Merge(args) => (
+            analysis::run_merge(args, &registry, &cancel),
             args.output.json,
         ),
         Command::Profiles(output) => (analysis::run_profiles(output), output.json),

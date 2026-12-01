@@ -76,7 +76,7 @@ fn message<'r>(reader: &'r mut RawReader<'_>, index: &EventIndex, row: usize) ->
 
 /// A message as the model may see it: redacted, with the redaction markers removed, so that
 /// a secret value is never taken as an identifier (and never listed as one).
-fn safe_text(message: &[u8]) -> String {
+pub(crate) fn safe_text(message: &[u8]) -> String {
     let lossy = String::from_utf8_lossy(message);
     let (redacted, _) = redact(&lossy);
     let mut out = String::with_capacity(redacted.len());

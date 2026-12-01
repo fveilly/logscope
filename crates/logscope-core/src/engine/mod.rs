@@ -6,6 +6,7 @@ pub mod compare;
 pub mod correlate;
 pub mod display;
 pub mod evidence;
+pub mod merge;
 pub mod open;
 pub mod overview;
 pub mod patterns;

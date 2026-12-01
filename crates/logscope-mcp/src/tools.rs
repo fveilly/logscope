@@ -285,8 +285,24 @@ pub struct TimelineParams {
     /// Source label; by default the anchors' source.
     #[serde(default)]
     pub source: Option<String>,
-    /// Event ids (1 to 10, same clock); the window spans them.
+    /// Event ids (1 to 10, same clock); the window spans them. With `sources`, the first
+    /// one centres the window (optional).
+    #[serde(default)]
     pub anchors: Vec<String>,
+    /// Merged timeline of 2 to 8 source labels; the first sets the time axis. Raw rows only;
+    /// each other source is aligned by `offsets_ms`, `pairs`, UTC or shared identifiers, or
+    /// reported as unaligned (never interleaved).
+    #[serde(default)]
+    pub sources: Vec<String>,
+    /// Merged timeline: milliseconds added to a source's times (label -> offset).
+    #[serde(default)]
+    pub offsets_ms: BTreeMap<String, f64>,
+    /// Merged timeline: simultaneous events, [event of the first source, event of another].
+    #[serde(default)]
+    pub pairs: Vec<[String; 2]>,
+    /// Merged timeline: align by shared identifiers when nothing else does (default true).
+    #[serde(default)]
+    pub align_by_ids: Option<bool>,
     /// Window before the earliest anchor, in milliseconds (default 30000).
     #[serde(default)]
     pub before_ms: Option<u64>,
@@ -1040,6 +1056,208 @@ pub fn rank_components(
 
 // --- timeline ------------------------------------------------------------------------------
 
+/// `timeline` with `sources`: one raw timeline of several sources whose clocks are aligned
+/// with a stated justification (M9, ADR-0026).
+fn merged_timeline(
+    state: &ServerState,
+    params: TimelineParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    use logscope_core::engine::merge::{MergeSource, MergeSpec, merge};
+    use logscope_core::engine::timeline::{DEFAULT_AFTER_MS, DEFAULT_BEFORE_MS};
+    use logscope_core::engine::views::fit_page;
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let chosen = params
+        .sources
+        .iter()
+        .map(|label| pick_source(&session, Some(label), None))
+        .collect::<Result<Vec<_>>>()?;
+    let call = Call::begin(state, "timeline", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let find = |id: &str| -> Result<(usize, usize)> {
+        let reference: EventRef = id.parse()?;
+        chosen
+            .iter()
+            .enumerate()
+            .find(|(_, s)| {
+                s.opened
+                    .snapshot
+                    .id
+                    .matches_prefix(&reference.snapshot_prefix)
+            })
+            .ok_or_else(|| Error::InvalidQuery(format!("event {id} belongs to none of `sources`")))
+            .and_then(|(i, s)| Ok((i, s.opened.index.resolve(&reference)?)))
+    };
+    let mut offsets: Vec<Option<i128>> = vec![None; chosen.len()];
+    for (label, ms) in &params.offsets_ms {
+        let i = chosen
+            .iter()
+            .position(|s| &s.label == label)
+            .filter(|i| *i > 0)
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!(
+                    "offsets_ms: `{label}` is not one of `sources` after the first"
+                ))
+            })?;
+        if !ms.is_finite() || ms.abs() > 1e10 {
+            return Err(Error::InvalidQuery("offsets_ms: invalid offset".into()));
+        }
+        offsets[i] = Some((ms * 1e6).round() as i128);
+    }
+    let mut pairs: Vec<Vec<(usize, usize)>> = vec![Vec::new(); chosen.len()];
+    for [a, b] in &params.pairs {
+        let (a, b) = (find(a)?, find(b)?);
+        let (first, other) = match (a.0, b.0) {
+            (0, j) if j > 0 => (a.1, b),
+            (j, 0) if j > 0 => (b.1, a),
+            _ => {
+                return Err(Error::InvalidQuery(
+                    "pairs: each pair links an event of the first source to an event of another"
+                        .into(),
+                ));
+            }
+        };
+        pairs[other.0].push((first, other.1));
+    }
+    let around = params.anchors.first().map(|a| find(a)).transpose()?;
+    let key = {
+        let mut hasher = std::hash::DefaultHasher::new();
+        std::hash::Hash::hash(
+            &(
+                &params.sources,
+                &params.anchors,
+                &params.terms,
+                &params.components,
+                &params.exclude_components,
+                &params.pairs,
+            ),
+            &mut hasher,
+        );
+        std::hash::Hash::hash(
+            &format!(
+                "{:?}{:?}{:?}{:?}{:?}{}",
+                params.offsets_ms,
+                params.severity_min,
+                params.before_ms,
+                params.after_ms,
+                params.align_by_ids,
+                params.regex
+            ),
+            &mut hasher,
+        );
+        format!(
+            "m{:x}",
+            std::hash::Hasher::finish(&hasher) & 0xffff_ffff_ffff
+        )
+    };
+    let start = list_start(params.cursor.as_deref(), &key)?;
+    let limit = params.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, 100) as usize;
+    let spec = MergeSpec {
+        query: QuerySpec {
+            components: ComponentFilter {
+                include: params.components.clone(),
+                exclude: params.exclude_components.clone(),
+            },
+            severity_min: params.severity_min.map(Severity::from),
+            terms: params.terms.clone(),
+            match_mode: if params.regex {
+                MatchMode::Regex
+            } else {
+                MatchMode::Literal
+            },
+            ..QuerySpec::default()
+        },
+        use_ids: params.align_by_ids.unwrap_or(true),
+        around,
+        before_ms: params.before_ms.unwrap_or(DEFAULT_BEFORE_MS),
+        after_ms: params.after_ms.unwrap_or(DEFAULT_AFTER_MS),
+        limit,
+        start,
+    };
+    let sources: Vec<MergeSource<'_>> = chosen
+        .iter()
+        .enumerate()
+        .map(|(i, s)| MergeSource {
+            opened: &s.opened,
+            offset_ns: offsets[i],
+            pairs: pairs[i].clone(),
+        })
+        .collect();
+    let m = merge(&sources, &spec, cancel)?;
+    warnings.extend(m.warnings.iter().cloned());
+    let mut redactions = Redactions::default();
+    let items = m
+        .rows
+        .iter()
+        .map(|r| {
+            let opened = &chosen[r.source].opened;
+            Ok(json!({
+                "source": chosen[r.source].label,
+                "at_ms": (r.at_ms * 10.0).round() / 10.0,
+                "uncertain_order": r.uncertain_order,
+                "id": opened.index.event(r.row).id().to_string(),
+                "row": compact_row(&state.formats, opened, r.row, &mut redactions)?,
+            }))
+        })
+        .collect::<Result<Vec<Value>>>()?;
+    let positions: Vec<usize> = (start..start + items.len()).collect();
+    let next = m
+        .next_start
+        .map(|n| format!("k1.{key}.{}", n.saturating_sub(1)));
+    let source_items: Vec<Value> = chosen
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            json!({
+                "source": s.label,
+                "snapshot": s.opened.snapshot.id.short(),
+                "clock": m.clocks[i],
+                "alignment": m.alignments[i],
+                "rows_in_window": m.rows_per_source[i],
+            })
+        })
+        .collect();
+    let render = |items: Vec<Value>, page_state: &PageState| -> Page {
+        let mut e = call.envelope();
+        e.insert("mode".into(), json!("merged"));
+        e.insert("sources".into(), json!(source_items));
+        e.insert("row_columns".into(), json!(ROW_COLUMNS));
+        e.insert("rows_total".into(), json!(m.rows_total));
+        e.insert(
+            "note".into(),
+            json!("at_ms is on the first source's axis; uncertain_order: a row of another source is closer than the alignment uncertainty"),
+        );
+        e.insert("next_cursor".into(), json!(page_state.next_cursor));
+        e.insert("complete".into(), json!(page_state.complete));
+        let mut all = warnings.clone();
+        all.extend(page_state.warning.clone());
+        e.insert(
+            "warnings".into(),
+            json!(bounded_warnings(&all, &mut redactions)),
+        );
+        e.insert("redactions".into(), json!(redactions.0));
+        call.page(e, items)
+    };
+    let ids: Vec<String> = items
+        .iter()
+        .filter_map(|i| i["id"].as_str().map(str::to_owned))
+        .collect();
+    let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+    let (page, _) = fit_page(
+        next,
+        &positions,
+        |p| format!("k1.{key}.{p}"),
+        params.cursor.as_deref(),
+        items,
+        cap,
+        render,
+    );
+    let text = call.finish(state, &page)?;
+    let sent: Vec<String> = ids.into_iter().take(page.included).collect();
+    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    Ok(text)
+}
+
 pub fn timeline_events(
     state: &ServerState,
     params: TimelineParams,
@@ -1050,6 +1268,9 @@ pub fn timeline_events(
         timeline, timeline_cursor,
     };
     use logscope_core::engine::views::{fit_page, summary_items, timeline_row};
+    if !params.sources.is_empty() {
+        return merged_timeline(state, params, cancel);
+    }
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
     let source = pick_source(
         &session,

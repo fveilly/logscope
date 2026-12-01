@@ -29,6 +29,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0023](0023-index-cache-quota-and-recovery.md) | Index cache quota, retention, purge and recovery (M8) | Accepted |
 | [0024](0024-output-economy-and-hook-ergonomics.md) | Output economy and hook ergonomics (M8.1) | Accepted |
 | [0025](0025-run-comparison.md) | Comparison of two runs (M9, parts 1 and 2) | Accepted |
+| [0026](0026-merged-timeline-and-clock-alignment.md) | Merged timeline and clock alignment (M9, part 3) | Accepted |
 
 ## Template
 

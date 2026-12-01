@@ -76,7 +76,8 @@ enum Mode {
     /// Writes one line, then aborts (SIGABRT on Unix).
     Abort,
     /// Starts a copy of itself in `slow` mode that inherits stdout and outlives the parent,
-    /// then exits 0 at once (a descendant keeping the output open).
+    /// prints `orphan pid <pid>` on stderr, then exits 0 at once (a descendant keeping the
+    /// output open).
     Orphan {
         #[arg(long, default_value_t = 600)]
         lines: u64,
@@ -277,7 +278,7 @@ fn run(mode: Mode) -> io::Result<u8> {
         }
         Mode::Orphan { lines } => {
             let exe = std::env::current_exe()?;
-            std::process::Command::new(exe)
+            let orphan = std::process::Command::new(exe)
                 .args([
                     "slow",
                     "--lines",
@@ -286,6 +287,7 @@ fn run(mode: Mode) -> io::Result<u8> {
                     "100",
                 ])
                 .spawn()?;
+            writeln!(stderr.lock(), "orphan pid {}", orphan.id())?;
             let mut out = stdout.lock();
             writeln!(out, "parent done")?;
             out.flush()?;

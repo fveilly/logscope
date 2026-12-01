@@ -37,6 +37,34 @@ Then start Claude Code with the plugin:
 claude --plugin-dir logscope-<version>-<target>/plugin
 ```
 
+## Installation on Windows (release archive)
+
+`logscope-<version>-x86_64-pc-windows-msvc.zip` contains `logscope.exe`, `plugin\` and the
+README. In PowerShell:
+
+```powershell
+(Get-FileHash logscope-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash
+Expand-Archive logscope-<version>-x86_64-pc-windows-msvc.zip -DestinationPath .
+$bin = "$env:LOCALAPPDATA\Programs\LogScope"
+New-Item -ItemType Directory -Force $bin | Out-Null
+Copy-Item logscope-<version>-x86_64-pc-windows-msvc\logscope.exe $bin
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$bin", "User")
+```
+
+Compare the hash with the `.sha256` file, then open a new terminal (so that `Path` is
+reloaded), check `logscope --version`, and start Claude Code with
+`claude --plugin-dir logscope-<version>-x86_64-pc-windows-msvc\plugin`.
+
+On Windows, `logscope run` resolves programs through `PATH` and `PATHEXT` and starts only
+`.exe`, `.com`, `.bat` and `.cmd` (so `npm test` and `gradlew build` work); a PowerShell
+script is never run implicitly (`logscope run -- pwsh -File script.ps1`). Batch files get
+the standard library's `cmd.exe` escaping: an argument it cannot pass safely (a line break,
+for example) is refused with exit code 125, never passed through. The command and its
+descendants run in a Job Object: a timeout or Ctrl-C stops the whole tree at once (there is
+no graceful stop on Windows), and descendants still running when the command ends are
+stopped, unless they broke away from the job on purpose. Crash codes are shown with their
+NTSTATUS name (`0xC0000005, STATUS_ACCESS_VIOLATION`).
+
 ## Installation from source
 
 From the repository root (Linux or Windows):
@@ -60,7 +88,8 @@ any MCP tool; to allow them for a project, add these names to `permissions.allow
 ## Transparent capture (opt-in, not validated on a live host yet)
 
 The plugin declares three Bash hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, 10 s
-timeout). They start `logscope hook <event>` on every Bash call but do nothing until the user
+timeout); `PostToolUse` also matches the PowerShell tool, for `observe` only (PowerShell
+commands are never rewritten, and only replaced when the response has the Bash shape). They start `logscope hook <event>` on every Bash call but do nothing until the user
 configuration (`config.toml`, not the project) enables them:
 
 ```toml

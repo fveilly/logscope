@@ -42,7 +42,7 @@ jobs:
       - run: cargo +1.89 check --workspace --locked
 
   windows:
-    name: Windows (build; tests informative until M6.2)
+    name: Windows
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +56,4 @@ jobs:
             target
           key: windows-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Tests (non-blocking before M6.2)
-        continue-on-error: true
-        run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked

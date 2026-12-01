@@ -297,7 +297,12 @@ fn stream_preview(
 
 fn outcome_text(outcome: &ProcessOutcome) -> String {
     match outcome {
-        ProcessOutcome::Exited { code } => format!("exited with code {code}"),
+        ProcessOutcome::Exited { code } => match logscope_process::windows_status_name(*code) {
+            Some(name) if cfg!(windows) => {
+                format!("exited with code {code} (0x{:08X}, {name})", *code as u32)
+            }
+            _ => format!("exited with code {code}"),
+        },
         ProcessOutcome::Signaled {
             signal,
             description,

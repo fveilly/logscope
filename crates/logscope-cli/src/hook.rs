@@ -273,7 +273,7 @@ fn post_tool_use(
         // Not the documented Bash response shape: never replace what we do not understand.
         return Ok(None);
     };
-    if is_wrapped(command) {
+    if input["tool_name"] == "Bash" && is_wrapped(command) {
         if let Some(capture) = announced_capture(stdout) {
             associate(session, &capture)?;
         }
@@ -330,7 +330,13 @@ pub fn handle(
     }
     let input: Value = serde_json::from_str(input)
         .map_err(|e| Error::InvalidQuery(format!("hook input is not JSON: {e}")))?;
-    if input["tool_name"] != "Bash" {
+    // PowerShell (M6.2): observe only, when its response has the Bash shape; never wrapped,
+    // since permission equivalence is not demonstrated for it.
+    let observe_only = input["tool_name"] == "PowerShell";
+    if input["tool_name"] != "Bash" && !observe_only {
+        return Ok(None);
+    }
+    if observe_only && !matches!(event, HookEvent::PostToolUse) {
         return Ok(None);
     }
     match event {

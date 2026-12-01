@@ -1101,14 +1101,16 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependencies:** M6, M6.1. **Deliverable:** documented functional parity on Windows x86_64; release 0.2.
 
-- [ ] Windows implementation of the `platform` interface: executable resolution through `PATH`/`PATHEXT`, `.exe`/`.com`/`.bat`/`.cmd`/`.ps1` policy (section 11.4), Job Object with `KILL_ON_JOB_CLOSE`, cancellation and descendant cleanup, documented translation of termination codes.
-- [ ] State directory under `%LOCALAPPDATA%\LogScope`, verified private ACLs, long and UNC paths, case sensitivity, file locks and read sharing while the spool is written.
-- [ ] SQLite registry and persistent index on Windows: multi-process concurrency, atomic rename (target file open in another process), antivirus and search indexer locking files.
-- [ ] PowerShell hooks: schema of Claude Code's PowerShell tool, conservative parser, `wrap` mode only if permission equivalence is demonstrated; otherwise `observe` or explicit only.
-- [ ] Windows packaging (binary, plugin launcher, PATH installation), installation smoke test.
-- [ ] Windows CI: full blocking tests; performance benchmarks published next to the Linux reference.
+- [x] Windows implementation of the `platform` interface: executable resolution through `PATH`/`PATHEXT`, `.exe`/`.com`/`.bat`/`.cmd`/`.ps1` policy (section 11.4), Job Object with `KILL_ON_JOB_CLOSE`, cancellation and descendant cleanup, documented translation of termination codes. *ADR-0017: suspended start then job assignment; NTSTATUS names in the preview.*
+- [ ] State directory under `%LOCALAPPDATA%\LogScope`, verified private ACLs, long and UNC paths, case sensitivity, file locks and read sharing while the spool is written. *Default directory and case-insensitive resolution done; ACLs inherited from the profile, not verified; long and UNC paths not tested.*
+- [x] SQLite registry and persistent index on Windows: multi-process concurrency, atomic rename (target file open in another process), antivirus and search indexer locking files. *The suite runs on Windows; an index file held open is rebuilt in memory and the cache recovers (`index_file_held_open_by_another_reader`).*
+- [x] PowerShell hooks: schema of Claude Code's PowerShell tool, conservative parser, `wrap` mode only if permission equivalence is demonstrated; otherwise `observe` or explicit only. *`observe` only, when the response has the Bash shape; never wrapped.*
+- [x] Windows packaging (binary, plugin launcher, PATH installation), installation smoke test. *Zip in the release workflow, `--version` and hook smoke test; not run yet.*
+- [ ] Windows CI: full blocking tests; performance benchmarks published next to the Linux reference. *Tests blocking; Linux reference benchmarks pending.*
 
 **Acceptance:** the acceptance tests of M5.1, M6 and M6.1 pass on Windows, or every gap is documented with the unavailable mode; no non-escapable argument is passed to `cmd.exe`; no orphaned descendant process after cancellation in the tests.
+
+*Status ([ADR-0017](adr/0017-windows-support.md)): the full suite passes on Windows, including the M5.1, M6 and M6.1 acceptance tests that do not need a live host; an unescapable batch argument is refused (125); no descendant survives a run (`no_descendant_survives_the_run`). Gaps: Unix signals (`128 + N`) have no Windows equivalent (NTSTATUS codes instead), no graceful stop before the kill, PowerShell is `observe` only; ACL, long/UNC path checks and benchmarks remain.*
 
 ### M7 — Advanced analytics and correlations
 

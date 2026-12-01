@@ -463,6 +463,41 @@ fn index_matches_reference_scan_across_read_blocks() {
     check_file(file.path(), ParserConfig::default(), &[100]);
 }
 
+/// An index file held open by another reader (another process, an antivirus or a search
+/// indexer on Windows) never fails a request: it is rebuilt in memory, and the cache recovers
+/// once the file is released.
+#[test]
+fn index_file_held_open_by_another_reader() {
+    let fixture = repo_root().join("tests/fixtures/logcat/threadtime.log");
+    let dir = tempfile::tempdir().unwrap();
+    let registry = FormatRegistry::with_builtin();
+    let cancel = CancelToken::new();
+    let options = OpenOptions {
+        cache: Some(IndexCache::new(dir.path())),
+        ..OpenOptions::default()
+    };
+    let first = open_index(&fixture, &registry, &options, &cancel).unwrap();
+    let path = std::fs::read_dir(dir.path())
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let held = std::fs::File::open(&path).unwrap();
+    // Corrupt it while it is held: the next request rejects it, then replaces or keeps it.
+    let mut bytes = std::fs::read(&path).unwrap();
+    let mid = bytes.len() / 2;
+    bytes[mid] ^= 0xff;
+    std::fs::write(&path, bytes).unwrap();
+    let during = open_index(&fixture, &registry, &options, &cancel).unwrap();
+    assert_eq!(during.index, first.index);
+    drop(held);
+    let after = open_index(&fixture, &registry, &options, &cancel).unwrap();
+    assert_eq!(after.index, first.index);
+    let again = open_index(&fixture, &registry, &options, &cancel).unwrap();
+    assert_eq!(again.cache.lookup, Some(CacheLookup::Hit));
+}
+
 #[test]
 fn persisted_index_is_reused_and_corruption_is_rebuilt() {
     let fixture = repo_root().join("tests/fixtures/logcat/threadtime.log");

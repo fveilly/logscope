@@ -10,11 +10,17 @@
 //!
 //! On Unix the child leads its own process group: a timeout or a cancellation signals the
 //! whole group (SIGTERM, then SIGKILL after a grace period), and descendants that keep the
-//! pipes open after the child exits are terminated too. On Windows (M6.2) only the child
-//! itself is killed; a descendant holding a pipe makes the capture partial instead of
-//! blocking.
+//! pipes open after the child exits are terminated too. On Windows the child runs in a Job
+//! Object (see `windows.rs`): there is no graceful stop, the whole job is terminated, and
+//! descendants still alive when the run ends are terminated when the job is closed. The
+//! program is resolved through `PATH` and `PATHEXT`; only `.exe`, `.com`, `.bat` and `.cmd`
+//! are started (batch files through the standard library's `cmd.exe` escaping, which refuses
+//! unescapable arguments).
 
-use std::ffi::OsString;
+#[cfg(windows)]
+mod windows;
+
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
@@ -166,6 +172,85 @@ fn outcome_of(status: ExitStatus) -> ProcessOutcome {
     ProcessOutcome::Unknown
 }
 
+/// Description of a Windows exit code that is an NTSTATUS failure (high bits `0xC`), as a
+/// crashed or killed process reports it; `None` for ordinary codes.
+pub fn windows_status_name(code: i32) -> Option<&'static str> {
+    Some(match code as u32 {
+        0xC000_0005 => "STATUS_ACCESS_VIOLATION",
+        0xC000_001D => "STATUS_ILLEGAL_INSTRUCTION",
+        0xC000_0094 => "STATUS_INTEGER_DIVIDE_BY_ZERO",
+        0xC000_00FD => "STATUS_STACK_OVERFLOW",
+        0xC000_0135 => "STATUS_DLL_NOT_FOUND",
+        0xC000_0142 => "STATUS_DLL_INIT_FAILED",
+        0xC000_013A => "STATUS_CONTROL_C_EXIT",
+        0xC000_0409 => "STATUS_STACK_BUFFER_OVERRUN (fail fast, abort)",
+        c if c >= 0xC000_0000 => "NTSTATUS error",
+        _ => return None,
+    })
+}
+
+/// Programs `logscope run` starts on Windows, by extension.
+const WINDOWS_RUNNABLE: &[&str] = &["exe", "com", "bat", "cmd"];
+
+/// How a Windows program name resolves.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Resolved {
+    Program(PathBuf),
+    /// Found but not started (reason starts with `not executable`).
+    Refused(String),
+}
+
+/// Windows resolution: a name without a path or extension is searched in each `PATH`
+/// directory with each `PATHEXT` extension (default `.COM;.EXE;.BAT;.CMD`), first match
+/// wins; a name with an extension is searched as is. Only `.exe`, `.com`, `.bat` and `.cmd`
+/// are started: a `.ps1` or any other script is refused, never run implicitly. Not found:
+/// the name is left to the standard library, which reports it as missing.
+pub fn resolve_windows(program: &OsStr, path: Option<&OsStr>, pathext: Option<&OsStr>) -> Resolved {
+    let name = program.to_string_lossy();
+    let refuse = |found: &str| {
+        Resolved::Refused(format!(
+            "not executable: `{found}`: on Windows, logscope run starts only .exe, .com, .bat and .cmd programs (run a PowerShell script with an explicit `pwsh -File <script>`)"
+        ))
+    };
+    let runnable = |ext: &str| WINDOWS_RUNNABLE.contains(&ext.to_ascii_lowercase().as_str());
+    let explicit = name.contains(['/', '\\', ':']);
+    let dirs: Vec<PathBuf> = path
+        .map(|p| std::env::split_paths(p).collect())
+        .unwrap_or_default();
+    let as_given = Path::new(program);
+    if let Some(ext) = as_given.extension() {
+        if !runnable(&ext.to_string_lossy()) {
+            return refuse(&name);
+        }
+        if !explicit
+            && let Some(found) = dirs.iter().map(|d| d.join(as_given)).find(|c| c.is_file())
+        {
+            return Resolved::Program(found);
+        }
+        return Resolved::Program(as_given.to_path_buf());
+    }
+    if explicit {
+        return Resolved::Program(as_given.to_path_buf());
+    }
+    let pathext = pathext
+        .map(|p| p.to_string_lossy().into_owned())
+        .filter(|p| !p.trim().is_empty())
+        .unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into());
+    for dir in &dirs {
+        for ext in pathext.split(';').map(str::trim).filter(|e| !e.is_empty()) {
+            let file = format!("{name}{ext}");
+            if dir.join(&file).is_file() {
+                return if runnable(ext.trim_start_matches('.')) {
+                    Resolved::Program(dir.join(file))
+                } else {
+                    refuse(&file)
+                };
+            }
+        }
+    }
+    Resolved::Program(as_given.to_path_buf())
+}
+
 /// Sends `signal` to the process group led by `pid` (Unix).
 #[cfg(unix)]
 fn signal_group(pid: u32, signal: i32) {
@@ -181,26 +266,57 @@ fn signal_group(pid: u32, signal: i32) {
     }
 }
 
-/// Stops the child (and its group on Unix): SIGTERM, grace, then SIGKILL.
-fn terminate(child: &mut Child, grace: Duration) -> Option<ExitStatus> {
-    #[cfg(unix)]
-    {
-        signal_group(child.id(), libc::SIGTERM);
+/// The child and its descendants: a process group on Unix, a Job Object on Windows.
+#[cfg(unix)]
+struct Tree(u32);
+#[cfg(windows)]
+use windows::Job as Tree;
+#[cfg(not(any(unix, windows)))]
+struct Tree;
+
+#[cfg(unix)]
+impl Tree {
+    /// Asks the tree to stop; returns whether it is worth waiting for it.
+    fn soft_stop(&self) -> bool {
+        signal_group(self.0, libc::SIGTERM);
+        true
+    }
+    fn kill(&self) {
+        signal_group(self.0, libc::SIGKILL);
+    }
+}
+
+#[cfg(windows)]
+impl Tree {
+    /// Windows console programs have no SIGTERM equivalent that works without a console.
+    fn soft_stop(&self) -> bool {
+        false
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+impl Tree {
+    fn soft_stop(&self) -> bool {
+        false
+    }
+    fn kill(&self) {}
+}
+
+/// Stops the child and its descendants: a graceful request where the platform has one,
+/// the grace period, then a forced stop.
+fn terminate(child: &mut Child, grace: Duration, tree: &Tree) -> Option<ExitStatus> {
+    if tree.soft_stop() {
         let deadline = Instant::now() + grace;
         while Instant::now() < deadline {
             if let Ok(Some(status)) = child.try_wait() {
-                signal_group(child.id(), libc::SIGKILL);
+                tree.kill();
                 return Some(status);
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        signal_group(child.id(), libc::SIGKILL);
     }
-    #[cfg(not(unix))]
-    {
-        let _ = grace;
-        let _ = child.kill();
-    }
+    tree.kill();
+    let _ = child.kill();
     child.wait().ok()
 }
 
@@ -302,18 +418,6 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
     // The spool must exist before the launch: a command is never run without its capture.
     let (out_file, out_path) = open(StreamKind::Stdout)?;
     let (err_file, err_path) = open(StreamKind::Stderr)?;
-
-    let mut command = Command::new(&options.program);
-    command
-        .args(&options.args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        command.process_group(0);
-    }
     let empty = |stream, path| StreamResult {
         stream,
         path,
@@ -325,23 +429,70 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
         problems: Vec::new(),
         missing: Vec::new(),
     };
+    let failed = |reason: String| RunResult {
+        outcome: ProcessOutcome::FailedToStart { reason },
+        started_at_unix_ms: started_at,
+        finished_at_unix_ms: now_unix_ms(),
+        stdout: empty(StreamKind::Stdout, out_path.clone()),
+        stderr: empty(StreamKind::Stderr, err_path.clone()),
+    };
+
+    #[cfg(windows)]
+    let program: OsString = match resolve_windows(
+        &options.program,
+        std::env::var_os("PATH").as_deref(),
+        std::env::var_os("PATHEXT").as_deref(),
+    ) {
+        Resolved::Program(p) => p.into_os_string(),
+        Resolved::Refused(reason) => return Ok(failed(reason)),
+    };
+    #[cfg(not(windows))]
+    let program = options.program.clone();
+    // The job exists before the launch: a command never runs outside it.
+    #[cfg(windows)]
+    let tree = Tree::new().map_err(|e| Error::Internal(format!("job object: {e}")))?;
+
+    let mut command = Command::new(&program);
+    command
+        .args(&options.args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(windows::CREATE_SUSPENDED);
+    }
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(e) => {
             let reason = match e.kind() {
                 ErrorKind::NotFound => format!("not found: {e}"),
                 ErrorKind::PermissionDenied => format!("not executable: {e}"),
+                // The standard library refuses arguments it cannot escape for cmd.exe.
+                ErrorKind::InvalidInput if cfg!(windows) => format!(
+                    "launch failed: an argument cannot be passed safely to a batch file through cmd.exe: {e}"
+                ),
                 _ => format!("launch failed: {e}"),
             };
-            return Ok(RunResult {
-                outcome: ProcessOutcome::FailedToStart { reason },
-                started_at_unix_ms: started_at,
-                finished_at_unix_ms: now_unix_ms(),
-                stdout: empty(StreamKind::Stdout, out_path),
-                stderr: empty(StreamKind::Stderr, err_path),
-            });
+            return Ok(failed(reason));
         }
     };
+    #[cfg(unix)]
+    let tree = Tree(child.id());
+    #[cfg(not(any(unix, windows)))]
+    let tree = Tree;
+    #[cfg(windows)]
+    if let Err(e) = tree.adopt(&child) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Ok(failed(format!("launch failed: job object: {e}")));
+    }
 
     let seq = Arc::new(AtomicU64::new(0));
     let (tx, rx) = mpsc::channel();
@@ -380,18 +531,18 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
             Ok(Some(status)) => break outcome_of(status),
             Ok(None) => {}
             Err(_) => {
-                terminate(&mut child, options.grace);
+                terminate(&mut child, options.grace, &tree);
                 break ProcessOutcome::Unknown;
             }
         }
         if cancel.is_cancelled() {
-            terminate(&mut child, options.grace);
+            terminate(&mut child, options.grace, &tree);
             break ProcessOutcome::Cancelled;
         }
         if let Some(timeout) = options.timeout
             && launched.elapsed() >= timeout
         {
-            terminate(&mut child, options.grace);
+            terminate(&mut child, options.grace, &tree);
             break ProcessOutcome::TimedOut {
                 after_ms: timeout.as_millis() as u64,
             };
@@ -400,8 +551,8 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
     };
 
     // Readers end when every writer of the pipes is gone. A descendant may keep them open:
-    // after the grace period, its group is terminated (Unix) and the readers get a last
-    // chance; otherwise they are left behind and the streams marked partial.
+    // after the grace period, its group (Unix) or job (Windows) is terminated and the readers
+    // get a last chance; otherwise they are left behind and the streams marked partial.
     let mut results = Vec::with_capacity(2);
     let mut deadline = Instant::now() + options.grace.max(Duration::from_millis(500));
     let mut group_killed = false;
@@ -411,8 +562,7 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
             Ok(result) => results.push(result),
             Err(mpsc::RecvTimeoutError::Timeout) if !group_killed => {
                 group_killed = true;
-                #[cfg(unix)]
-                signal_group(child.id(), libc::SIGKILL);
+                tree.kill();
                 deadline = Instant::now() + Duration::from_secs(2);
             }
             Err(_) => break,
@@ -470,6 +620,69 @@ mod tests {
         assert_eq!(failed("not found: x"), 127);
         assert_eq!(failed("not executable: x"), 126);
         assert_eq!(failed("launch failed: x"), 125);
+    }
+
+    // Windows file names are case-insensitive: a match keeps the PATHEXT case (`npm.CMD`).
+    #[cfg(windows)]
+    #[test]
+    fn windows_resolution_follows_pathext_and_refuses_scripts() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        for (dir, file) in [
+            (&a, "npm.cmd"),
+            (&b, "npm.exe"),
+            (&b, "tool.exe"),
+            (&a, "deploy.ps1"),
+            (&a, "legacy.vbs"),
+        ] {
+            std::fs::write(dir.path().join(file), "").unwrap();
+        }
+        let path = std::env::join_paths([a.path(), b.path()]).unwrap();
+        let r = |p: &str, ext: Option<&str>| {
+            resolve_windows(OsStr::new(p), Some(&path), ext.map(OsStr::new))
+        };
+        let lower = |r: Resolved| match r {
+            Resolved::Program(p) => p.to_string_lossy().to_lowercase(),
+            Resolved::Refused(m) => m,
+        };
+        let at = |d: &tempfile::TempDir, f: &str| d.path().join(f).to_string_lossy().to_lowercase();
+        // First PATH directory wins, in PATHEXT order.
+        assert_eq!(lower(r("npm", None)), at(&a, "npm.cmd"));
+        assert_eq!(lower(r("tool", None)), at(&b, "tool.exe"));
+        assert_eq!(lower(r("npm", Some(".EXE;.CMD"))), at(&a, "npm.cmd"));
+        assert_eq!(lower(r("npm.exe", None)), at(&b, "npm.exe"));
+        // Scripts are refused, whether named or found through PATHEXT.
+        for (p, ext) in [
+            ("deploy.ps1", None),
+            ("deploy", Some(".PS1;.EXE")),
+            ("legacy", Some(".COM;.EXE;.BAT;.CMD;.VBS")),
+            ("C:\\scripts\\deploy.ps1", None),
+        ] {
+            assert!(
+                matches!(r(p, ext), Resolved::Refused(m) if m.starts_with("not executable")),
+                "{p}"
+            );
+        }
+        // Not found, or an explicit path: left to the standard library.
+        assert_eq!(r("missing", None), Resolved::Program("missing".into()));
+        assert_eq!(
+            r("C:\\tools\\x", None),
+            Resolved::Program("C:\\tools\\x".into())
+        );
+    }
+
+    #[test]
+    fn windows_status_names() {
+        assert_eq!(
+            windows_status_name(0xC000_0005_u32 as i32),
+            Some("STATUS_ACCESS_VIOLATION")
+        );
+        assert_eq!(
+            windows_status_name(0xC0FF_0000_u32 as i32),
+            Some("NTSTATUS error")
+        );
+        assert_eq!(windows_status_name(1), None);
+        assert_eq!(windows_status_name(-1), Some("NTSTATUS error"));
     }
 
     #[test]

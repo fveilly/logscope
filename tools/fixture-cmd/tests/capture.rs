@@ -185,6 +185,72 @@ fn signals_give_128_plus_n() {
     assert!(r.stdout.captured > 0);
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_abort_is_reported_with_its_status() {
+    let (_dir, r) = capture(&["abort"]);
+    let ProcessOutcome::Exited { code } = r.outcome else {
+        panic!("{:?}", r.outcome)
+    };
+    assert_eq!(code as u32, 0xC000_0409);
+    assert_eq!(
+        logscope_process::windows_status_name(code),
+        Some("STATUS_STACK_BUFFER_OVERRUN (fail fast, abort)")
+    );
+    assert!(r.stdout.captured > 0);
+}
+
+fn alive(pid: u32) -> bool {
+    #[cfg(windows)]
+    {
+        let out = std::process::Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
+            .output()
+            .unwrap();
+        String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\""))
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("kill")
+            .args(["-0", &pid.to_string()])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .unwrap()
+            .success()
+    }
+}
+
+#[test]
+fn no_descendant_survives_the_run() {
+    let dir = tempfile::tempdir().unwrap();
+    // The descendant would write for a minute.
+    let o = options(&dir, &["orphan", "--lines", "600"]);
+    let r = run(&o, &CancelToken::new()).unwrap();
+    let stderr = std::fs::read_to_string(&r.stderr.path).unwrap();
+    let pid: u32 = stderr
+        .trim()
+        .strip_prefix("orphan pid ")
+        .and_then(|p| p.parse().ok())
+        .unwrap_or_else(|| panic!("{stderr:?}"));
+    // A killed process may take a moment to disappear (zombie reaping on Unix).
+    let gone = (0..30).any(|_| {
+        if alive(pid) {
+            std::thread::sleep(Duration::from_millis(100));
+            false
+        } else {
+            true
+        }
+    });
+    assert!(gone, "descendant {pid} outlived the run");
+    let len = std::fs::metadata(&r.stdout.path).unwrap().len();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(
+        std::fs::metadata(&r.stdout.path).unwrap().len(),
+        len,
+        "nothing writes to the spool after the run"
+    );
+}
+
 #[test]
 fn descendants_holding_the_output_never_block() {
     let dir = tempfile::tempdir().unwrap();

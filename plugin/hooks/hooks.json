@@ -1,5 +1,5 @@
 {
-  "description": "LogScope transparent capture for Bash. Inert unless [capture] transparent_mode is observe or wrap in the LogScope user configuration.",
+  "description": "LogScope transparent capture for Bash (and PowerShell, observe only). Inert unless [capture] transparent_mode is observe or wrap in the LogScope user configuration.",
   "hooks": {
     "PreToolUse": [
       {
@@ -11,7 +11,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           { "type": "command", "command": "logscope hook post-tool-use", "timeout": 10 }
         ]

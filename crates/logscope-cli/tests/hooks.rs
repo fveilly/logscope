@@ -316,3 +316,22 @@ fn config_permissions_suggests_without_writing() {
     );
     assert_eq!(std::fs::read(&settings).unwrap(), before);
 }
+
+#[test]
+fn powershell_is_observed_but_never_wrapped() {
+    let e = env(
+        "[capture]\ntransparent_mode = \"wrap\"\n[[capture.wrap_candidates]]\nprogram = \"cargo\"\nargs_prefix = [\"test\"]\n",
+    );
+    let mut input = pre("cargo test");
+    input["tool_name"] = json!("PowerShell");
+    let out = hook(&e, "pre-tool-use", &input);
+    assert_eq!((out.code, out.stdout.as_str()), (0, ""));
+
+    let mut input = post("Get-Content big.log", &big_log(), "");
+    input["tool_name"] = json!("PowerShell");
+    let a = answer(&hook(&e, "post-tool-use", &input));
+    let stdout = a["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
+        .as_str()
+        .unwrap();
+    assert!(stdout.starts_with("logscope capture cap_"), "{stdout}");
+}

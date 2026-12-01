@@ -272,3 +272,64 @@ fn captures_attach_to_investigations_through_cli_and_mcp() {
     assert!(files.iter().all(|f| f.starts_with("cap_")));
     assert!(server.close().success());
 }
+
+/// Windows (M6.2): batch files found through PATHEXT run through the standard library's
+/// cmd.exe escaping, so arguments arrive literally; an argument it cannot escape is refused
+/// before the launch (125); PowerShell scripts are never run implicitly (126).
+#[cfg(windows)]
+#[test]
+fn windows_batch_files_and_scripts() {
+    let d = dirs();
+    let bin = d.project.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(
+        bin.join("tool.cmd"),
+        "@echo off\r\necho tool says [%1] [%2]\r\nexit /b 3\r\n",
+    )
+    .unwrap();
+    std::fs::write(bin.join("deploy.ps1"), "Write-Output 'should not run'\r\n").unwrap();
+    let mut paths = vec![bin.clone()];
+    paths.extend(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    ));
+    let path = std::env::join_paths(paths).unwrap();
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_logscope"))
+            .arg("run")
+            .arg("--")
+            .args(args)
+            .current_dir(&d.project)
+            .env("PATH", &path)
+            .env("CLAUDE_PROJECT_DIR", &d.project)
+            .env("LOGSCOPE_HOME", &d.home)
+            .env("LOGSCOPE_CONFIG", d.home.join("no-config.toml"))
+            .env("LOGSCOPE_PROFILES_DIR", d.home.join("no-profiles"))
+            .output()
+            .unwrap();
+        (
+            out.status.code().unwrap(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    };
+
+    let (code, preview) = run(&["tool", "a\"&echo INJECTED", "%PATH%"]);
+    assert_eq!(code, 3, "{preview}");
+    assert!(
+        preview.contains("1 events"),
+        "one output line, nothing injected: {preview}"
+    );
+    assert!(preview.contains("%PATH%"), "no expansion: {preview}");
+
+    let (code, preview) = run(&["tool", "line\nbreak"]);
+    assert_eq!(code, 125, "{preview}");
+    assert!(preview.contains("cannot be passed safely"), "{preview}");
+
+    for args in [&["deploy.ps1"][..], &["deploy"][..]] {
+        let (code, preview) = run(args);
+        assert!(code == 126 || code == 127, "{args:?}: {code} {preview}");
+        assert!(!preview.contains("should not run"), "{preview}");
+    }
+    let (code, preview) = run(&["deploy.ps1"]);
+    assert_eq!(code, 126, "{preview}");
+    assert!(preview.contains("pwsh -File"), "{preview}");
+}

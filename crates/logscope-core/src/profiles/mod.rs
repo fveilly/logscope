@@ -78,8 +78,14 @@ pub struct MetricSpec {
     pub name: String,
     #[serde(default)]
     pub unit: Option<String>,
-    /// Regex with a named group `value`; extraction arrives in M5.
+    /// Regex with a named group `value`.
     pub pattern: String,
+    /// Values below this are critical (first critical point and count reported).
+    #[serde(default)]
+    pub critical_below: Option<f64>,
+    /// Values above this are critical.
+    #[serde(default)]
+    pub critical_above: Option<f64>,
 }
 
 /// A categorical state whose changes are reported (spec section 8.4): the pattern's `value`
@@ -89,6 +95,9 @@ pub struct MetricSpec {
 pub struct TransitionSpec {
     pub name: String,
     pub pattern: String,
+    /// States whose entries are critical transitions (exact values).
+    #[serde(default)]
+    pub critical: Vec<String>,
 }
 
 /// A profile as written in TOML.
@@ -221,7 +230,24 @@ pub fn parse_profile(text: &str, origin: ProfileOrigin) -> Result<Profile> {
                 t.name
             ));
         }
+        if t.critical.len() > MAX_TERMS || t.critical.iter().any(|s| s.trim().is_empty()) {
+            return bad(format!(
+                "transition `{}`: at most {MAX_TERMS} non-empty critical states",
+                t.name
+            ));
+        }
         transitions.push(regex);
+    }
+    if let Some(m) = spec.metrics.iter().find(|m| {
+        [m.critical_below, m.critical_above]
+            .iter()
+            .flatten()
+            .any(|v| !v.is_finite())
+    }) {
+        return bad(format!(
+            "metric `{}`: critical thresholds must be finite",
+            m.name
+        ));
     }
     let component_patterns = spec
         .component_patterns

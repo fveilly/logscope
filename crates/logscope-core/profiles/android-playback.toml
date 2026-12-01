@@ -76,3 +76,5 @@ pattern = '(?i)dropped ?frames?[=: ]+(?P<value>[0-9]+)'
 [[transitions]]
 name = "player_state"
 pattern = '\b(?:playback)?[Ss]tate(?:=| change [A-Z_]+ -> )(?:STATE_)?(?P<value>[A-Z][A-Z_]+)\b'
+# Entering these states is reported as a critical transition (a stall or a stop).
+critical = ["BUFFERING", "IDLE"]

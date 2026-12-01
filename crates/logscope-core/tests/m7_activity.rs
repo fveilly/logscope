@@ -207,3 +207,98 @@ fn histogram_counts_everything_and_filters_components() {
     assert_eq!(coarse.frame.width_ms, 120_000.0);
     assert_eq!(coarse.buckets.len(), 10);
 }
+
+/// `Net` logs `request started` then `request completed` 40 times; the 41st start is
+/// followed by a failure instead, and the component keeps logging afterwards. The last
+/// start, too close to the end of the capture, is not judged.
+#[test]
+fn broken_sequences_are_found_with_evidence() {
+    let mut v = Vec::new();
+    for i in 0..60u64 {
+        let s = i * 10;
+        v.push((
+            s,
+            0,
+            line(s, 0, 'I', "Net", &format!("request started id={i}")),
+        ));
+        let follow = if i == 40 {
+            line(s, 500, 'E', "Net", &format!("request failed id={i} reset"))
+        } else {
+            line(s, 500, 'I', "Net", &format!("request completed id={i}"))
+        };
+        v.push((s, 500, follow));
+        for k in 0..3 {
+            v.push((
+                s + k,
+                900,
+                line(s + k, 900, 'I', "Other", &format!("tick {k}")),
+            ));
+        }
+    }
+    v.push((600, 0, line(600, 0, 'I', "Net", "request started id=60")));
+    let (_f, opened) = open(&v);
+    let a = anomalies(&opened.snapshot, &opened.index, 60, &CancelToken::new())
+        .unwrap()
+        .unwrap();
+    let broken = find(&a.anomalies, AnomalyKind::BrokenSequence, "Net");
+    assert_eq!(broken.len(), 1, "{:#?}", a.anomalies);
+    let b = broken[0];
+    assert_eq!(b.observed, 1.0, "one broken occurrence");
+    assert_eq!(b.baseline, 60.0, "61 starts, the last one not judged");
+    let first = opened.index.event(b.evidence[0]);
+    let raw = opened
+        .snapshot
+        .read_range(first.byte_start(), u64::from(first.byte_len()))
+        .unwrap();
+    assert!(String::from_utf8_lossy(&raw).contains("request started id=40"));
+    assert!(b.reason.contains("59 of 60"), "{}", b.reason);
+}
+
+/// A user profile with a threshold: the first value below it and the sign change are
+/// reported.
+#[test]
+fn profile_thresholds_and_sign_changes() {
+    use logscope_core::engine::timeline::{TimelineMode, TimelineSpec, timeline};
+    use logscope_core::profiles::ProfileSet;
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("battery.toml"),
+        "schema_version = 1\nid = \"test.battery\"\nname = \"Battery\"\ncomponent_patterns = ['^Battery$']\n\n[[metrics]]\nname = \"margin\"\npattern = 'margin=(?P<value>-?[0-9]+)'\ncritical_below = 10\n",
+    )
+    .unwrap();
+    let profiles = ProfileSet::load(Some(dir.path()));
+    assert!(profiles.warnings.is_empty(), "{:?}", profiles.warnings);
+    let v: Vec<_> = (0..20u64)
+        .map(|s| {
+            let margin = 50 - 5 * s as i64;
+            (
+                s,
+                0,
+                line(s, 0, 'I', "Battery", &format!("margin={margin}")),
+            )
+        })
+        .collect();
+    let (_f, opened) = open(&v);
+    let anchor = opened.index.event(0).id().to_string();
+    let spec = TimelineSpec {
+        anchors: vec![anchor],
+        after_ms: 60_000,
+        mode: TimelineMode::Summary,
+        profiles: vec!["test.battery".into()],
+        ..TimelineSpec::default()
+    };
+    let tl = timeline(
+        &opened.snapshot,
+        &opened.index,
+        &profiles,
+        &spec,
+        &CancelToken::new(),
+    )
+    .unwrap();
+    let m = &tl.summary.as_ref().unwrap().metrics[0];
+    // 50, 45, ... 10, 5, 0, -5, ...: first below 10 at s = 9, first negative at s = 11.
+    assert_eq!(m.first_critical, Some(9));
+    assert_eq!(m.critical_points, 11);
+    assert_eq!(m.first_sign_change, Some(11));
+    assert!(m.breaks.is_empty(), "a steady slope has no break");
+}

@@ -283,6 +283,14 @@ fn summary_reports_metrics_transitions_gaps_and_first_errors() {
         .unwrap();
     let values: Vec<&str> = state.changes.iter().map(|c| c.1.as_str()).collect();
     assert_eq!(values, ["READY", "BUFFERING", "READY"]);
+    // M7: entering BUFFERING is a critical transition of the playback profile.
+    let critical: Vec<&str> = state.critical.iter().map(|c| c.1.as_str()).collect();
+    assert_eq!((critical, state.critical_total), (vec!["BUFFERING"], 1));
+    // The peak after the zero is a break of at least half the range; no sign change.
+    assert!(!buffered.breaks.is_empty(), "{buffered:?}");
+    assert!(buffered.breaks.iter().any(|b| b.2 == 99_000_000.0));
+    assert_eq!(buffered.first_sign_change, None);
+    assert_eq!(buffered.first_critical, None, "no threshold in the profile");
     assert_eq!(summary.first_errors.len(), 1, "one per error template");
     // Tick is silent for 20 s, but other streams go on: the largest gap is small.
     assert!(summary.gaps.is_empty() || summary.gaps[0].ms < 2_100.0);

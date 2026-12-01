@@ -272,6 +272,21 @@ pub fn summary_items(
         if let Some(z) = m.first_zero {
             item["first_zero"] = event_ref(opened, z);
         }
+        if let Some(s) = m.first_sign_change {
+            item["first_sign_change"] = event_ref(opened, s);
+        }
+        if !m.breaks.is_empty() {
+            item["breaks"] = json!(
+                m.breaks
+                    .iter()
+                    .map(|(row, from, to)| json!([event_ref(opened, *row), from, to]))
+                    .collect::<Vec<_>>()
+            );
+        }
+        if let Some(c) = m.first_critical {
+            item["first_critical"] = event_ref(opened, c);
+            item["critical_points"] = json!(m.critical_points);
+        }
         items.push(item);
     }
     for t in &summary.transitions {
@@ -280,13 +295,23 @@ pub fn summary_items(
             .iter()
             .map(|(row, value)| json!([event_ref(opened, *row), redactions.clean(value)]))
             .collect();
-        items.push(json!({
+        let mut item = json!({
             "kind": "transition",
             "profile": t.profile,
             "name": t.name,
             "total_changes": t.total_changes,
             "changes": changes,
-        }));
+        });
+        if t.critical_total > 0 {
+            item["critical"] = json!(
+                t.critical
+                    .iter()
+                    .map(|(row, value)| json!([event_ref(opened, *row), redactions.clean(value)]))
+                    .collect::<Vec<_>>()
+            );
+            item["critical_total"] = json!(t.critical_total);
+        }
+        items.push(item);
     }
     for row in &summary.first_errors {
         items.push(json!({

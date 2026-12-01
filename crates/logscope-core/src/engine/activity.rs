@@ -17,9 +17,13 @@
 //!   which other components kept logging (a capture that ends or stops for everyone is not
 //!   a silence);
 //! - `new_pattern`: a message template first seen after the first quarter of the span:
-//!   warnings and errors, or a new message of an already active component.
+//!   warnings and errors, or a new message of an already active component;
+//! - `broken_sequence`: within a component, a message usually followed (in at least 95 % of
+//!   at least 20 occurrences) by another one among its next 5 events and before it repeats,
+//!   here not followed by it although the component kept logging (occurrences near the end
+//!   of the capture are not judged).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use logscope_model::{CancelToken, Result, Severity};
 use serde::Serialize;
@@ -295,6 +299,100 @@ pub enum AnomalyKind {
     RateChange,
     Silence,
     NewPattern,
+    BrokenSequence,
+}
+
+/// Events of the same component examined after a message.
+pub const SEQUENCE_WINDOW: usize = 5;
+/// Occurrences a message needs before its usual successor is trusted.
+pub const SEQUENCE_MIN_OCCURRENCES: usize = 20;
+/// Share of occurrences followed by the successor for a rule.
+pub const SEQUENCE_MIN_SHARE: f64 = 0.95;
+const MAX_BROKEN_SEQUENCES: usize = 30;
+
+/// Broken sequences of one component's events (`stream`: rows in file order with their
+/// template keys).
+fn broken_sequences(
+    name: &Option<String>,
+    stream: &[(usize, u64)],
+    frame: &Frame,
+    bucket_of: &dyn Fn(usize) -> usize,
+    out: &mut Vec<Anomaly>,
+) {
+    let mut positions: HashMap<u64, Vec<usize>> = HashMap::new();
+    for (p, (_, key)) in stream.iter().enumerate() {
+        positions.entry(*key).or_default().push(p);
+    }
+    let mut seen = HashSet::new();
+    for (key, occurrences) in &positions {
+        // The events after an occurrence, up to the next occurrence of the same message and
+        // at most the window; judged only when that span is complete (not cut by the end of
+        // the capture).
+        let span = |i: usize| -> Option<std::ops::Range<usize>> {
+            let p = occurrences[i];
+            let limit = p + 1 + SEQUENCE_WINDOW;
+            let end = occurrences
+                .get(i + 1)
+                .copied()
+                .unwrap_or(usize::MAX)
+                .min(limit);
+            (end <= stream.len()).then_some(p + 1..end)
+        };
+        let judged: Vec<(usize, std::ops::Range<usize>)> = (0..occurrences.len())
+            .filter_map(|i| span(i).map(|r| (occurrences[i], r)))
+            .collect();
+        if judged.len() < SEQUENCE_MIN_OCCURRENCES {
+            continue;
+        }
+        let mut follows: HashMap<u64, usize> = HashMap::new();
+        for (_, range) in &judged {
+            seen.clear();
+            for (_, next) in &stream[range.clone()] {
+                if next != key && seen.insert(*next) {
+                    *follows.entry(*next).or_default() += 1;
+                }
+            }
+        }
+        let Some((successor, n)) = follows
+            .iter()
+            .filter(|(_, n)| (**n as f64) >= SEQUENCE_MIN_SHARE * judged.len() as f64)
+            .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+        else {
+            continue;
+        };
+        if *n == judged.len() {
+            continue;
+        }
+        let broken: Vec<usize> = judged
+            .iter()
+            .filter(|(_, range)| !stream[range.clone()].iter().any(|(_, k)| k == successor))
+            .map(|(p, _)| *p)
+            .collect();
+        let share = *n as f64 / judged.len() as f64;
+        // The broken occurrence and the event that followed it instead.
+        let (first_row, next_row) = (stream[broken[0]].0, stream[broken[0] + 1].0);
+        let evidence = vec![first_row, next_row];
+        out.push(Anomaly {
+            kind: AnomalyKind::BrokenSequence,
+            component: name.clone(),
+            from_bucket: bucket_of(first_row),
+            to_bucket: (bucket_of(next_row) + 1).min(frame.buckets),
+            observed: broken.len() as f64,
+            baseline: judged.len() as f64,
+            score: (share * (judged.len() as f64 / 50.0).min(1.0)).clamp(0.0, 1.0),
+            evidence,
+            reason: format!(
+                "this message is followed within the component's next {SEQUENCE_WINDOW} events by the same other message in {n} of {} cases ({:.0} %); not here{}",
+                judged.len(),
+                share * 100.0,
+                if broken.len() > 1 {
+                    format!(" ({} times, the first shown)", broken.len())
+                } else {
+                    String::new()
+                }
+            ),
+        });
+    }
 }
 
 /// An observation, with the events that support it.
@@ -604,6 +702,8 @@ pub fn anomalies(
         .collect();
     let mut source = vec![0u64; frame.buckets];
     let mut templates: HashMap<u64, TemplateStat> = HashMap::new();
+    // Template keys of each examined component's events, for sequences.
+    let mut streams: Vec<Vec<(usize, u64)>> = vec![Vec::new(); eligible.len()];
     let mut reader = RawReader::new(snapshot)?;
     for (row, b) in rows_buckets.iter().enumerate() {
         if row % 65_536 == 0 {
@@ -619,6 +719,9 @@ pub fn anomalies(
         let raw = reader.read(view.byte_start(), view.byte_len())?;
         let message = &raw[view.message_offset().min(raw.len())..];
         let key = template_key(comp, message) ^ u64::from(c.severity[row]).rotate_left(56);
+        if let Some(&i) = slot.get(&comp) {
+            streams[i].push((row, key));
+        }
         let tracked = templates.len();
         match templates.get_mut(&key) {
             Some(t) => {
@@ -715,6 +818,30 @@ pub fn anomalies(
             new.truncate(MAX_NEW_PATTERNS);
         }
         found.extend(new);
+        let bucket_of = |row: usize| rows_buckets[row].unwrap_or(0);
+        let mut sequences = Vec::new();
+        for (i, (id, _)) in eligible.iter().enumerate() {
+            broken_sequences(
+                &name_of(*id),
+                &streams[i],
+                &frame,
+                &bucket_of,
+                &mut sequences,
+            );
+        }
+        sequences.sort_by(|a, b| {
+            b.score
+                .total_cmp(&a.score)
+                .then(a.evidence.cmp(&b.evidence))
+        });
+        if sequences.len() > MAX_BROKEN_SEQUENCES {
+            warnings.push(format!(
+                "{} broken sequences, the {MAX_BROKEN_SEQUENCES} strongest kept",
+                sequences.len()
+            ));
+            sequences.truncate(MAX_BROKEN_SEQUENCES);
+        }
+        found.extend(sequences);
     }
     if skipped > 0 {
         warnings.push(format!(

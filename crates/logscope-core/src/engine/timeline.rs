@@ -149,7 +149,18 @@ pub struct MetricSeries {
     pub first_zero: Option<usize>,
     /// `increasing`, `decreasing`, `flat` or `mixed` (see `TREND_METHOD`).
     pub trend: &'static str,
+    /// First point whose sign differs from the first non-zero value's.
+    pub first_sign_change: Option<usize>,
+    /// Largest steps (row of the new value, before, after), at least half the value range,
+    /// at most 3, in file order.
+    pub breaks: Vec<(usize, f64, f64)>,
+    /// With profile thresholds: first point beyond them, and how many points are.
+    pub first_critical: Option<usize>,
+    pub critical_points: u64,
 }
+
+/// Breaks kept per metric.
+const SUMMARY_BREAKS: usize = 3;
 
 /// How `MetricSeries::trend` is decided.
 pub const TREND_METHOD: &str = "flat if all equal; increasing/decreasing if the last value is above/below the first and at least 80 % of the steps go that way or stay; mixed otherwise";
@@ -161,6 +172,9 @@ pub struct TransitionSeries {
     /// (row, new value) for each change, the first observed value included.
     pub changes: Vec<(usize, String)>,
     pub total_changes: u64,
+    /// Entries into the profile's critical states (row, state), the first ones.
+    pub critical: Vec<(usize, String)>,
+    pub critical_total: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -706,6 +720,40 @@ fn trend(values: &[f64]) -> &'static str {
     }
 }
 
+fn is_critical(spec: &crate::profiles::MetricSpec, v: f64) -> bool {
+    spec.critical_below.is_some_and(|t| v < t) || spec.critical_above.is_some_and(|t| v > t)
+}
+
+/// First point whose sign differs from the first non-zero value's (zeros are neutral).
+fn first_sign_change(points: &[(f64, usize)]) -> Option<usize> {
+    let first = points.iter().find(|p| p.0 != 0.0)?.0.signum();
+    points
+        .iter()
+        .find(|p| p.0 != 0.0 && p.0.signum() != first)
+        .map(|p| p.1)
+}
+
+/// Steps of at least half the value range, the largest first, kept in file order.
+fn breaks(points: &[(f64, usize)], range: f64) -> Vec<(usize, f64, f64)> {
+    if points.len() < 3 || range <= 0.0 {
+        return Vec::new();
+    }
+    let mut steps: Vec<(usize, f64, f64)> = points
+        .windows(2)
+        .filter(|w| (w[1].0 - w[0].0).abs() >= range / 2.0)
+        .map(|w| (w[1].1, w[0].0, w[1].0))
+        .collect();
+    steps.sort_by(|a, b| {
+        (b.2 - b.1)
+            .abs()
+            .total_cmp(&(a.2 - a.1).abs())
+            .then(a.0.cmp(&b.0))
+    });
+    steps.truncate(SUMMARY_BREAKS);
+    steps.sort_by_key(|s| s.0);
+    steps
+}
+
 fn summarise(
     index: &EventIndex,
     data: &[EventData],
@@ -778,10 +826,10 @@ fn summarise(
     let mut transition_names = Vec::new();
     for p in profiles {
         for m in &p.spec.metrics {
-            metric_names.push((p.id().to_owned(), m.name.clone(), m.unit.clone()));
+            metric_names.push((p.id().to_owned(), m.name.clone(), m.unit.clone(), m));
         }
         for t in &p.spec.transitions {
-            transition_names.push((p.id().to_owned(), t.name.clone()));
+            transition_names.push((p.id().to_owned(), t.name.clone(), &t.critical));
         }
     }
     let mut series: BTreeMap<usize, Vec<(f64, usize)>> = BTreeMap::new();
@@ -791,6 +839,8 @@ fn summarise(
         listed: Vec<(usize, String)>,
         total: u64,
         current: Option<String>,
+        critical: Vec<(usize, String)>,
+        critical_total: u64,
     }
     let mut changes: BTreeMap<usize, Changes> = BTreeMap::new();
     for e in data {
@@ -804,6 +854,12 @@ fn summarise(
                 if entry.listed.len() < SUMMARY_CHANGES {
                     entry.listed.push((e.row, value.clone()));
                 }
+                if transition_names[*slot].2.contains(value) {
+                    entry.critical_total += 1;
+                    if entry.critical.len() < SUMMARY_CHANGES {
+                        entry.critical.push((e.row, value.clone()));
+                    }
+                }
                 entry.current = Some(value.clone());
             }
         }
@@ -811,7 +867,7 @@ fn summarise(
     let metrics = series
         .into_iter()
         .map(|(slot, points)| {
-            let (profile, name, unit) = metric_names[slot].clone();
+            let (profile, name, unit, spec) = metric_names[slot].clone();
             let values: Vec<f64> = points.iter().map(|p| p.0).collect();
             let min = points
                 .iter()
@@ -834,18 +890,24 @@ fn summarise(
                 max,
                 first_zero: points.iter().find(|p| p.0 == 0.0).map(|p| p.1),
                 trend: trend(&values),
+                first_sign_change: first_sign_change(&points),
+                breaks: breaks(&points, max.0 - min.0),
+                first_critical: points.iter().find(|p| is_critical(spec, p.0)).map(|p| p.1),
+                critical_points: points.iter().filter(|p| is_critical(spec, p.0)).count() as u64,
             }
         })
         .collect();
     let transitions = changes
         .into_iter()
         .map(|(slot, c)| {
-            let (profile, name) = transition_names[slot].clone();
+            let (profile, name, _) = transition_names[slot].clone();
             TransitionSeries {
                 profile,
                 name,
                 changes: c.listed,
                 total_changes: c.total,
+                critical: c.critical,
+                critical_total: c.critical_total,
             }
         })
         .collect();

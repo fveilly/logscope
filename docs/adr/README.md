@@ -23,6 +23,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0017](0017-windows-support.md) | Windows support (M6.2) | Accepted |
 | [0018](0018-activity-anomalies.md) | Activity histograms and explainable anomalies (M7, first part) | Accepted |
 | [0019](0019-correlation-identifiers.md) | Correlation identifiers, bounded expansion and the correlation feature (M7) | Accepted |
+| [0020](0020-sequences-metrics-transitions.md) | Broken sequences, richer metrics and critical transitions (M7) | Accepted |
 
 ## Template
 

@@ -1,9 +1,11 @@
 name: Release
 
 # Binaries packaged with the Claude Code plugin: Linux x86_64 (native) and aarch64 (cross),
-# Windows x86_64. A tag vX.Y.Z must match the workspace version.
+# Windows x86_64. Built and smoke-tested on every push to main (artifacts only); a tag
+# vX.Y.Z, which must match the workspace version, also creates a draft GitHub release.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 

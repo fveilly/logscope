@@ -1,0 +1,394 @@
+{
+  "case": "ffmpeg-encode-progress",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 64,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "ffmpeg version 7.1 Copyright (c) 2000-2024 the FFmpeg developers",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "65",
+      "component": null,
+      "len": 29,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "  built with gcc 13.2.0 (GCC)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "95",
+      "component": null,
+      "len": 49,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'in.mp4':",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "145",
+      "component": null,
+      "len": 60,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "  Duration: 00:00:20.00, start: 0.000000, bitrate: 5000 kb/s",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "206",
+      "component": null,
+      "len": 91,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 1920x1080, 25 fps",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "298",
+      "component": null,
+      "len": 15,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "Stream mapping:",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "314",
+      "component": null,
+      "len": 55,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "  Stream #0:0 -> #0:0 (h264 (native) -> hevc (libx265))",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "370",
+      "component": null,
+      "len": 31,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "Press [q] to stop, [?] for help",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "402",
+      "component": "h264",
+      "len": 59,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "mmco: unref short failure",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "462",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "fps": 25.0,
+        "frame": 50,
+        "q": 28.0,
+        "size_kib": 512.0,
+        "speed": 1.0,
+        "time_s": 2.0
+      },
+      "component": "progress",
+      "len": 99,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "frame=   50 fps= 25 q=28.0 size=     512KiB time=00:00:02.00 bitrate=2097.2kbits/s speed=   1x    \r",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "561",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "fps": 24.0,
+        "frame": 100,
+        "q": 28.0,
+        "size_kib": 1024.0,
+        "speed": 0.96,
+        "time_s": 4.0
+      },
+      "component": "progress",
+      "len": 99,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "frame=  100 fps= 24 q=28.0 size=    1024KiB time=00:00:04.00 bitrate=2097.2kbits/s speed=0.96x    \r",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "660",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 3,
+        "dup": 0,
+        "fps": 12.0,
+        "frame": 150,
+        "q": 28.0,
+        "size_kib": 1536.0,
+        "speed": 0.48,
+        "time_s": 6.0
+      },
+      "component": "progress",
+      "len": 111,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "frame=  150 fps= 12 q=28.0 size=    1536KiB time=00:00:06.00 bitrate=2097.2kbits/s dup=0 drop=3 speed=0.48x    ",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "773",
+      "component": "hevc",
+      "len": 58,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "Error while decoding frame",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "832",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "elapsed_s": 25.0,
+        "fps": 20.0,
+        "frame": 500,
+        "q": -1.0,
+        "size_kib": 5120.0,
+        "speed": 0.8,
+        "time_s": 20.0
+      },
+      "component": "progress",
+      "len": 119,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "frame=  500 fps= 20 L q=-1.0 size=    5120KiB time=00:00:20.00 bitrate=2097.2kbits/s speed= 0.8x elapsed=0:00:25.00    ",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "952",
+      "component": null,
+      "len": 99,
+      "lines": [
+        13,
+        13
+      ],
+      "message": "video:5000KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.5%",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1052",
+      "component": "AVIOContext",
+      "len": 90,
+      "lines": [
+        14,
+        14
+      ],
+      "message": "Statistics: 524288 bytes read, 0 seeks",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": false,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 36001123000000
+        }
+      }
+    },
+    {
+      "at": "1142",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "fps": 20.0,
+        "frame": 600,
+        "q": 28.0,
+        "size_kib": 6144.0,
+        "speed": 0.8,
+        "time_s": 24.0
+      },
+      "component": "progress",
+      "len": 98,
+      "lines": [
+        14,
+        14
+      ],
+      "message": "frame=  600 fps= 20 q=28.0 size=    6144KiB time=00:00:24.00 bitrate=2097.2kbits/s speed=0.8x    \r",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "ffmpeg/encode-progress.log",
+  "report": {
+    "backend": "ffmpeg",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "ffmpeg",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 17,
+    "framing": {
+      "bytes": 1240,
+      "crlf_lines": 1,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 14,
+      "records": 14,
+      "segmented_lines": 0,
+      "unterminated_last_line": true
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 17,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

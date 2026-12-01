@@ -31,6 +31,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0025](0025-run-comparison.md) | Comparison of two runs (M9) | Accepted |
 | [0026](0026-merged-timeline-and-clock-alignment.md) | Merged timeline and clock alignment (M9) | Accepted |
 | [0027](0027-journald-and-syslog-backends.md) | journald and syslog backends (M10a) | Accepted |
+| [0028](0028-chromium-and-ffmpeg-backends.md) | Chromium and FFmpeg backends (M10b) | Accepted |
 
 ## Template
 

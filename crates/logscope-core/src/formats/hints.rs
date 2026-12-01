@@ -2,6 +2,7 @@
 //! 11.4). A hint only breaks ties: the content must still score for the hinted format, and a
 //! format that matches clearly better wins (see `FormatRegistry::select_with_hint`).
 
+use super::ffmpeg::FFMPEG_FORMAT_ID;
 use super::journald::JOURNALD_FORMAT_ID;
 use super::logcat::LOGCAT_FORMAT_ID;
 
@@ -28,6 +29,7 @@ pub fn format_hint(argv: &[&str]) -> Option<&'static str> {
         {
             Some(JOURNALD_FORMAT_ID)
         }
+        "ffmpeg" | "ffprobe" => Some(FFMPEG_FORMAT_ID),
         _ => None,
     }
 }
@@ -48,6 +50,10 @@ mod tests {
             Some("logcat")
         );
         assert_eq!(format_hint(&["journalctl", "-o", "json"]), Some("journald"));
+        assert_eq!(
+            format_hint(&["ffmpeg", "-i", "in.mp4", "out.mkv"]),
+            Some("ffmpeg")
+        );
         assert_eq!(
             format_hint(&["journalctl", "--output=json"]),
             Some("journald")

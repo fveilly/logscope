@@ -421,6 +421,8 @@ fn index_matches_reference_scan_on_fixtures() {
         "syslog/rfc3164.log",
         "syslog/rfc5424.log",
         "syslog/iso.log",
+        "chromium/chrome_debug.log",
+        "ffmpeg/encode-progress.log",
     ] {
         check_file(&fixtures.join(name), ParserConfig::default(), &[1, 7, 100]);
     }

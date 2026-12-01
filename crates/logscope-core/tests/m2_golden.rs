@@ -98,6 +98,8 @@ fn cases() -> Vec<Case> {
         case("syslog-rfc3164", "syslog/rfc3164.log"),
         case("syslog-rfc5424", "syslog/rfc5424.log"),
         case("syslog-iso", "syslog/iso.log"),
+        case("chromium-debug", "chromium/chrome_debug.log"),
+        case("ffmpeg-encode-progress", "ffmpeg/encode-progress.log"),
         case("command-cargo-test", "commands/cargo-test-fail.txt"),
         case("command-ffmpeg-stderr", "commands/ffmpeg-stderr.txt"),
         case("command-adb-logcat-no-hint", "commands/adb-logcat-d.log"),

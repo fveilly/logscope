@@ -12,7 +12,7 @@
       "message": "ffmpeg version 6.1 Copyright (c) 2000-2023 the FFmpeg developers",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "full",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -28,7 +28,7 @@
       "message": "Input #0, mpegts, from 'input.ts':",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "full",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -44,7 +44,7 @@
       "message": "  Duration: 00:00:10.00, start: 1.400000, bitrate: 4000 kb/s",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "full",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -60,30 +60,38 @@
       "message": "  Stream #0:0[0x100]: Video: h264 (High), yuv420p, 1920x1080, 25 fps",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "full",
       "severity": null,
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "230",
-      "component": null,
+      "component": "h264",
       "len": 46,
       "lines": [
         5,
         5
       ],
-      "message": "[h264 @ 0x55d0c] non-existing PPS 0 referenced",
+      "message": "non-existing PPS 0 referenced",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "full",
       "severity": null,
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "277",
-      "component": null,
+      "attributes": {
+        "fps": 25.0,
+        "frame": 250,
+        "q": 28.0,
+        "size_kib": 3000.0,
+        "speed": 1.0,
+        "time_s": 10.0
+      },
+      "component": "progress",
       "len": 70,
       "lines": [
         6,
@@ -92,8 +100,8 @@
       "message": "frame=  250 fps= 25 q=28.0 size=    3000kB time=00:00:10.00 speed=1.0x",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
-      "severity": null,
+      "quality": "full",
+      "severity": "info",
       "tid": null,
       "time": "Unknown"
     },
@@ -108,7 +116,7 @@
       "message": "video:3000kB audio:0kB subtitle:0kB",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "full",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -116,12 +124,22 @@
   ],
   "fixture": "commands/ffmpeg-stderr.txt",
   "report": {
-    "backend": "text",
-    "backend_version": "2",
+    "backend": "ffmpeg",
+    "backend_version": "1",
     "candidates": [
+      {
+        "id": "ffmpeg",
+        "score": "0.900",
+        "variant": null
+      },
       {
         "id": "text",
         "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
         "variant": null
       },
       {
@@ -157,12 +175,12 @@
       "unterminated_last_line": false
     },
     "quality": {
-      "fallback": 7,
-      "full": 0,
+      "fallback": 0,
+      "full": 7,
       "partial": 0,
       "unparsed": 0
     },
-    "selection_mode": "fallback",
-    "warning": true
+    "selection_mode": "detected",
+    "warning": false
   }
 }

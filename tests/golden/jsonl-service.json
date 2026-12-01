@@ -212,6 +212,16 @@
         "variant": null
       },
       {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "journald",
         "score": "0.000",
         "variant": null

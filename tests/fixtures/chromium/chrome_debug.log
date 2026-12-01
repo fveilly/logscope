@@ -1,0 +1,7 @@
+[1120/100001.123456:INFO:chrome/browser/chrome_browser_main.cc:1021] Chrome starting, version 131.0.6778.85
+[1120/100001.223456:WARNING:media/gpu/vaapi/vaapi_wrapper.cc:1542] vaInitialize failed: unknown libva error
+[4242:4255:1120/100002.001:ERROR:gpu/ipc/service/gpu_init.cc(523)] Passthrough is not supported, GL is egl, ANGLE is
+[1120/100002.500000:VERBOSE1:content/browser/renderer_host/render_process_host_impl.cc:4410] Renderer process started
+#0 0x55d0c0a1b2c0 base::debug::CollectStackTrace()
+[1120/100003.000000:FATAL:media/base/decoder_buffer.cc:88] Check failed: data_.
+[chrome:4242:4260:1120/100003.100000:123456789:ERROR:third_party/blink/renderer/core/frame/local_frame.cc:2201] Blocked a frame with origin

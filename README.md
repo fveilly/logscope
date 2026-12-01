@@ -37,6 +37,8 @@ spikes/hooks/          hooks spike protocol
 | JSON Lines | `jsonl` | share of lines that are JSON objects | field mapping options (`time_field`, `severity_field`, `component_field`, `message_field`, `pid_field`, `tid_field`), `time_unit`, `severity_scale=syslog` |
 | systemd journal | `journald` | JSON lines with `__REALTIME_TIMESTAMP` and `MESSAGE` (`journalctl -o json`) | time from `_SOURCE_REALTIME_TIMESTAMP` or `__REALTIME_TIMESTAMP`, `PRIORITY`, `SYSLOG_IDENTIFIER`, `_PID`, `TID`; byte-array messages decoded; cursors left out ([ADR-0027](docs/adr/0027-journald-and-syslog-backends.md)) |
 | syslog | `syslog` | per line: RFC 5424, RFC 3164 (with or without `<PRI>`), rsyslog ISO file format | severity from the PRI only; tag, pid, hostname, facility, MSGID and structured data; no year or zone invented for RFC 3164 dates |
+| Chromium | `chromium` | `[...:SEVERITY:file:line] ` prefixes (`chrome_debug.log`, `--enable-logging`) | optional pid, tid, `MMDD/HHMMSS` local time and tick count; file base name as component ([ADR-0028](docs/adr/0028-chromium-and-ffmpeg-backends.md)) |
+| FFmpeg | `ffmpeg` | banner, `[name @ 0x...]` contexts, progress reports | each `\r` progress report is an event with `frame`, `fps`, `q`, `size_kib`, `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`; context as component; `[level]` and time prefixes when enabled |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.
 

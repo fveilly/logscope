@@ -1,0 +1,251 @@
+{
+  "case": "chromium-debug",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "chromium.file": "chrome/browser/chrome_browser_main.cc",
+        "chromium.line": 1021
+      },
+      "component": "chrome_browser_main.cc",
+      "len": 107,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Chrome starting, version 131.0.6778.85",
+      "native_severity": "INFO",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029601123456000
+        }
+      }
+    },
+    {
+      "at": "108",
+      "attributes": {
+        "chromium.file": "media/gpu/vaapi/vaapi_wrapper.cc",
+        "chromium.line": 1542
+      },
+      "component": "vaapi_wrapper.cc",
+      "len": 107,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "vaInitialize failed: unknown libva error",
+      "native_severity": "WARNING",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029601223456000
+        }
+      }
+    },
+    {
+      "at": "216",
+      "attributes": {
+        "chromium.file": "gpu/ipc/service/gpu_init.cc",
+        "chromium.line": 523
+      },
+      "component": "gpu_init.cc",
+      "len": 116,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "Passthrough is not supported, GL is egl, ANGLE is",
+      "native_severity": "ERROR",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "error",
+      "tid": 4255,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029602001000000
+        }
+      }
+    },
+    {
+      "at": "333",
+      "attributes": {
+        "chromium.file": "content/browser/renderer_host/render_process_host_impl.cc",
+        "chromium.line": 4410
+      },
+      "component": "render_process_host_impl.cc",
+      "len": 117,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "Renderer process started",
+      "native_severity": "VERBOSE1",
+      "pid": null,
+      "quality": "full",
+      "severity": "debug",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029602500000000
+        }
+      }
+    },
+    {
+      "at": "451",
+      "component": null,
+      "len": 50,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "#0 0x55d0c0a1b2c0 base::debug::CollectStackTrace()",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "502",
+      "attributes": {
+        "chromium.file": "media/base/decoder_buffer.cc",
+        "chromium.line": 88
+      },
+      "component": "decoder_buffer.cc",
+      "len": 79,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "Check failed: data_.",
+      "native_severity": "FATAL",
+      "pid": null,
+      "quality": "full",
+      "severity": "fatal",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029603000000000
+        }
+      }
+    },
+    {
+      "at": "582",
+      "attributes": {
+        "chromium.file": "third_party/blink/renderer/core/frame/local_frame.cc",
+        "chromium.line": 2201,
+        "chromium.tick": 123456789
+      },
+      "component": "local_frame.cc",
+      "len": 139,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "Blocked a frame with origin",
+      "native_severity": "ERROR",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "error",
+      "tid": 4260,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28029603100000000
+        }
+      }
+    }
+  ],
+  "fixture": "chromium/chrome_debug.log",
+  "report": {
+    "backend": "chromium",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "chromium",
+        "score": "0.814",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 7,
+    "framing": {
+      "bytes": 722,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 7,
+      "records": 7,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 6,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

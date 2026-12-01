@@ -3,6 +3,8 @@
 //! Adding a format means implementing [`FormatBackend`] and registering it in a
 //! [`FormatRegistry`]; no service (ranking, queries, MCP) changes.
 
+pub mod chromium;
+pub mod ffmpeg;
 pub mod header;
 pub mod hints;
 pub mod journald;
@@ -179,7 +181,7 @@ impl FormatRegistry {
     }
 
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
-    /// journald JSON and syslog.
+    /// journald JSON, syslog, Chromium and FFmpeg.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -188,6 +190,8 @@ impl FormatRegistry {
             Arc::new(jsonl::JsonlBackend),
             Arc::new(journald::JournaldBackend),
             Arc::new(syslog::SyslogBackend),
+            Arc::new(chromium::ChromiumBackend),
+            Arc::new(ffmpeg::FfmpegBackend),
         ] {
             registry
                 .register(backend)
@@ -386,7 +390,9 @@ mod tests {
     fn builtin_backends_are_registered() {
         assert_eq!(
             FormatRegistry::with_builtin().ids(),
-            ["text", "logcat", "jsonl", "journald", "syslog"]
+            [
+                "text", "logcat", "jsonl", "journald", "syslog", "chromium", "ffmpeg"
+            ]
         );
     }
 

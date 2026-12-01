@@ -105,7 +105,7 @@ pub fn evaluate(scratch: &Path) -> Result<CompareReport> {
                 .flat_map(|ch| {
                     let mut rows: Vec<usize> =
                         ch.target.map_or(Vec::new(), |o| vec![o.first, o.last]);
-                    rows.extend(ch.values.map(|v| v.target_row));
+                    rows.extend(ch.values.as_ref().map(|v| v.target_row));
                     rows
                 })
                 .map(line)

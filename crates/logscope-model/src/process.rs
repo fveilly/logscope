@@ -110,6 +110,9 @@ pub struct CaptureManifest {
     /// What the wrapper printed for the model (M8.1), once rendered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub printed: Option<Printed>,
+    /// Run conditions declared by the user (version, device, parameters; M9), redacted.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub conditions: std::collections::BTreeMap<String, String>,
 }
 
 /// Size of what the wrapper printed, and whether it was the output itself (smaller than its
@@ -167,6 +170,7 @@ mod tests {
             },
             format_hint: None,
             printed: None,
+            conditions: Default::default(),
         }
     }
 

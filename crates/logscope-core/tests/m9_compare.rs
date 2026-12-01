@@ -191,7 +191,7 @@ fn value_changes_of_shared_patterns() {
         .iter()
         .find(|ch| ch.kind == ChangeKind::ReachesZero)
         .unwrap();
-    let v = zero.values.unwrap();
+    let v = zero.values.clone().unwrap();
     assert_eq!(v.target.first_zero, Some(v.target_row));
     assert!(v.baseline.min.0 > 0.0);
     assert!(bad.index.event(v.target_row).line_start() > 0);
@@ -201,6 +201,76 @@ fn value_changes_of_shared_patterns() {
         .find(|ch| ch.kind == ChangeKind::AboveRange)
         .unwrap()
         .values
+        .clone()
         .unwrap();
     assert_eq!(spike.target.max.0, 4_000.0);
+}
+
+fn open_jsonl(lines: &[String]) -> (tempfile::NamedTempFile, OpenedIndex) {
+    let mut f = tempfile::Builder::new()
+        .suffix(".jsonl")
+        .tempfile()
+        .unwrap();
+    for l in lines {
+        writeln!(f, "{l}").unwrap();
+    }
+    f.flush().unwrap();
+    let opened = open_index(
+        f.path(),
+        &FormatRegistry::with_builtin(),
+        &OpenOptions::default(),
+        &CancelToken::new(),
+    )
+    .unwrap();
+    (f, opened)
+}
+
+/// Numbers held in structured attributes are compared by name.
+#[test]
+fn numeric_attributes_of_shared_patterns() {
+    let run = |bad: bool| -> Vec<String> {
+        (0..40u32)
+            .map(|i| {
+                let active = if bad && i >= 20 { 20 } else { 2 + i % 4 };
+                format!(
+                    "{{\"ts\":\"2026-11-20T10:00:{:02}.000Z\",\"level\":\"info\",\"logger\":\"db.pool\",\"msg\":\"pool status\",\"active\":{active},\"max\":20}}",
+                    i % 60
+                )
+            })
+            .collect()
+    };
+    let (_g, good) = open_jsonl(&run(false));
+    let (_b, bad) = open_jsonl(&run(true));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    let change = c
+        .changes
+        .iter()
+        .find(|ch| ch.kind == ChangeKind::AboveRange)
+        .unwrap_or_else(|| panic!("{:?}", c.changes));
+    let v = change.values.clone().unwrap();
+    assert_eq!(v.attribute.as_deref(), Some("active"));
+    assert_eq!(v.target.max.0, 20.0);
+    // `max` is 20 on both sides: no change.
+    assert_eq!(c.changes.len(), 1, "{:?}", c.changes);
+}
+
+/// Process ids, thread ids and version numbers differ between two runs without any change
+/// being reported.
+#[test]
+fn reused_pids_and_versions_are_not_changes() {
+    let run = |pid: u32, version: &str| -> Vec<(char, &'static str, String)> {
+        let mut lines = vec![(
+            'I',
+            "App",
+            format!("app version {version} started pid={pid}"),
+        )];
+        for i in 0..50 {
+            lines.push(('I', "Net", format!("request {i} done in {} ms", 20 + i % 5)));
+        }
+        lines
+    };
+    let (_g, good) = open(&run(4_242, "1.2.3"));
+    let (_b, bad) = open(&run(9_001, "1.3.0"));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    assert!(c.changes.is_empty(), "{:?}", c.changes);
 }

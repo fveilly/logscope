@@ -1,4 +1,4 @@
-# ADR-0025: Comparison of two runs (M9, parts 1 and 2)
+# ADR-0025: Comparison of two runs (M9)
 
 - Status: Accepted
 - Date: 2026-12-01
@@ -44,7 +44,8 @@ The median resists a flood of errors in one run, which would distort the event r
 - **Counters:** a slot whose values never decrease in the target is a counter, a position or a clock, and is skipped.
 - **One kind per slot:** at most one value change is reported per slot, the first that applies in the order of the table.
 - **Evidence:** the change points to the event that carries it on each side (the zero, the maximum or the minimum), and its message is the target's.
-- **Generic:** this covers latencies and levels written in messages without any profile. Profile metrics and state transitions (`MetricSeries`, `TransitionSeries`) are not compared, and neither are numbers held in structured attributes.
+- **Attributes (part 4):** numbers held in structured attributes (JSON Lines fields such as `active` or `waited_ms`) are tracked by name, at most 8 per pattern, with the same rules.
+- **Generic:** this covers latencies, levels and metrics written in messages or fields, without any profile. States are words, so a state the target enters and the baseline never does is a `new` pattern, and a state it stops reaching is `missing`. Profile metrics and transitions (`MetricSeries`, `TransitionSeries`) are therefore not compared separately.
 
 Each change carries:
 
@@ -61,12 +62,22 @@ The comparison also gives:
 - the first event of a new warning-or-worse pattern in the target, as a place to start reading;
 - notes on comparability: a scale taken from the event ratio, a scale far from that ratio, different formats.
 
+### Run conditions and captures (part 4)
+
+- `logscope run --condition KEY=VALUE` (repeatable, at most 20) records run conditions with the capture: version, device, parameters. Keys are plain words; values are redacted and truncated to 200 bytes.
+- When two captures are compared, the notes give:
+  - the conditions that differ or are recorded on one side only (`version: 1.2 -> 1.3`);
+  - a capture that is incomplete or whose completeness is not proven (missing or fewer patterns may come from what was not captured);
+  - two captures that ran different commands.
+- Process ids, thread ids and version numbers in messages are variables of their templates: a new process id or version does not make a change by itself.
+
 It names differences, never causes.
 
 ### Interfaces
 
 - **CLI:** `logscope compare <baseline> <target>` takes files or captures. A capture is `cap_<id>` for its stdout or `cap_<id>:stderr`, and only captures of the current project are accepted.
   - For a capture, the header adds its command, outcome and completeness, plus the M8.1 outcome line for Cargo.
+  - For a capture, the header also lists its recorded conditions.
   - Options: `--component`, `--severity-min`, `--term`, `--limit`, `--json`.
 - **MCP:** `inspect view=compare` takes `source` (the run to explain) and `baseline`, both labels of the investigation. It uses the same filters and pages with a cursor. No new tool is added.
 - **Event ids:** every change gives full event ids (`<snapshot>:<offset>`), readable with `evidence` or `read_evidence` on either side.
@@ -91,11 +102,8 @@ See the [report](../benchmarks/2026-12-01-m9-compare.md).
 - A failing run can be read through what it does differently: one call instead of two full explorations.
 - Before and after captures of a test are compared by id, with their exit codes and outcome lines.
 - Both runs of the evaluation share their noise, which favours the comparison: real runs also differ by their noise, where `new` information patterns will be more numerous (they rank below new warnings and errors).
-- Not done yet:
-  - comparing profile metrics and state transitions (`MetricSeries`, `TransitionSeries` of the timeline summary) and numbers in structured attributes;
-  - a multi-source timeline across clock domains;
-  - alignment by anchors;
-  - recording run conditions (versions, devices).
+- The merged timeline of several sources is ADR-0026.
+- Not done: capture conditions and completeness over MCP (`inspect view=compare` compares sources, which do not carry their capture's manifest); `manage_captures status` shows them.
 
 ## Rejected alternatives
 

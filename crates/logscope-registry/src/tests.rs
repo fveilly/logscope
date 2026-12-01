@@ -37,6 +37,7 @@ fn manifest(id: CaptureId) -> CaptureManifest {
         completeness: CaptureCompleteness::Complete,
         format_hint: None,
         printed: None,
+        conditions: Default::default(),
     }
 }
 

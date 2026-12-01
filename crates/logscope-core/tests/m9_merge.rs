@@ -74,6 +74,7 @@ fn source(opened: &OpenedIndex) -> MergeSource<'_> {
         opened,
         offset_ns: None,
         pairs: Vec::new(),
+        query: None,
     }
 }
 
@@ -219,4 +220,24 @@ fn close_rows_of_uncertain_order_are_flagged() {
     assert_eq!(m.alignments[1].method, AlignMethod::Ids);
     assert!(m.alignments[1].uncertainty_ns > 100_000_000);
     assert!(m.rows.iter().any(|r| r.uncertain_order), "{:?}", m.rows);
+}
+
+#[test]
+fn per_source_filters() {
+    let (d, s) = device_and_server(3_200);
+    let (_a, device) = open(&d, ".log");
+    let (_b, server) = open(&s, ".log");
+    // Only the Http lines of the device; every server line.
+    let http = MergeSource {
+        query: Some(QuerySpec {
+            components: logscope_core::engine::query::ComponentFilter {
+                include: vec!["Http".into()],
+                exclude: Vec::new(),
+            },
+            ..QuerySpec::default()
+        }),
+        ..source(&device)
+    };
+    let m = merge(&[http, source(&server)], &spec(), &CancelToken::new()).unwrap();
+    assert_eq!(m.rows_per_source, [20, 20]);
 }

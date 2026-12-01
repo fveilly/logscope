@@ -58,6 +58,10 @@ pub struct RunArgs {
     /// Output target of the preview in estimated tokens.
     #[arg(long)]
     pub max_tokens: Option<u64>,
+    /// Run condition recorded with the capture (`version=1.3`, `device=pixel8`; repeatable,
+    /// at most 20), shown when captures are compared. Values are redacted.
+    #[arg(long = "condition", value_name = "KEY=VALUE")]
+    pub conditions: Vec<String>,
     /// The program and its arguments, after `--`.
     #[arg(last = true, required = true, value_parser = clap::value_parser!(OsString))]
     pub command: Vec<OsString>,
@@ -557,10 +561,36 @@ struct Prepared {
 }
 
 /// Opens the registry, applies retention and records a new, unfinished capture.
+/// `KEY=VALUE` run conditions: plain keys of at most 40 characters, values redacted and
+/// truncated to 200 bytes, at most 20.
+fn parse_conditions(items: &[String]) -> Result<std::collections::BTreeMap<String, String>> {
+    if items.len() > 20 {
+        return Err(Error::InvalidQuery("at most 20 --condition".into()));
+    }
+    let mut out = std::collections::BTreeMap::new();
+    for item in items {
+        let (key, value) = item
+            .split_once('=')
+            .filter(|(k, _)| {
+                !k.is_empty()
+                    && k.len() <= 40
+                    && k.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c))
+            })
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!(
+                    "--condition `{item}`: use KEY=VALUE with a key of letters, digits, `_`, `-` or `.`"
+                ))
+            })?;
+        out.insert(key.to_owned(), truncate(&redact(value).0, 200).0);
+    }
+    Ok(out)
+}
+
 fn begin(
     command: &[OsString],
     format: Option<String>,
     investigation: Option<&str>,
+    conditions: std::collections::BTreeMap<String, String>,
 ) -> Result<Prepared> {
     let project = project_root_from_env()?;
     let project_key = project.key();
@@ -605,6 +635,7 @@ fn begin(
         completeness: CaptureCompleteness::Unknown,
         format_hint: format.clone().or(hint.map(str::to_owned)),
         printed: None,
+        conditions,
     };
     // Recorded before the launch: a crashed wrapper leaves an unfinished capture behind.
     registry.record_capture(&manifest, &project_key)?;
@@ -625,6 +656,7 @@ fn prepare(args: &RunArgs) -> Result<(Prepared, RunOptions)> {
         &args.command,
         args.format.clone(),
         args.investigation.as_deref(),
+        parse_conditions(&args.conditions)?,
     )?;
     let cfg = &config::current().capture;
     let timeout = match &args.timeout {
@@ -660,7 +692,7 @@ pub fn import_output(
     } else {
         words
     };
-    let mut p = begin(&words, None, None)?;
+    let mut p = begin(&words, None, None, Default::default())?;
     let dir = spool_dir(&p.state_dir, &p.capture_id);
     let now = now_unix_ms();
     let stream = |kind: StreamKind, name: &str, text: &str, seq: u64| -> Result<StreamResult> {
@@ -1073,6 +1105,14 @@ pub fn capture_line(manifest: &CaptureManifest, spool: &Path) -> String {
     );
     if !matches!(manifest.completeness, CaptureCompleteness::Complete) {
         line.push_str(" (capture not complete)");
+    }
+    if !manifest.conditions.is_empty() {
+        let conditions: Vec<String> = manifest
+            .conditions
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect();
+        line.push_str(&format!("; conditions: {}", conditions.join(", ")));
     }
     let streams = [spool.join("stdout.log"), spool.join("stderr.log")];
     let paths: Vec<&Path> = streams.iter().map(|p| p.as_path()).collect();

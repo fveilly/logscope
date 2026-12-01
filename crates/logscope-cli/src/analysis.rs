@@ -1418,11 +1418,57 @@ pub struct CompareArgs {
     pub limit: usize,
 }
 
-/// A compared side: the file or capture stream, opened, with its capture line if any.
+/// A compared side: the file or capture stream, opened, with its capture line and manifest
+/// if any.
 struct CompareSide {
     name: String,
     opened: OpenedIndex,
     capture: Option<String>,
+    manifest: Option<logscope_model::process::CaptureManifest>,
+}
+
+/// Comparability notes of two captures: differing or one-sided conditions, incomplete or
+/// unproven captures, a different command.
+fn capture_notes(base: &CompareSide, target: &CompareSide) -> Vec<String> {
+    use logscope_model::process::CaptureCompleteness;
+    let mut notes = Vec::new();
+    for (label, side) in [("baseline", base), ("target", target)] {
+        if let Some(m) = &side.manifest {
+            match &m.completeness {
+                CaptureCompleteness::Complete => {}
+                CaptureCompleteness::Unknown => notes.push(format!(
+                    "the {label} capture's completeness is not proven: missing or fewer patterns may come from what was not captured"
+                )),
+                _ => notes.push(format!(
+                    "the {label} capture is incomplete: missing or fewer patterns may come from what was not captured"
+                )),
+            }
+        }
+    }
+    if let (Some(b), Some(t)) = (&base.manifest, &target.manifest) {
+        let keys: std::collections::BTreeSet<&String> =
+            b.conditions.keys().chain(t.conditions.keys()).collect();
+        let differing: Vec<String> = keys
+            .into_iter()
+            .filter_map(|k| {
+                let (x, y) = (b.conditions.get(k), t.conditions.get(k));
+                (x != y).then(|| {
+                    format!(
+                        "{k}: {} -> {}",
+                        x.map_or("(not recorded)", String::as_str),
+                        y.map_or("(not recorded)", String::as_str)
+                    )
+                })
+            })
+            .collect();
+        if !differing.is_empty() {
+            notes.push(format!("conditions differ: {}", differing.join("; ")));
+        }
+        if b.invocation.program != t.invocation.program || b.invocation.args != t.invocation.args {
+            notes.push("the two captures ran different commands".into());
+        }
+    }
+    notes
 }
 
 /// Opens a file or a capture stream (`cap_<id>`, `cap_<id>:stderr`) of this project.
@@ -1433,12 +1479,13 @@ fn open_named(
     registry: &FormatRegistry,
     cancel: &CancelToken,
 ) -> Result<CompareSide> {
-    let (file, capture) = match crate::run::capture_stream(spec)? {
+    let (file, capture, manifest) = match crate::run::capture_stream(spec)? {
         Some((path, manifest)) => {
             let spool = path.parent().map(PathBuf::from).unwrap_or_default();
-            (path, Some(crate::run::capture_line(&manifest, &spool)))
+            let line = crate::run::capture_line(&manifest, &spool);
+            (path, Some(line), Some(manifest))
         }
-        None => (PathBuf::from(spec), None),
+        None => (PathBuf::from(spec), None, None),
     };
     let source = SourceArgs {
         file,
@@ -1460,6 +1507,7 @@ fn open_named(
         name,
         opened,
         capture,
+        manifest,
     })
 }
 
@@ -1548,7 +1596,13 @@ pub fn run_compare(
     warnings.extend(source_warnings(&target.opened));
     warnings.extend(c.warnings.iter().cloned());
     let warnings = bounded_warnings(&warnings, &mut redactions);
-    let notes: Vec<String> = c.notes.iter().map(|n| redactions.clean(n)).collect();
+    let notes: Vec<String> = c
+        .notes
+        .iter()
+        .cloned()
+        .chain(capture_notes(&base, &target))
+        .map(|n| redactions.clean(&n))
+        .collect();
     if args.output.json {
         let mut e = Map::new();
         e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
@@ -1639,9 +1693,12 @@ pub fn run_compare(
                         s["min"], s["max"], s["mean"], s["points"]
                     )
                 };
+                let label = match v["attribute"].as_str() {
+                    Some(a) => format!("attribute {a}"),
+                    None => format!("number {}", v["slot"]),
+                };
                 format!(
-                    "{head}\n     number {}: baseline {} at {} | target {} at {}",
-                    v["slot"],
+                    "{head}\n     {label}: baseline {} at {} | target {} at {}",
                     range(&v["baseline"]),
                     v["baseline_at"].as_str().unwrap_or(""),
                     range(&v["target"]),
@@ -1684,6 +1741,10 @@ pub struct MergeArgs {
     /// Do not align sources by their shared identifiers.
     #[arg(long)]
     pub no_ids: bool,
+    /// Filter of one source, replacing the common one for that field: `2:component=Api`,
+    /// `2:severity=warn`, `2:term=timeout` (repeatable; sources numbered from 1).
+    #[arg(long = "filter")]
+    pub filters: Vec<String>,
     /// Window around this event (of any aligned source).
     #[arg(long)]
     pub around: Option<String>,
@@ -1868,6 +1929,43 @@ pub fn run_merge(
         limit: args.limit.clamp(1, 200),
         start: args.start,
     };
+    let mut queries: Vec<Option<QuerySpec>> = vec![None; sides.len()];
+    for f in &args.filters {
+        let bad = || {
+            Error::InvalidQuery(format!(
+                "`{f}`: use <source number>:component=NAME, :severity=LEVEL or :term=TEXT"
+            ))
+        };
+        let (n, rest) = f.split_once(':').ok_or_else(bad)?;
+        let n: usize = n
+            .trim()
+            .parse()
+            .ok()
+            .filter(|n| (1..=sides.len()).contains(n))
+            .ok_or_else(bad)?;
+        let (field, value) = rest.split_once('=').ok_or_else(bad)?;
+        let q = queries[n - 1].get_or_insert_with(|| {
+            let mut q = spec.query.clone();
+            q.components.include.clear();
+            q.terms.clear();
+            q
+        });
+        match field.trim() {
+            "component" => q.components.include.push(value.to_owned()),
+            "severity" => q.severity_min = Some(parse_severity(value)?),
+            "term" => q.terms.push(value.to_owned()),
+            _ => return Err(bad()),
+        }
+    }
+    // A source filtered on one field keeps the common filters of the others.
+    for q in queries.iter_mut().flatten() {
+        if q.components.include.is_empty() {
+            q.components.include = spec.query.components.include.clone();
+        }
+        if q.terms.is_empty() {
+            q.terms = spec.query.terms.clone();
+        }
+    }
     let sources: Vec<MergeSource<'_>> = sides
         .iter()
         .enumerate()
@@ -1875,6 +1973,7 @@ pub fn run_merge(
             opened: &s.opened,
             offset_ns: offsets[i],
             pairs: pairs[i].clone(),
+            query: queries[i].clone(),
         })
         .collect();
     let m = merge(&sources, &spec, cancel)?;

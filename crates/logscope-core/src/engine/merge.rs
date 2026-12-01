@@ -85,6 +85,8 @@ pub struct MergeSource<'a> {
     pub offset_ns: Option<i128>,
     /// Simultaneous events: (row in the first source, row in this source).
     pub pairs: Vec<(usize, usize)>,
+    /// Filters of this source only, instead of the spec's (per-source filters).
+    pub query: Option<QuerySpec>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -398,7 +400,7 @@ pub fn merge(
         let mut w = for_each_match(
             &source.opened.snapshot,
             index,
-            &spec.query,
+            source.query.as_ref().unwrap_or(&spec.query),
             cancel,
             |row, _| {
                 let Some(t) = own_time(index, &key, row) else {

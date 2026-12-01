@@ -879,5 +879,10 @@ fn merged_timeline_over_mcp() {
     );
     assert_eq!(shifted["sources"][1]["alignment"]["method"], "explicit");
     assert_eq!(shifted["rows_total"], 20);
+    let (filtered, _) = server_mcp.ok(
+        "timeline",
+        json!({"investigation_id": inv, "sources": ["s1", "s2"], "source_filters": {"s2": {"terms": ["req-7f3a0001"]}}}),
+    );
+    assert_eq!(filtered["rows_total"], 11, "{filtered}");
     assert!(server_mcp.close().success());
 }

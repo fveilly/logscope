@@ -853,4 +853,22 @@ fn merge_aligns_clocks_with_a_justification() {
         run(&home, &["merge", &device, &server, "--offset", "1=+1s"]).code,
         1
     );
+
+    // A filter of the server only: one request there, every device row.
+    let filtered = json(&run(
+        &home,
+        &[
+            "merge",
+            &device,
+            &server,
+            "--json",
+            "--filter",
+            "2:term=req-7f3a0001",
+        ],
+    ));
+    assert_eq!(filtered["rows_total"], 11, "{filtered}");
+    assert_eq!(
+        run(&home, &["merge", &device, &server, "--filter", "3:term=x"]).code,
+        1
+    );
 }

@@ -303,6 +303,10 @@ pub struct TimelineParams {
     /// Merged timeline: align by shared identifiers when nothing else does (default true).
     #[serde(default)]
     pub align_by_ids: Option<bool>,
+    /// Merged timeline: filters of one source (label -> filters) replacing the common
+    /// `components`, `severity_min` and `terms` for the fields it sets.
+    #[serde(default)]
+    pub source_filters: BTreeMap<String, SourceFilter>,
     /// Window before the earliest anchor, in milliseconds (default 30000).
     #[serde(default)]
     pub before_ms: Option<u64>,
@@ -339,6 +343,17 @@ pub struct TimelineParams {
     /// Output target of this call in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceFilter {
+    #[serde(default)]
+    pub components: Vec<String>,
+    #[serde(default)]
+    pub severity_min: Option<SeverityParam>,
+    #[serde(default)]
+    pub terms: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
@@ -1133,6 +1148,7 @@ fn merged_timeline(
             ),
             &mut hasher,
         );
+        std::hash::Hash::hash(&format!("{:?}", params.source_filters), &mut hasher);
         std::hash::Hash::hash(
             &format!(
                 "{:?}{:?}{:?}{:?}{:?}{}",
@@ -1174,6 +1190,26 @@ fn merged_timeline(
         limit,
         start,
     };
+    let mut queries: Vec<Option<QuerySpec>> = vec![None; chosen.len()];
+    for (label, f) in &params.source_filters {
+        let i = chosen
+            .iter()
+            .position(|s| &s.label == label)
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!("source_filters: `{label}` is not one of `sources`"))
+            })?;
+        let mut q = spec.query.clone();
+        if !f.components.is_empty() {
+            q.components.include = f.components.clone();
+        }
+        if let Some(s) = f.severity_min {
+            q.severity_min = Some(Severity::from(s));
+        }
+        if !f.terms.is_empty() {
+            q.terms = f.terms.clone();
+        }
+        queries[i] = Some(q);
+    }
     let sources: Vec<MergeSource<'_>> = chosen
         .iter()
         .enumerate()
@@ -1181,6 +1217,7 @@ fn merged_timeline(
             opened: &s.opened,
             offset_ns: offsets[i],
             pairs: pairs[i].clone(),
+            query: queries[i].clone(),
         })
         .collect();
     let m = merge(&sources, &spec, cancel)?;

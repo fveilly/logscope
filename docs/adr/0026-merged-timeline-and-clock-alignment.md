@@ -1,4 +1,4 @@
-# ADR-0026: Merged timeline and clock alignment (M9, part 3)
+# ADR-0026: Merged timeline and clock alignment (M9, parts 3 and 4)
 
 - Status: Accepted
 - Date: 2026-12-01
@@ -53,14 +53,14 @@ At most 2,000,000 rows are placed per call, with a warning beyond. Pages go up t
 
 - **CLI:** `logscope merge <source>...` takes 2 to 8 files or captures (`cap_<id>`, `cap_<id>:stderr`). The text header gives every source's clock and alignment.
   - Options: `--offset 2=+3.2s`, `--pair <id>=<id>`, `--no-ids`, `--around <id> --before --after`, `-t`, `-c`, `--severity-min`, `--limit`, `--start`, `--json`.
-- **MCP:** `timeline` with `sources` (labels; the first sets the axis), `offsets_ms`, `pairs`, `align_by_ids` and the usual filters. The first anchor, if any, centres the window. The rows are raw (no grouping), paged by cursor and marked as seen. Without `sources`, `timeline` is unchanged; no tool is added.
+  - Per-source filters (part 4): `--filter 2:component=Api`, `--filter 2:severity=warn`, `--filter 2:term=timeout` replace the common filter of that field for that source only.
+- **MCP:** `timeline` with `sources` (labels; the first sets the axis), `offsets_ms`, `pairs`, `align_by_ids`, `source_filters` (label -> `components`, `severity_min`, `terms`) and the usual filters. The first anchor, if any, centres the window. The rows are raw (no grouping), paged by cursor and marked as seen. Without `sources`, `timeline` is unchanged; no tool is added.
 
 ## Consequences
 
 - A cross-source sequence can be read in order, with the reason two clocks were merged and how far the order can be trusted.
 - Two local clocks are never merged without a reason: two logcat files of the same device need `--offset 2=0`, which says so.
 - Not done:
-  - per-source filters (the same filters apply to every source);
   - grouping of repetitions in the merged view;
   - a drift between clocks (one offset per source);
   - aligning by pairs between two sources neither of which is the first.

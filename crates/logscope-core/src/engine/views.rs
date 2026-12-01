@@ -259,7 +259,7 @@ pub fn compare_item(
     redactions: &mut Redactions,
 ) -> Result<Value> {
     // A value change shows the target event that carries it (the zero or the extreme).
-    let (opened, row) = match (change.values, change.target, change.baseline) {
+    let (opened, row) = match (&change.values, change.target, change.baseline) {
         (Some(v), _, _) => (target, v.target_row),
         (None, Some(t), _) => (target, t.first),
         (None, None, Some(b)) => (baseline, b.first),
@@ -277,11 +277,12 @@ pub fn compare_item(
         "expected": (change.expected * 10.0).round() / 10.0,
         "score": (change.score * 1000.0).round() / 1000.0,
     });
-    if let Some(v) = change.values {
+    if let Some(v) = &change.values {
         let r = |x: f64| (x * 1000.0).round() / 1000.0;
         let stats = |s: &crate::engine::compare::SlotStats| json!({"min": r(s.min.0), "max": r(s.max.0), "mean": r(s.mean), "points": s.points});
         out["values"] = json!({
             "slot": v.slot,
+            "attribute": v.attribute.as_deref().map(|a| redactions.clean(a)),
             "baseline": stats(&v.baseline),
             "target": stats(&v.target),
             "baseline_at": baseline.index.event(v.baseline_row).id().to_string(),

@@ -513,3 +513,82 @@ fn compare_captures_before_and_after() {
     std::fs::create_dir_all(&other).unwrap();
     assert_eq!(logscope(&other, &d.home, &["compare", &a, &b]).code, 4);
 }
+
+/// M9: run conditions recorded with captures and compared; incomplete captures and different
+/// commands are comparability notes.
+#[test]
+fn conditions_and_incomplete_captures_in_comparisons() {
+    let Some(fixture) = fixture() else { return };
+    let fx = fixture.to_string_lossy().into_owned();
+    let d = dirs();
+    let run = |extra: &[&str], args: &[&str]| -> String {
+        let mut argv = vec!["run", "--json"];
+        argv.extend(extra);
+        argv.push("--");
+        argv.push(&fx);
+        argv.extend(args);
+        let out = json_of(&logscope(&d.project, &d.home, &argv));
+        out["capture_id"].as_str().unwrap().to_owned()
+    };
+    let a = run(
+        &["--condition", "version=1.2", "--condition", "device=pixel8"],
+        &["exit", "--code", "0"],
+    );
+    // Another output (stdout is the same whatever the exit code).
+    let b = run(
+        &["--condition", "version=1.3"],
+        &["exit", "--code", "0", "--lines", "5"],
+    );
+    let out = json_of(&logscope(
+        &d.project,
+        &d.home,
+        &["compare", &a, &b, "--json"],
+    ));
+    let notes = out["notes"].to_string();
+    assert!(
+        notes.contains("conditions differ: device: pixel8 -> (not recorded); version: 1.2 -> 1.3"),
+        "{out}"
+    );
+    assert!(
+        out["baseline"]["capture"]
+            .as_str()
+            .unwrap()
+            .contains("conditions: device=pixel8, version=1.2")
+    );
+
+    // A stream cut at 1 MiB makes an incomplete capture.
+    std::fs::create_dir_all(&d.home).unwrap();
+    std::fs::write(
+        d.home.join("no-config.toml"),
+        "[capture]\nmax_stream_bytes = 1048576\n",
+    )
+    .unwrap();
+    let c = run(&[], &["flood", "--bytes", "2000000"]);
+    let out = json_of(&logscope(
+        &d.project,
+        &d.home,
+        &["compare", &a, &c, "--json"],
+    ));
+    let notes = out["notes"].to_string();
+    assert!(
+        notes.contains("the target capture is incomplete"),
+        "{notes}"
+    );
+    assert!(notes.contains("different commands"), "{notes}");
+
+    let bad = logscope(
+        &d.project,
+        &d.home,
+        &[
+            "run",
+            "--condition",
+            "bad key=1",
+            "--",
+            &fx,
+            "exit",
+            "--code",
+            "0",
+        ],
+    );
+    assert_eq!(bad.code, 125, "{}", bad.stdout);
+}

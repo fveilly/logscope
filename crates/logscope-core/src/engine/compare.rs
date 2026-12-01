@@ -30,7 +30,7 @@ use super::open::OpenedIndex;
 use super::query::{MAX_LIMIT, QuerySpec, for_each_match};
 use super::relevance::{severity_weight, template_key};
 use crate::ingest::Snapshot;
-use crate::store::index::{EventIndex, NONE_U32, severity_from_code};
+use crate::store::index::{EventIndex, NONE_U32, StoredAttr, severity_from_code};
 
 /// Patterns tracked per side; events of further patterns are only counted.
 pub const MAX_PATTERNS: usize = 200_000;
@@ -65,6 +65,8 @@ pub enum ChangeKind {
 pub const MAX_VALUE_SLOTS: usize = 4;
 /// Values needed on each side before a value change is reported.
 pub const MIN_VALUE_POINTS: u64 = 5;
+/// Numeric attributes tracked per pattern (structured formats such as JSON Lines).
+pub const MAX_ATTRIBUTE_SLOTS: usize = 8;
 
 /// Statistics of one number of a pattern on one side; rows are that side's.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -77,10 +79,12 @@ pub struct SlotStats {
 }
 
 /// A number of a shared pattern whose values changed.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ValueChange {
-    /// Position of the number in the message (0 = first number).
+    /// Position of the number in the message (0 = first number); 0 for an attribute.
     pub slot: usize,
+    /// Name of the numeric attribute (structured formats), when the number is one.
+    pub attribute: Option<String>,
     pub baseline: SlotStats,
     pub target: SlotStats,
     /// Event showing the change on each side (the zero, the maximum or the minimum).
@@ -271,15 +275,31 @@ struct Group {
     severity: u8,
     occ: Occurrences,
     slots: Vec<SlotAcc>,
+    /// Numeric attributes by name.
+    attrs: Vec<(String, SlotAcc)>,
 }
 
 impl Group {
-    fn add_values(&mut self, message: &[u8], row: usize) {
+    fn add_values(&mut self, index: &EventIndex, message: &[u8], row: usize) {
         for (i, v) in numbers(message).into_iter().enumerate() {
             if i < self.slots.len() {
                 self.slots[i].add(v, row);
             } else {
                 self.slots.push(SlotAcc::new(v, row));
+            }
+        }
+        for (key, value) in index.event(row).attributes() {
+            let v = match value {
+                StoredAttr::Int(i) => i as f64,
+                StoredAttr::Float(f) if f.is_finite() => f,
+                _ => continue,
+            };
+            match self.attrs.iter().position(|(k, _)| k == key) {
+                Some(i) => self.attrs[i].1.add(v, row),
+                None if self.attrs.len() < MAX_ATTRIBUTE_SLOTS => {
+                    self.attrs.push((key.to_owned(), SlotAcc::new(v, row)))
+                }
+                None => {}
             }
         }
     }
@@ -334,7 +354,7 @@ fn collect(
             Some(g) => {
                 g.occ.count += 1;
                 g.occ.last = row;
-                g.add_values(message, row);
+                g.add_values(index, message, row);
             }
             None if len < MAX_PATTERNS => {
                 let mut g = Group {
@@ -346,8 +366,9 @@ fn collect(
                         last: row,
                     },
                     slots: Vec::new(),
+                    attrs: Vec::new(),
                 };
-                g.add_values(message, row);
+                g.add_values(index, message, row);
                 groups.insert(key, g);
             }
             None => untracked += 1,
@@ -398,57 +419,62 @@ fn score(kind: ChangeKind, severity: u8, target: f64, expected: f64) -> f64 {
     }
 }
 
-/// Value changes between the numbers of a pattern on both sides, one per slot at most.
-fn value_changes(b: &Group, t: &Group) -> Vec<(ChangeKind, ValueChange, f64)> {
-    let mut out = Vec::new();
-    for (slot, (bs, ts)) in b.slots.iter().zip(&t.slots).enumerate() {
-        if bs.points < MIN_VALUE_POINTS || ts.points < MIN_VALUE_POINTS || ts.is_counter() {
-            continue;
-        }
-        let (bst, tst) = (bs.stats(), ts.stats());
-        let change = |kind, baseline_row, target_row, strength| {
+/// The value change of one number between both sides, if any: kind, baseline row, target
+/// row.
+fn judge(bs: &SlotAcc, ts: &SlotAcc) -> Option<(ChangeKind, usize, usize)> {
+    if bs.points < MIN_VALUE_POINTS || ts.points < MIN_VALUE_POINTS || ts.is_counter() {
+        return None;
+    }
+    let (b, t) = (bs.stats(), ts.stats());
+    if let (Some(zero), None) = (t.first_zero, b.first_zero)
+        && b.min.0 > 0.0
+    {
+        return Some((ChangeKind::ReachesZero, b.min.1, zero));
+    }
+    if b.min.0 < 0.0 || t.min.0 < 0.0 {
+        return None;
+    }
+    if b.max.0 > 0.0 && t.max.0 >= 2.0 * b.max.0 {
+        Some((ChangeKind::AboveRange, b.max.1, t.max.1))
+    } else if b.min.0 > 0.0 && t.min.0 <= b.min.0 / 2.0 {
+        Some((ChangeKind::BelowRange, b.min.1, t.min.1))
+    } else if b.mean > 0.0 && t.mean > 0.0 && t.mean / b.mean >= 2.0 {
+        Some((ChangeKind::Shifted, b.max.1, t.max.1))
+    } else if b.mean > 0.0 && t.mean > 0.0 && t.mean / b.mean <= 0.5 {
+        Some((ChangeKind::Shifted, b.min.1, t.min.1))
+    } else {
+        None
+    }
+}
+
+/// Value changes between the numbers (message numbers by position, numeric attributes by
+/// name) of a pattern on both sides, one per number at most.
+fn value_changes(b: &Group, t: &Group) -> Vec<(ChangeKind, ValueChange)> {
+    let make = |slot, attribute: Option<&str>, bs: &SlotAcc, ts: &SlotAcc| {
+        judge(bs, ts).map(|(kind, baseline_row, target_row)| {
             (
                 kind,
                 ValueChange {
                     slot,
-                    baseline: bst,
-                    target: tst,
+                    attribute: attribute.map(str::to_owned),
+                    baseline: bs.stats(),
+                    target: ts.stats(),
                     baseline_row,
                     target_row,
                 },
-                strength,
             )
-        };
-        if let (Some(zero), None) = (tst.first_zero, bst.first_zero)
-            && bst.min.0 > 0.0
-        {
-            out.push(change(ChangeKind::ReachesZero, bst.min.1, zero, 0.0));
-            continue;
-        }
-        if bst.min.0 < 0.0 || tst.min.0 < 0.0 {
-            continue;
-        }
-        if bst.max.0 > 0.0 && tst.max.0 >= 2.0 * bst.max.0 {
-            out.push(change(
-                ChangeKind::AboveRange,
-                bst.max.1,
-                tst.max.1,
-                tst.max.0 / bst.max.0,
-            ));
-        } else if bst.min.0 > 0.0 && tst.min.0 <= bst.min.0 / 2.0 {
-            out.push(change(
-                ChangeKind::BelowRange,
-                bst.min.1,
-                tst.min.1,
-                bst.min.0 / tst.min.0.max(f64::MIN_POSITIVE),
-            ));
-        } else if bst.mean > 0.0 && tst.mean > 0.0 {
-            let ratio = tst.mean / bst.mean;
-            if ratio >= 2.0 {
-                out.push(change(ChangeKind::Shifted, bst.max.1, tst.max.1, ratio));
-            } else if ratio <= 0.5 {
-                out.push(change(ChangeKind::Shifted, bst.min.1, tst.min.1, ratio));
-            }
+        })
+    };
+    let mut out: Vec<(ChangeKind, ValueChange)> = b
+        .slots
+        .iter()
+        .zip(&t.slots)
+        .enumerate()
+        .filter_map(|(slot, (bs, ts))| make(slot, None, bs, ts))
+        .collect();
+    for (key, bs) in &b.attrs {
+        if let Some((_, ts)) = t.attrs.iter().find(|(k, _)| k == key) {
+            out.extend(make(0, Some(key), bs, ts));
         }
     }
     out
@@ -583,7 +609,7 @@ pub fn compare(
                 values: None,
             }),
             Some(b) => {
-                for (kind, values, _) in value_changes(b, t) {
+                for (kind, values) in value_changes(b, t) {
                     let (bv, tv) = match kind {
                         ChangeKind::BelowRange => (values.baseline.min.0, values.target.min.0),
                         _ => (values.baseline.max.0, values.target.max.0),

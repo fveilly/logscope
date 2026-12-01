@@ -73,12 +73,14 @@ logscope compare cap_1f0c2a9d7e3b4c55 cap_8d2e71f0a3c94b15 --severity-min warn
 # One timeline of several sources; clocks aligned by offset, event pairs, UTC or shared ids.
 logscope merge device.log server.jsonl --around 9f2c41ab07d3:1048576 --after 5s
 logscope merge main.log system.log --offset 2=0   # two logcat files of the same device
+logscope merge device.log server.jsonl --filter 2:severity=warn
 
 # Exact original lines, with context.
 logscope evidence android.log -e 9f2c41ab07d3:1048576 --context-lines 5
 
 # Run a command and capture its output: bounded preview, the command's own exit code.
 logscope run -- cargo test
+logscope run --condition version=1.3 --condition device=pixel8 -- adb logcat -d
 logscope run --timeout 5m -- adb logcat -d -v threadtime
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15

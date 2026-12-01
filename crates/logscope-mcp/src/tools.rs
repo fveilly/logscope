@@ -170,6 +170,7 @@ pub enum ViewParam {
     Session,
     Anomalies,
     Activity,
+    Related,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -190,8 +191,15 @@ pub enum InspectSort {
 pub struct InspectParams {
     pub investigation_id: String,
     /// overview, components, patterns, activity (histogram), anomalies (bursts, rate
-    /// changes, silences, new patterns) or session.
+    /// changes, silences, new patterns), related (events sharing identifiers with
+    /// `anchors`) or session.
     pub view: ViewParam,
+    /// related: event ids to expand from (1 to 10).
+    #[serde(default)]
+    pub anchors: Vec<String>,
+    /// related: 1 (identifiers of the anchors) or 2 (also those of the related events).
+    #[serde(default)]
+    pub depth: Option<u8>,
     /// Source label; overview shows every source when omitted.
     #[serde(default)]
     pub source: Option<String>,
@@ -229,7 +237,7 @@ pub struct CloseParams {
 pub fn capabilities() -> Value {
     json!({
         "tools": ["open_investigation", "inspect", "rank_components", "search_events", "timeline", "read_evidence", "manage_captures", "close_investigation"],
-        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "session"],
+        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "session"],
     })
 }
 
@@ -1238,9 +1246,15 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
         ViewParam::Patterns => "patterns",
         ViewParam::Activity => "activity",
         ViewParam::Anomalies => "anomalies",
+        ViewParam::Related => "related",
         ViewParam::Session => "session",
     };
-    if sort.is_some() && matches!(params.view, ViewParam::Activity | ViewParam::Anomalies) {
+    if sort.is_some()
+        && matches!(
+            params.view,
+            ViewParam::Activity | ViewParam::Anomalies | ViewParam::Related
+        )
+    {
         return bad_sort("absent");
     }
     e.insert("view".into(), json!(view_name));
@@ -1520,6 +1534,122 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
                 for (k, v) in &extra {
                     e.insert(k.clone(), v.clone());
                 }
+                e.insert("next_cursor".into(), json!(page_state.next_cursor));
+                e.insert("complete".into(), json!(page_state.complete));
+                let mut all = warnings.clone();
+                all.extend(page_state.warning.clone());
+                e.insert(
+                    "warnings".into(),
+                    json!(bounded_warnings(&all, &mut redactions)),
+                );
+                e.insert("redactions".into(), json!(redactions.0));
+                call.page(e, items)
+            };
+            let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+            fit_page(
+                next,
+                &positions,
+                |p| format!("k1.{key}.{p}"),
+                params.cursor.as_deref(),
+                items,
+                cap,
+                render,
+            )
+            .0
+        }
+        ViewParam::Related => {
+            use logscope_core::engine::correlate::related;
+            if params.anchors.is_empty() {
+                return Err(Error::InvalidQuery(
+                    "related needs `anchors` (event ids)".into(),
+                ));
+            }
+            let source = pick_source(
+                &session,
+                params.source.as_deref(),
+                Some(params.anchors[0].as_str()),
+            )?;
+            let opened = &source.opened;
+            let mut anchor_rows = Vec::new();
+            for a in &params.anchors {
+                let reference: EventRef = a.parse()?;
+                anchor_rows.push(opened.index.resolve(&reference)?);
+            }
+            let depth = params.depth.unwrap_or(1);
+            let found = related(&opened.snapshot, &opened.index, &anchor_rows, depth, cancel)?;
+            warnings.extend(found.warnings.iter().cloned());
+            let mut hasher = std::hash::DefaultHasher::new();
+            std::hash::Hash::hash(&params.anchors, &mut hasher);
+            let key = format!(
+                "{}r{depth}{:x}",
+                opened.snapshot.id.short(),
+                std::hash::Hasher::finish(&hasher) & 0xffff_ffff
+            );
+            let start = list_start(params.cursor.as_deref(), &key)?;
+            let positions: Vec<usize> = (start..found.rows.len()).take(limit).collect();
+            let items = positions
+                .iter()
+                .map(|p| compact_row(&state.formats, opened, found.rows[*p].0, &mut redactions))
+                .collect::<Result<Vec<_>>>()?;
+            let next = (start + positions.len() < found.rows.len() && !positions.is_empty())
+                .then(|| format!("k1.{key}.{}", positions[positions.len() - 1]));
+            let identifiers: Vec<Value> = found
+                .identifiers
+                .iter()
+                .map(|i| {
+                    json!([
+                        redactions.clean(&i.token),
+                        i.hop,
+                        i.events,
+                        i.components
+                            .iter()
+                            .map(|c| redactions.clean(c))
+                            .collect::<Vec<_>>()
+                    ])
+                })
+                .collect();
+            let components: Vec<Value> = found
+                .components
+                .iter()
+                .take(10)
+                .map(|c| {
+                    json!([
+                        c.component.as_deref().map(|n| redactions.clean(n)),
+                        c.shared,
+                        c.total,
+                        c.lift
+                    ])
+                })
+                .collect();
+            let too_common: Vec<Value> = found
+                .too_common
+                .iter()
+                .map(|(t, n)| json!([redactions.clean(t), n]))
+                .collect();
+            let render = |mut items: Vec<Value>, page_state: &PageState| -> Page {
+                let common = hoist_common_attributes(&mut items);
+                let mut e = e.clone();
+                e.insert("source".into(), json!(source.label));
+                e.insert("snapshot".into(), json!(opened.snapshot.id.short()));
+                e.insert("columns".into(), json!(ROW_COLUMNS));
+                if let Some(common) = &common {
+                    e.insert("common".into(), json!({"attributes": common}));
+                }
+                e.insert(
+                    "identifiers".into(),
+                    json!({"columns": ["token", "hop", "events", "components"], "rows": identifiers}),
+                );
+                e.insert(
+                    "components".into(),
+                    json!({"columns": ["component", "related", "total", "lift"], "rows": components}),
+                );
+                if !too_common.is_empty() {
+                    e.insert("too_common".into(), json!(too_common));
+                }
+                e.insert(
+                    "stats".into(),
+                    json!({"related_events": found.rows_total, "depth": depth}),
+                );
                 e.insert("next_cursor".into(), json!(page_state.next_cursor));
                 e.insert("complete".into(), json!(page_state.complete));
                 let mut all = warnings.clone();

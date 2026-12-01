@@ -124,7 +124,7 @@ fn referenced_lines(value: &Value, lines: &mut BTreeSet<u64>) {
 pub fn covered_lines(envelope: &Value, offsets: &BTreeMap<u64, u64>) -> BTreeSet<u64> {
     let mut lines = BTreeSet::new();
     for item in envelope["data"].as_array().into_iter().flatten() {
-        if item.is_array() || item.get("kind").is_some() {
+        if item.is_array() || (item.get("kind").is_some() && item.get("evidence").is_none()) {
             referenced_lines(item, &mut lines);
             continue;
         }
@@ -137,6 +137,12 @@ pub fn covered_lines(envelope: &Value, offsets: &BTreeMap<u64, u64>) -> BTreeSet
                 .and_then(|id| id.split_once(':'))
                 .and_then(|(_, o)| o.parse::<u64>().ok());
             if let Some(line) = offset.and_then(|o| offsets.get(&o)) {
+                lines.insert(*line);
+            }
+        }
+        // Anomalies: evidence offsets of the response's snapshot.
+        for o in item["evidence"].as_array().into_iter().flatten() {
+            if let Some(line) = o.as_u64().and_then(|o| offsets.get(&o)) {
                 lines.insert(*line);
             }
         }
@@ -367,6 +373,9 @@ pub const STRATEGIES: &[&str] = &[
     "rank-evidence",
     "symptom-timeline",
     "rank-timeline",
+    "anomalies",
+    "symptom-related",
+    "symptom-rank",
 ];
 
 /// Compact then summary timeline around `anchor` (60 s before, 10 s after), first page.
@@ -531,6 +540,49 @@ fn run_strategy(run: &mut Run<'_>, strategy: &str, ann: &Annotation) -> Result<(
                     "read_evidence",
                     json!({"events": [anchor], "context_lines": 5}),
                 )?;
+            }
+        }
+        // M7: the activity anomalies alone, first page (no query, no profile).
+        "anomalies" => {
+            run.call("inspect", json!({"view": "anomalies"}))?;
+        }
+        // M7: the most relevant match of the symptom query, then the events sharing its
+        // identifiers (two hops).
+        "symptom-related" => {
+            let page = run.call(
+                "search_events",
+                json!({"terms": [ann.naive_queries[0]], "regex": true, "limit": 5}),
+            )?;
+            if let Some(anchor) = first_id(&page) {
+                run.call(
+                    "inspect",
+                    json!({"view": "related", "anchors": [anchor], "depth": 2}),
+                )?;
+            }
+        }
+        // M7: `rank-evidence` with the symptom's best match as anchor (time proximity and
+        // shared identifiers), then the evidence of the top 5 components.
+        "symptom-rank" => {
+            let page = run.call(
+                "search_events",
+                json!({"terms": [ann.naive_queries[0]], "regex": true, "limit": 5}),
+            )?;
+            let mut args = json!({"terms": mechanical_terms(ann), "profiles": open["data"][0]["profiles"].clone(), "top_k": 10});
+            if let Some(anchor) = first_id(&page) {
+                args["anchors"] = json!([anchor]);
+            }
+            let ranking = run.call("rank_components", args)?;
+            let refs: Vec<String> = ranking["data"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(5)
+                .flat_map(|g| g["refs"].as_array().cloned().unwrap_or_default())
+                .filter_map(|r| r.as_str().map(str::to_owned))
+                .take(15)
+                .collect();
+            if !refs.is_empty() {
+                run.call("read_evidence", json!({"events": refs, "context_lines": 2}))?;
             }
         }
         other => bail!("unknown strategy {other}"),

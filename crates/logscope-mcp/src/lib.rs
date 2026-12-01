@@ -124,7 +124,7 @@ impl LogScopeServer {
     }
 
     #[tool(
-        description = "Rank the components (or processes) of a source by relevance to symptoms/keywords, domain profiles and anchor events. Returns scores, features, reasons, representative event ids, and a few exploratory candidates unknown to the profiles."
+        description = "Rank the components (or processes) of a source by relevance to symptoms/keywords, domain profiles and anchor events (time proximity and shared identifiers). Returns scores, features, reasons, representative event ids, and a few exploratory candidates unknown to the profiles."
     )]
     async fn rank_components(
         &self,
@@ -175,7 +175,7 @@ impl LogScopeServer {
     }
 
     #[tool(
-        description = "Bounded views of an investigation: overview (per source), components (all, by events or errors), patterns (message templates, frequent or rare, with counts and first/last events), activity (time histogram with an ASCII chart, optionally per component), anomalies (bursts, rate changes relative to the source, silences, new patterns; observations with evidence event ids, not causes), session (goal, budget, sources, captures)."
+        description = "Bounded views of an investigation: overview (per source), components (all, by events or errors), patterns (message templates, frequent or rare, with counts and first/last events), activity (time histogram with an ASCII chart, optionally per component), anomalies (bursts, rate changes relative to the source, silences, new patterns; observations with evidence event ids, not causes), related (events sharing identifiers such as session, request or segment ids with anchor events, 1 or 2 hops, with per-component lift), session (goal, budget, sources, captures)."
     )]
     async fn inspect(
         &self,

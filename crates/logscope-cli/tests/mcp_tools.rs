@@ -397,7 +397,7 @@ fn inspect_views_and_close() {
             .as_array()
             .unwrap()
             .len(),
-        6
+        7
     );
 
     let (overview, _) = server.ok(
@@ -659,5 +659,75 @@ fn tight_call_budget_paginates_without_skipping() {
     }
     assert_eq!(all.len(), 200);
     assert_eq!(unique(all), 200);
+    assert!(server.close().success());
+}
+
+#[test]
+fn related_view_follows_shared_identifiers() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    let mut log = String::new();
+    for i in 0..300u32 {
+        let time = format!("11-20 10:{:02}:{:02}.000", i / 60, i % 60);
+        let line = match i {
+            100 => format!("{time}  1  1 I Drm     : session opened sessionId=3f9a0c12"),
+            200 => format!(
+                "{time}  1  1 E Drm     : key expired sessionId=3f9a0c12 token=SECRETTOKEN9"
+            ),
+            250 => format!("{time}  1  1 W Player  : stalled on sessionId=3f9a0c12"),
+            i => format!("{time}  1  1 I Noise   : tick {}", i % 7),
+        };
+        log.push_str(&line);
+        log.push('\n');
+    }
+    std::fs::create_dir_all(project.join("logs")).unwrap();
+    std::fs::write(project.join("logs/drm.log"), log).unwrap();
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/drm.log"}]}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let (hit, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["stalled"]}),
+    );
+    let anchor = ids(&hit)[0].clone();
+    let (rel, len) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "related", "anchors": [anchor]}),
+    );
+    assert!(len <= 6_000, "{len}");
+    assert_eq!(rel["identifiers"]["rows"][0][0], "3f9a0c12", "{rel}");
+    assert_eq!(rel["stats"]["related_events"], 2);
+    let rows = rel["data"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|r| r[4] == "Drm"));
+    assert_no_secret(&rel.to_string());
+    assert!(!rel.to_string().contains("SECRETTOKEN9"));
+    assert_eq!(
+        server.err(
+            "inspect",
+            json!({"investigation_id": inv, "view": "related"})
+        ),
+        "INVALID_QUERY"
+    );
+    // The ranking now explains the shared identifier.
+    let (ranked, _) = server.ok(
+        "rank_components",
+        json!({"investigation_id": inv, "anchors": [anchor]}),
+    );
+    let drm = ranked["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["key"] == "Drm")
+        .unwrap();
+    assert!(
+        drm["features"]["correlation"].as_f64().unwrap() > 0.5,
+        "{drm}"
+    );
     assert!(server.close().success());
 }

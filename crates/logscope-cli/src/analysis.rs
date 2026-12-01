@@ -1092,6 +1092,101 @@ pub struct AnomaliesArgs {
     pub buckets: u32,
 }
 
+#[derive(Debug, Args)]
+pub struct RelatedArgs {
+    #[command(flatten)]
+    pub source: SourceArgs,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Event to expand from (`<snapshot>:<offset>`, repeatable, at most 10).
+    #[arg(long = "anchor", required = true)]
+    pub anchors: Vec<String>,
+    /// 1: identifiers of the anchors; 2: also those of the related events.
+    #[arg(long, default_value_t = 1)]
+    pub depth: u8,
+    /// Events listed (1 to 100).
+    #[arg(long, default_value_t = 30)]
+    pub limit: usize,
+}
+
+/// `logscope related`: events sharing identifiers with anchor events.
+pub fn run_related(
+    args: &RelatedArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<Page> {
+    use logscope_core::engine::correlate::related;
+    let opened = open(&args.source, registry, cancel)?;
+    let mut rows = Vec::new();
+    for a in &args.anchors {
+        let reference: EventRef = a.parse()?;
+        rows.push(opened.index.resolve(&reference)?);
+    }
+    let found = related(&opened.snapshot, &opened.index, &rows, args.depth, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let items = found
+        .rows
+        .iter()
+        .take(args.limit.clamp(1, 100))
+        .map(|(row, hop)| {
+            let mut item = search_item(registry, &opened, *row, &mut redactions)?;
+            item["hop"] = json!(hop);
+            Ok(item)
+        })
+        .collect::<Result<Vec<Value>>>()?;
+    let identifiers: Vec<Value> = found
+        .identifiers
+        .iter()
+        .map(|i| json!({"token": redactions.clean(&i.token), "hop": i.hop, "events": i.events, "components": i.components.iter().map(|c| redactions.clean(c)).collect::<Vec<_>>()}))
+        .collect();
+    let components: Vec<Value> = found
+        .components
+        .iter()
+        .take(10)
+        .map(|c| json!({"component": c.component.as_deref().map(|n| redactions.clean(n)), "related": c.shared, "total": c.total, "lift": c.lift}))
+        .collect();
+    let mut warnings = source_warnings(&opened);
+    warnings.extend(found.warnings.iter().cloned());
+    let warnings = bounded_warnings(&warnings, &mut redactions);
+    if args.output.json {
+        let mut e = envelope("related", &args.source, &opened);
+        e.insert(
+            "related".into(),
+            json!({"identifiers": identifiers, "components": components, "related_events": found.rows_total, "depth": args.depth}),
+        );
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let mut header = vec![
+        header_line(&opened, &args.source),
+        format!(
+            "{} related event(s), depth {}",
+            found.rows_total, args.depth
+        ),
+    ];
+    for i in &identifiers {
+        header.push(format!(
+            "  id {} (hop {}, {} event(s), {})",
+            i["token"].as_str().unwrap_or(""),
+            i["hop"],
+            i["events"],
+            i["components"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+    let lines: Vec<String> = items
+        .iter()
+        .map(|i| format!("[hop {}] {}", i["hop"], event_line(i)))
+        .collect();
+    let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
+    Ok(text_page(&header, &lines, &footer, &limits))
+}
+
 fn offset_text(ms: f64) -> String {
     if ms >= 3_600_000.0 {
         format!("+{:.2}h", ms / 3_600_000.0)

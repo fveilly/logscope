@@ -100,10 +100,12 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
             r"(?i)([?&](?:access_token|refresh_token|id_token|token|api_key|apikey|key|secret|password|passwd|pwd|signature|sig|auth|session)=)[^&\s#'\x22]+",
             1,
         ),
-        // `password=...`, `"api_key": "..."`, `client_secret: ...`
+        // `password=...`, `"api_key": "..."`, `client_secret: ...`, `token=...`,
+        // `auth_token: ...`. A value starting with `[` is left alone: it is a marker of an
+        // earlier rule.
         rule(
             "credential",
-            r#"(?i)(\b(?:password|passwd|pwd|secret|client_secret|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key)["']?\s*[:=]\s*["']?)[^\s"',;&]+"#,
+            r#"(?i)(\b(?:password|passwd|pwd|secret|client_secret|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|(?:[a-z]+[_-])?token)["']?\s*[:=]\s*["']?)[^\s"',;&\[][^\s"',;&]*"#,
             1,
         ),
         // DRM key ids (`kid=...`, `key_id: ...`) and PSSH boxes.
@@ -249,6 +251,14 @@ mod tests {
             (
                 "password=hunter2 user=bob",
                 "password=[REDACTED:credential] user=bob",
+            ),
+            (
+                "key expired token=SECRETTOKEN9 auth_token: abc123 tokens=5",
+                "key expired token=[REDACTED:credential] auth_token: [REDACTED:credential] tokens=5",
+            ),
+            (
+                "GET /x?password=hunter2",
+                "GET /x?password=[REDACTED:query]",
             ),
             (
                 r#"{"api_key": "AKIA123"}"#,

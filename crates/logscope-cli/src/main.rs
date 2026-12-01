@@ -43,6 +43,8 @@ enum Command {
     Activity(Box<analysis::ActivityArgs>),
     /// Activity anomalies (bursts, rate changes, silences, new patterns) with evidence.
     Anomalies(Box<analysis::AnomaliesArgs>),
+    /// Events sharing identifiers (session, request, segment ids...) with anchor events.
+    Related(Box<analysis::RelatedArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
     /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
@@ -247,6 +249,7 @@ fn main() -> ExitCode {
             Command::Timeline(a) => a.output.json,
             Command::Activity(a) => a.output.json,
             Command::Anomalies(a) => a.output.json,
+            Command::Related(a) => a.output.json,
             Command::Profiles(o) => o.json,
             Command::Captures(c) => match &c.action {
                 run::CapturesAction::List { json, .. }
@@ -319,6 +322,10 @@ fn main() -> ExitCode {
         ),
         Command::Anomalies(args) => (
             analysis::run_anomalies(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Related(args) => (
+            analysis::run_related(args, &registry, &cancel),
             args.output.json,
         ),
         Command::Profiles(output) => (analysis::run_profiles(output), output.json),

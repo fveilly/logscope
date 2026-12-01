@@ -14,6 +14,7 @@ use logscope_model::{CancelToken, Error, EventRef, Result};
 use regex::bytes::{RegexSet, RegexSetBuilder};
 use serde::{Deserialize, Serialize};
 
+use super::correlate::{common_limit, id_tokens, tokens_of};
 use super::raw::RawReader;
 use super::relevance::{combine, severity_weight, template_key};
 use crate::ingest::Snapshot;
@@ -44,7 +45,9 @@ const W_COMPONENT: f64 = 0.15;
 const W_TEMPORAL: f64 = 0.25;
 const W_ANOMALY: f64 = 0.15;
 const W_SEVERITY: f64 = 0.05;
-// Correlation (0.10 in the spec) is not computed before M7: it is absent, not zero.
+/// Shared identifiers with the anchors (M7, ADR-0019); absent without anchors or without a
+/// usable identifier.
+const W_CORRELATION: f64 = 0.10;
 
 /// What groups are ranked.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -141,6 +144,16 @@ struct Acc {
     timed: u64,
     components: HashMap<u32, u64>,
     first_row: usize,
+    /// Events per set of anchor identifiers they contain (bit i: identifier i).
+    id_masks: HashMap<u64, u32>,
+}
+
+/// Anchor identifiers kept after the base-rate check, for the correlation feature.
+struct Correlation {
+    valid: u64,
+    /// Share of the source's events that carry a valid identifier.
+    base_rate: f64,
+    tokens: Vec<String>,
 }
 
 impl Acc {
@@ -255,9 +268,11 @@ pub fn rank(
     let c = &index.columns;
 
     let mut anchors = Vec::new();
+    let mut anchor_rows = Vec::new();
     for a in &spec.anchors {
         let reference: EventRef = a.parse()?;
         let row = index.resolve(&reference)?;
+        anchor_rows.push(row);
         let d = c.time_domain[row];
         if d == NONE_U16 {
             return Err(Error::ClockUnaligned(format!(
@@ -270,6 +285,18 @@ pub fn rank(
         ));
     }
     let half = i128::from(spec.window_ms) * 1_000_000;
+    // At most 64 identifiers, one bit each.
+    let id_tokens_list = if anchor_rows.is_empty() {
+        Vec::new()
+    } else {
+        tokens_of(snapshot, index, &anchor_rows, 64)?
+    };
+    let id_position: HashMap<&[u8], usize> = id_tokens_list
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (t.as_slice(), i))
+        .collect();
+    let mut id_events = vec![0u64; id_tokens_list.len()];
 
     let mut groups: HashMap<u32, Acc> = HashMap::new();
     let mut all_in_window = 0u64;
@@ -321,6 +348,22 @@ pub fn rank(
         let raw = reader.read(view.byte_start(), view.byte_len())?;
         let message = &raw[view.message_offset().min(raw.len())..];
         let template = template_key(c.component[row], message);
+        if !id_position.is_empty() && !anchor_rows.contains(&row) {
+            let mut mask = 0u64;
+            for t in id_tokens(message) {
+                if let Some(&i) = id_position.get(t) {
+                    mask |= 1 << i;
+                }
+            }
+            if mask != 0 {
+                *acc.id_masks.entry(mask).or_default() += 1;
+                for (i, n) in id_events.iter_mut().enumerate() {
+                    if mask & (1 << i) != 0 {
+                        *n += 1;
+                    }
+                }
+            }
+        }
         let mut weight = 0.0;
         // Content is the messages only: a term in the component name is the component
         // feature, not a match of every event of that component.
@@ -363,6 +406,29 @@ pub fn rank(
         all_in_window as f64 / total_events as f64
     };
     let client_terms = spec.terms.len();
+    // Base-rate check: an identifier in no other event, or in too many, is not used.
+    let limit = common_limit(index.len());
+    let valid = id_events
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| (1..=limit).contains(*n))
+        .fold(0u64, |m, (i, _)| m | (1 << i));
+    let correlation = (valid != 0).then(|| {
+        let carrying: u64 = groups
+            .values()
+            .flat_map(|a| a.id_masks.iter())
+            .filter(|(m, _)| **m & valid != 0)
+            .map(|(_, n)| u64::from(*n))
+            .sum();
+        Correlation {
+            valid,
+            base_rate: carrying as f64 / total_events.max(1) as f64,
+            tokens: id_tokens_list
+                .iter()
+                .map(|t| String::from_utf8_lossy(t).into_owned())
+                .collect(),
+        }
+    });
     let mut ranked: Vec<RankedGroup> = groups
         .into_iter()
         .map(|(key, acc)| {
@@ -374,6 +440,7 @@ pub fn rank(
                 spec,
                 anchors.is_empty(),
                 base_rate,
+                correlation.as_ref(),
                 key,
                 acc,
             )
@@ -417,6 +484,7 @@ fn score_group(
     spec: &RankSpec,
     no_anchor: bool,
     base_rate: f64,
+    correlation: Option<&Correlation>,
     key: u32,
     acc: Acc,
 ) -> RankedGroup {
@@ -516,6 +584,28 @@ fn score_group(
     {
         reasons.push("bursty activity".into());
     }
+    let correlated = correlation.map(|cor| {
+        let (mut shared, mut bits) = (0u64, 0u64);
+        for (mask, n) in &acc.id_masks {
+            if mask & cor.valid != 0 {
+                shared += u64::from(*n);
+                bits |= mask & cor.valid;
+            }
+        }
+        let value = if shared == 0 || cor.base_rate == 0.0 {
+            0.0
+        } else {
+            let lift = (shared as f64 / acc.total as f64) / cor.base_rate;
+            ((lift - 1.0) / (lift + 1.0)).clamp(0.0, 1.0)
+        };
+        if shared > 0 {
+            let first = cor.tokens[bits.trailing_zeros() as usize].clone();
+            reasons.push(format!(
+                "{shared} event(s) share an identifier with the anchors ({first})"
+            ));
+        }
+        value
+    });
     let severity = Some(
         if acc.error + acc.fatal > 0 { 0.7 } else { 0.0 } + if acc.warn > 0 { 0.3 } else { 0.0 },
     );
@@ -530,6 +620,7 @@ fn score_group(
         (W_COMPONENT, component),
         (W_TEMPORAL, temporal),
         (W_ANOMALY, anomaly),
+        (W_CORRELATION, correlated),
         (W_SEVERITY, severity),
     ]);
     let round = |x: f64| (x * 1000.0).round() / 1000.0;
@@ -539,6 +630,7 @@ fn score_group(
         ("component", component),
         ("temporal", temporal),
         ("anomaly", anomaly),
+        ("correlation", correlated),
         ("severity", severity),
     ] {
         if let Some(v) = value {

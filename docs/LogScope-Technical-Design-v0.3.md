@@ -1118,13 +1118,13 @@ Order set by ADR-0010: the first three items come first.
 
 - [x] Adaptive histograms, bursts, rate changes, robust baseline and relative silence. *ADR-0018: round bucket widths on the dominant clock; median/MAD bursts; rate changes relative to the source; silences only while other components keep logging.*
 - [ ] New patterns, sequences, richer metric extraction and critical transitions. *New patterns done (ADR-0018); sequences, richer metrics and critical transitions remain.*
-- [ ] Correlation identifier index, bounded expansion and base-rate correction. *Base-rate correction used for rate changes; the identifier index and expansion remain.*
-- [ ] Enrich the ranking features, `inspect anomalies/activity/patterns` and a textual CLI visualisation. *Views and `logscope activity`/`anomalies` done; ranking features unchanged.*
+- [x] Correlation identifier index, bounded expansion and base-rate correction. *ADR-0019: identifiers from redacted text, used when in 2 to max(50, 1 %) events; `inspect view=related` and `logscope related`, 1 or 2 hops, 10 identifiers per hop.*
+- [x] Enrich the ranking features, `inspect anomalies/activity/patterns` and a textual CLI visualisation. *Correlation feature (shared identifiers with the anchors, base-rate lift); views and `logscope activity`/`anomalies`/`related`. The burstiness feature is unchanged.*
 - [x] Add false-positive cases (partial capture, chatty tag, normally inactive component). *Plus a global verbosity change and a capture gap (`m7_activity.rs`); the truncated incident yields no anomaly.*
 
 **Acceptance:** silent events and state changes identified with evidence; capture limits reported; no automatic causal claim; before/after recall measurements and CPU cost documented.
 
-*Status (first part, [ADR-0018](adr/0018-activity-anomalies.md), [report](benchmarks/2026-12-01-m7-windows-anomalies.md)): silences, bursts, rate changes and new patterns come with evidence events and reasons, never causes; untimed and other-clock events are reported; anomalies alone point at 9 of 19 essential corpus lines; 0.25 s on 1.3 million events. Remaining: sequences, critical transitions, correlation identifiers and expansion, ranking features.*
+*Status (first part, [ADR-0018](adr/0018-activity-anomalies.md), [report](benchmarks/2026-12-01-m7-windows-anomalies.md)): silences, bursts, rate changes and new patterns come with evidence events and reasons, never causes; untimed and other-clock events are reported; anomalies alone point at 9 of 19 essential corpus lines; 0.25 s on 1.3 million events.* *Correlation ([ADR-0019](adr/0019-correlation-identifiers.md), [report](benchmarks/2026-12-01-m7-windows-correlation.md)): expansion and the correlation feature leave corpus recall unchanged (17/19 with or without the anchor; 5/19 by expansion from a naive first hit) but are precise from an event that names an identifier. Remaining: sequences, richer metrics and critical transitions.*
 
 ### M8 — Large volumes and persistent index
 

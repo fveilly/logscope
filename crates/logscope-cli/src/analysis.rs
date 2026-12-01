@@ -240,14 +240,17 @@ fn envelope(kind: &str, source: &SourceArgs, opened: &OpenedIndex) -> Map<String
     // search and evidence pages spend their budget on results.
     let index = if kind == "overview" {
         let heap = opened.index.heap_bytes();
+        let mapped = opened.index.mapped_bytes();
         json!({
             "cache": opened.cache.lookup,
             "stored": opened.cache.stored,
+            "store_error": opened.cache.store_error,
             "fingerprint_ms": opened.fingerprint_ms,
             "build_ms": opened.build_ms,
             "load_ms": opened.load_ms,
             "heap_bytes": heap,
-            "bytes_per_event": if opened.index.is_empty() { 0.0 } else { (heap as f64 / opened.index.len() as f64 * 10.0).round() / 10.0 },
+            "mapped_bytes": mapped,
+            "bytes_per_event": if opened.index.is_empty() { 0.0 } else { ((heap + mapped) as f64 / opened.index.len() as f64 * 10.0).round() / 10.0 },
         })
     } else {
         json!({"cache": opened.cache.lookup, "build_ms": opened.build_ms})

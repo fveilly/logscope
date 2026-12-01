@@ -10,6 +10,11 @@
 //! more memory than they save.
 
 use std::collections::HashMap;
+use std::fs::File;
+use std::io::{self, BufWriter, Write};
+use std::ops::Deref;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use logscope_model::{
     AttrValue, ClockId, Error, EventId, EventRef, EventTime, LineRange, ParseQuality, ParsedEvent,
@@ -18,6 +23,7 @@ use logscope_model::{
 use serde::{Deserialize, Serialize};
 
 use super::interner::Interner;
+use super::mmap::{MappedSlice, Mmap, Pod};
 use crate::formats::EventSink;
 
 /// Sentinel for "no value" in `u32` columns.
@@ -162,25 +168,94 @@ impl<'a> StoredAttr<'a> {
     }
 }
 
+/// One column: owned (built in memory) or a view of a mapped index file (ADR-0022). Both read
+/// as a slice.
+#[derive(Clone)]
+pub enum Col<T: Pod> {
+    Owned(Vec<T>),
+    Mapped(MappedSlice<T>),
+}
+
+impl<T: Pod> Default for Col<T> {
+    fn default() -> Self {
+        Col::Owned(Vec::new())
+    }
+}
+
+impl<T: Pod> Deref for Col<T> {
+    type Target = [T];
+
+    fn deref(&self) -> &[T] {
+        match self {
+            Col::Owned(v) => v,
+            Col::Mapped(m) => m.as_slice(),
+        }
+    }
+}
+
+impl<'a, T: Pod> IntoIterator for &'a Col<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+impl<T: Pod> PartialEq for Col<T> {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl<T: Pod> std::fmt::Debug for Col<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let kind = match self {
+            Col::Owned(_) => "owned",
+            Col::Mapped(_) => "mapped",
+        };
+        write!(f, "Col({kind}, {} rows)", self.len())
+    }
+}
+
+impl<T: Pod> Col<T> {
+    fn heap_bytes(&self) -> usize {
+        match self {
+            Col::Owned(v) => v.capacity() * T::SIZE,
+            Col::Mapped(_) => 0,
+        }
+    }
+
+    fn mapped_bytes(&self) -> usize {
+        match self {
+            Col::Owned(_) => 0,
+            Col::Mapped(m) => m.as_slice().len() * T::SIZE,
+        }
+    }
+}
+
+/// Byte size of each column's element, in file order (persist layout).
+pub const COLUMN_SIZES: [usize; 13] = [8, 4, 2, 4, 2, 8, 2, 1, 1, 4, 4, 4, 4];
+
 /// Columns of the index. Every column has one entry per event.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Columns {
-    pub byte_start: Vec<u64>,
-    pub byte_len: Vec<u32>,
-    pub segment: Vec<u16>,
-    pub line_start: Vec<u32>,
+    pub byte_start: Col<u64>,
+    pub byte_len: Col<u32>,
+    pub segment: Col<u16>,
+    pub line_start: Col<u32>,
     /// Start of the message inside the raw bytes (saturated at `u16::MAX`).
-    pub message_offset: Vec<u16>,
-    pub time_key: Vec<i64>,
+    pub message_offset: Col<u16>,
+    pub time_key: Col<i64>,
     /// Index into `domains`, or `NONE_U16` when the time is unknown.
-    pub time_domain: Vec<u16>,
-    pub severity: Vec<u8>,
-    pub quality: Vec<u8>,
-    pub component: Vec<u32>,
-    pub pid: Vec<u32>,
-    pub tid: Vec<u32>,
+    pub time_domain: Col<u16>,
+    pub severity: Col<u8>,
+    pub quality: Col<u8>,
+    pub component: Col<u32>,
+    pub pid: Col<u32>,
+    pub tid: Col<u32>,
     /// Index into `attr_sets`.
-    pub attr_set: Vec<u32>,
+    pub attr_set: Col<u32>,
 }
 
 impl Columns {
@@ -193,36 +268,193 @@ impl Columns {
     }
 
     fn heap_bytes(&self) -> usize {
-        self.byte_start.capacity() * 8
-            + self.byte_len.capacity() * 4
-            + self.segment.capacity() * 2
-            + self.line_start.capacity() * 4
-            + self.message_offset.capacity() * 2
-            + self.time_key.capacity() * 8
-            + self.time_domain.capacity() * 2
-            + self.severity.capacity()
-            + self.quality.capacity()
-            + self.component.capacity() * 4
-            + self.pid.capacity() * 4
-            + self.tid.capacity() * 4
-            + self.attr_set.capacity() * 4
+        self.byte_start.heap_bytes()
+            + self.byte_len.heap_bytes()
+            + self.segment.heap_bytes()
+            + self.line_start.heap_bytes()
+            + self.message_offset.heap_bytes()
+            + self.time_key.heap_bytes()
+            + self.time_domain.heap_bytes()
+            + self.severity.heap_bytes()
+            + self.quality.heap_bytes()
+            + self.component.heap_bytes()
+            + self.pid.heap_bytes()
+            + self.tid.heap_bytes()
+            + self.attr_set.heap_bytes()
     }
 
-    fn shrink(&mut self) {
-        self.byte_start.shrink_to_fit();
-        self.byte_len.shrink_to_fit();
-        self.segment.shrink_to_fit();
-        self.line_start.shrink_to_fit();
-        self.message_offset.shrink_to_fit();
-        self.time_key.shrink_to_fit();
-        self.time_domain.shrink_to_fit();
-        self.severity.shrink_to_fit();
-        self.quality.shrink_to_fit();
-        self.component.shrink_to_fit();
-        self.pid.shrink_to_fit();
-        self.tid.shrink_to_fit();
-        self.attr_set.shrink_to_fit();
+    fn mapped_bytes(&self) -> usize {
+        self.byte_start.mapped_bytes()
+            + self.byte_len.mapped_bytes()
+            + self.segment.mapped_bytes()
+            + self.line_start.mapped_bytes()
+            + self.message_offset.mapped_bytes()
+            + self.time_key.mapped_bytes()
+            + self.time_domain.mapped_bytes()
+            + self.severity.mapped_bytes()
+            + self.quality.mapped_bytes()
+            + self.component.mapped_bytes()
+            + self.pid.mapped_bytes()
+            + self.tid.mapped_bytes()
+            + self.attr_set.mapped_bytes()
     }
+
+    /// Views of the columns of a mapped file: `offsets[i]` is the byte offset of column `i`
+    /// (order of [`COLUMN_SIZES`]), each holding `rows` elements.
+    pub(crate) fn mapped(map: &Arc<Mmap>, offsets: &[usize; 13], rows: usize) -> Columns {
+        let o = offsets;
+        Columns {
+            byte_start: Col::Mapped(MappedSlice::new(map, o[0], rows)),
+            byte_len: Col::Mapped(MappedSlice::new(map, o[1], rows)),
+            segment: Col::Mapped(MappedSlice::new(map, o[2], rows)),
+            line_start: Col::Mapped(MappedSlice::new(map, o[3], rows)),
+            message_offset: Col::Mapped(MappedSlice::new(map, o[4], rows)),
+            time_key: Col::Mapped(MappedSlice::new(map, o[5], rows)),
+            time_domain: Col::Mapped(MappedSlice::new(map, o[6], rows)),
+            severity: Col::Mapped(MappedSlice::new(map, o[7], rows)),
+            quality: Col::Mapped(MappedSlice::new(map, o[8], rows)),
+            component: Col::Mapped(MappedSlice::new(map, o[9], rows)),
+            pid: Col::Mapped(MappedSlice::new(map, o[10], rows)),
+            tid: Col::Mapped(MappedSlice::new(map, o[11], rows)),
+            attr_set: Col::Mapped(MappedSlice::new(map, o[12], rows)),
+        }
+    }
+
+    /// Calls `f` with column `i` (order of [`COLUMN_SIZES`]) as little-endian bytes, in
+    /// chunks.
+    pub(crate) fn write_column(
+        &self,
+        i: usize,
+        f: &mut dyn FnMut(&[u8]) -> io::Result<()>,
+    ) -> io::Result<()> {
+        fn chunks<T: Pod>(v: &[T], f: &mut dyn FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+            let mut buf = Vec::with_capacity(1 << 20);
+            for chunk in v.chunks((1 << 20) / T::SIZE) {
+                buf.clear();
+                T::write_le(chunk, &mut buf);
+                f(&buf)?;
+            }
+            Ok(())
+        }
+        match i {
+            0 => chunks(&self.byte_start, f),
+            1 => chunks(&self.byte_len, f),
+            2 => chunks(&self.segment, f),
+            3 => chunks(&self.line_start, f),
+            4 => chunks(&self.message_offset, f),
+            5 => chunks(&self.time_key, f),
+            6 => chunks(&self.time_domain, f),
+            7 => chunks(&self.severity, f),
+            8 => chunks(&self.quality, f),
+            9 => chunks(&self.component, f),
+            10 => chunks(&self.pid, f),
+            11 => chunks(&self.tid, f),
+            _ => chunks(&self.attr_set, f),
+        }
+    }
+}
+
+/// Columns under construction.
+#[derive(Debug, Default)]
+struct Bufs {
+    byte_start: Vec<u64>,
+    byte_len: Vec<u32>,
+    segment: Vec<u16>,
+    line_start: Vec<u32>,
+    message_offset: Vec<u16>,
+    time_key: Vec<i64>,
+    time_domain: Vec<u16>,
+    severity: Vec<u8>,
+    quality: Vec<u8>,
+    component: Vec<u32>,
+    pid: Vec<u32>,
+    tid: Vec<u32>,
+    attr_set: Vec<u32>,
+}
+
+impl Bufs {
+    fn into_columns(self) -> Columns {
+        fn col<T: Pod>(mut v: Vec<T>) -> Col<T> {
+            v.shrink_to_fit();
+            Col::Owned(v)
+        }
+        Columns {
+            byte_start: col(self.byte_start),
+            byte_len: col(self.byte_len),
+            segment: col(self.segment),
+            line_start: col(self.line_start),
+            message_offset: col(self.message_offset),
+            time_key: col(self.time_key),
+            time_domain: col(self.time_domain),
+            severity: col(self.severity),
+            quality: col(self.quality),
+            component: col(self.component),
+            pid: col(self.pid),
+            tid: col(self.tid),
+            attr_set: col(self.attr_set),
+        }
+    }
+
+    /// Appends every column to its spill file and empties the buffers.
+    fn spill(&mut self, files: &mut [BufWriter<File>], scratch: &mut Vec<u8>) -> io::Result<()> {
+        fn put<T: Pod>(v: &mut Vec<T>, w: &mut BufWriter<File>, s: &mut Vec<u8>) -> io::Result<()> {
+            s.clear();
+            T::write_le(v, s);
+            v.clear();
+            w.write_all(s)
+        }
+        put(&mut self.byte_start, &mut files[0], scratch)?;
+        put(&mut self.byte_len, &mut files[1], scratch)?;
+        put(&mut self.segment, &mut files[2], scratch)?;
+        put(&mut self.line_start, &mut files[3], scratch)?;
+        put(&mut self.message_offset, &mut files[4], scratch)?;
+        put(&mut self.time_key, &mut files[5], scratch)?;
+        put(&mut self.time_domain, &mut files[6], scratch)?;
+        put(&mut self.severity, &mut files[7], scratch)?;
+        put(&mut self.quality, &mut files[8], scratch)?;
+        put(&mut self.component, &mut files[9], scratch)?;
+        put(&mut self.pid, &mut files[10], scratch)?;
+        put(&mut self.tid, &mut files[11], scratch)?;
+        put(&mut self.attr_set, &mut files[12], scratch)
+    }
+}
+
+/// Rows buffered in memory before a spilling builder writes them to its column files.
+pub const SPILL_ROWS: usize = 1 << 20;
+
+/// Temporary column files of a spilling build, removed when dropped.
+#[derive(Debug)]
+pub struct Spill {
+    pub(crate) paths: Vec<PathBuf>,
+    files: Vec<BufWriter<File>>,
+}
+
+impl Drop for Spill {
+    fn drop(&mut self) {
+        self.files.clear();
+        for path in &self.paths {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// Parts of an index whose columns were spilled to disk, ready to be assembled into an index
+/// file by the cache.
+#[derive(Debug)]
+pub struct SpilledIndex {
+    pub snapshot: SnapshotId,
+    pub rows: usize,
+    pub strings: Interner,
+    pub domains: Vec<TimeDomain>,
+    pub attr_sets: Vec<Box<[(u32, u32)]>>,
+    pub spill: Spill,
+}
+
+/// Result of a build: in memory, or spilled to column files.
+#[derive(Debug)]
+pub enum Built {
+    Memory(Box<EventIndex>),
+    Spilled(SpilledIndex),
 }
 
 /// Columnar event index of one snapshot.
@@ -285,6 +517,11 @@ impl EventIndex {
             + self.strings.heap_bytes()
             + self.domains.capacity() * std::mem::size_of::<TimeDomain>()
             + sets
+    }
+
+    /// Bytes of columns read from a mapped index file (paged in and out by the OS).
+    pub fn mapped_bytes(&self) -> usize {
+        self.columns.mapped_bytes()
     }
 }
 
@@ -402,33 +639,94 @@ impl<'a> EventView<'a> {
     }
 }
 
-/// Builds an [`EventIndex`] from parsed events (an [`EventSink`]).
+/// Builds an [`EventIndex`] from parsed events (an [`EventSink`]): in memory, or spilling its
+/// columns to temporary files every [`SPILL_ROWS`] events so that memory stays bounded
+/// whatever the size of the source (ADR-0022).
 #[derive(Debug)]
 pub struct IndexBuilder {
-    index: EventIndex,
+    snapshot: SnapshotId,
+    bufs: Bufs,
+    strings: Interner,
+    domains: Vec<TimeDomain>,
+    attr_sets: Vec<Box<[(u32, u32)]>>,
     domain_ids: HashMap<TimeDomain, u16>,
     set_ids: HashMap<Box<[(u32, u32)]>, u32>,
     scratch: Vec<(u32, u32)>,
+    last_start: Option<u64>,
+    rows: usize,
+    spill: Option<Spill>,
+    spill_rows: usize,
+    spill_scratch: Vec<u8>,
 }
 
 impl IndexBuilder {
     pub fn new(snapshot: SnapshotId) -> Self {
         let mut builder = Self {
-            index: EventIndex {
-                snapshot,
-                columns: Columns::default(),
-                strings: Interner::new(),
-                domains: Vec::new(),
-                attr_sets: Vec::new(),
-            },
+            snapshot,
+            bufs: Bufs::default(),
+            strings: Interner::new(),
+            domains: Vec::new(),
+            attr_sets: Vec::new(),
             domain_ids: HashMap::new(),
             set_ids: HashMap::new(),
             scratch: Vec::new(),
+            last_start: None,
+            rows: 0,
+            spill: None,
+            spill_rows: SPILL_ROWS,
+            spill_scratch: Vec::new(),
         };
         // Attribute set 0 is always the empty set.
-        builder.index.attr_sets.push(Box::new([]));
+        builder.attr_sets.push(Box::new([]));
         builder.set_ids.insert(Box::new([]), 0);
         builder
+    }
+
+    /// A builder that spills its columns to temporary files in `dir`.
+    pub fn spilling(snapshot: SnapshotId, dir: &Path) -> io::Result<Self> {
+        std::fs::create_dir_all(dir)?;
+        let stem = format!(
+            "spill.{}.{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        );
+        let mut spill = Spill {
+            paths: Vec::new(),
+            files: Vec::new(),
+        };
+        for i in 0..COLUMN_SIZES.len() {
+            let path = dir.join(format!("{stem}.{i}.tmp"));
+            let file = File::create(&path)?;
+            spill.paths.push(path);
+            spill.files.push(BufWriter::with_capacity(256 * 1024, file));
+        }
+        let mut builder = Self::new(snapshot);
+        builder.spill = Some(spill);
+        Ok(builder)
+    }
+
+    /// Smaller spill batches, so that tests exercise several flushes.
+    #[cfg(test)]
+    pub(crate) fn with_spill_rows(mut self, rows: usize) -> Self {
+        self.spill_rows = rows;
+        self
+    }
+
+    /// Time domains seen so far (all of them once the input is consumed).
+    pub fn domains(&self) -> &[TimeDomain] {
+        &self.domains
+    }
+
+    fn flush_spill(&mut self) -> Result<()> {
+        if let Some(spill) = &mut self.spill {
+            self.bufs
+                .spill(&mut spill.files, &mut self.spill_scratch)
+                .map_err(|e| Error::io(&spill.paths[0], e))?;
+        }
+        Ok(())
     }
 
     fn domain(&mut self, time: &EventTime) -> Result<(u16, i64)> {
@@ -468,11 +766,11 @@ impl IndexBuilder {
         if let Some(id) = self.domain_ids.get(&domain) {
             return Ok((*id, key));
         }
-        let id = u16::try_from(self.index.domains.len())
+        let id = u16::try_from(self.domains.len())
             .ok()
             .filter(|id| *id != NONE_U16)
             .ok_or_else(|| Error::ResourceLimit("too many time domains".into()))?;
-        self.index.domains.push(domain);
+        self.domains.push(domain);
         self.domain_ids.insert(domain, id);
         Ok((id, key))
     }
@@ -484,33 +782,65 @@ impl IndexBuilder {
             if text.len() > MAX_INDEXED_ATTR_LEN {
                 continue;
             }
-            let k = self.index.strings.intern(key)?;
-            let v = self.index.strings.intern(&text)?;
+            let k = self.strings.intern(key)?;
+            let v = self.strings.intern(&text)?;
             self.scratch.push((k, v));
         }
         if let Some(id) = self.set_ids.get(self.scratch.as_slice()) {
             return Ok(*id);
         }
         let set: Box<[(u32, u32)]> = self.scratch.clone().into_boxed_slice();
-        let id = u32::try_from(self.index.attr_sets.len())
+        let id = u32::try_from(self.attr_sets.len())
             .map_err(|_| Error::ResourceLimit("too many attribute sets".into()))?;
-        self.index.attr_sets.push(set.clone());
+        self.attr_sets.push(set.clone());
         self.set_ids.insert(set, id);
         Ok(id)
     }
 
-    pub fn finish(mut self) -> EventIndex {
-        self.index.columns.shrink();
-        self.index.attr_sets.shrink_to_fit();
-        self.index
+    /// Ends the build: an in-memory index, or the spilled columns once every buffered row is
+    /// written.
+    pub fn finish(mut self) -> Result<Built> {
+        self.attr_sets.shrink_to_fit();
+        if self.spill.is_some() {
+            self.flush_spill()?;
+            let mut spill = self.spill.take().expect("spilling builder");
+            for (file, path) in spill.files.iter_mut().zip(&spill.paths) {
+                file.flush().map_err(|e| Error::io(path, e))?;
+            }
+            spill.files.clear();
+            return Ok(Built::Spilled(SpilledIndex {
+                snapshot: self.snapshot,
+                rows: self.rows,
+                strings: self.strings,
+                domains: self.domains,
+                attr_sets: self.attr_sets,
+                spill,
+            }));
+        }
+        Ok(Built::Memory(Box::new(EventIndex {
+            snapshot: self.snapshot,
+            columns: std::mem::take(&mut self.bufs).into_columns(),
+            strings: self.strings,
+            domains: self.domains,
+            attr_sets: self.attr_sets,
+        })))
+    }
+
+    /// [`IndexBuilder::finish`] for a builder created with [`IndexBuilder::new`].
+    pub fn finish_in_memory(self) -> Result<EventIndex> {
+        match self.finish()? {
+            Built::Memory(index) => Ok(*index),
+            Built::Spilled(_) => Err(Error::Internal(
+                "spilling builder finished in memory".into(),
+            )),
+        }
     }
 }
 
 impl EventSink for IndexBuilder {
     fn accept(&mut self, event: &ParsedEvent<'_>) -> Result<()> {
-        let c = &self.index.columns;
-        if let Some(last) = c.byte_start.last()
-            && *last >= event.raw.byte_start
+        if let Some(last) = self.last_start
+            && last >= event.raw.byte_start
         {
             return Err(Error::Internal(format!(
                 "parser emitted events out of order (offset {} after {last})",
@@ -521,11 +851,13 @@ impl EventSink for IndexBuilder {
             .map_err(|_| Error::ResourceLimit("more than 4 billion lines".into()))?;
         let (domain, key) = self.domain(&event.time)?;
         let component = match event.component {
-            Some(name) => self.index.strings.intern(name)?,
+            Some(name) => self.strings.intern(name)?,
             None => NONE_U32,
         };
         let attr_set = self.attr_set(event.attributes)?;
-        let c = &mut self.index.columns;
+        self.last_start = Some(event.raw.byte_start);
+        self.rows += 1;
+        let c = &mut self.bufs;
         c.byte_start.push(event.raw.byte_start);
         c.byte_len.push(event.raw.byte_len);
         c.segment.push(event.raw.segment);
@@ -540,6 +872,9 @@ impl EventSink for IndexBuilder {
         c.pid.push(event.process_id.unwrap_or(NONE_U32));
         c.tid.push(event.thread_id.unwrap_or(NONE_U32));
         c.attr_set.push(attr_set);
+        if self.spill.is_some() && c.byte_start.len() >= self.spill_rows {
+            self.flush_spill()?;
+        }
         Ok(())
     }
 }
@@ -584,7 +919,7 @@ mod tests {
         let e3 = event(4, b"c", &[]);
         b.accept(&e3).unwrap();
         assert!(b.accept(&event(4, b"d", &[])).is_err(), "out of order");
-        let index = b.finish();
+        let index = b.finish_in_memory().unwrap();
         assert_eq!(index.len(), 3);
         assert_eq!(index.attr_sets.len(), 2, "empty set + one shared set");
         let v = index.event(0);

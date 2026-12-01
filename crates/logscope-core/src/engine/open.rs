@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::formats::{FormatRegistry, ParserConfig};
 use crate::ingest::{IngestOptions, Snapshot, ingest};
-use crate::store::index::{EventIndex, IndexBuilder};
+use crate::store::index::{Built, EventIndex, IndexBuilder};
 use crate::store::persist::{
     CacheKey, CacheKeyInput, CacheLookup, INDEX_SCHEMA_VERSION, IndexCache, IndexMeta,
 };
@@ -95,7 +95,23 @@ pub fn open_index(
     }
 
     let build_started = Instant::now();
-    let mut builder = IndexBuilder::new(snapshot.id);
+    // With a cache, columns are spilled to disk as they are built and the index is then
+    // mapped from its file, so memory stays bounded (ADR-0022). Without one, or when the
+    // cache directory is not writable, the index is built in memory.
+    let mut spill_error = None;
+    let mut builder = match &options.cache {
+        Some(cache) => {
+            cache.sweep_stale();
+            match IndexBuilder::spilling(snapshot.id, cache.dir()) {
+                Ok(builder) => builder,
+                Err(e) => {
+                    spill_error = Some(format!("index built in memory: {e}"));
+                    IndexBuilder::new(snapshot.id)
+                }
+            }
+        }
+        None => IndexBuilder::new(snapshot.id),
+    };
     let report = ingest(
         &snapshot,
         registry,
@@ -105,7 +121,6 @@ pub fn open_index(
         &mut builder,
         cancel,
     )?;
-    let index = builder.finish();
     let meta = IndexMeta {
         index_schema: INDEX_SCHEMA_VERSION,
         logscope_version: LOGSCOPE_VERSION.to_owned(),
@@ -115,17 +130,17 @@ pub fn open_index(
         backend_version: report.backend_version.to_owned(),
         parser_config: options.config.options.clone(),
         ingest_report: serde_json::to_value(&report).unwrap_or(serde_json::Value::Null),
-        domains: index.domains.clone(),
+        domains: builder.domains().to_vec(),
+    };
+    let (index, stored, store_error) = match (builder.finish()?, &options.cache) {
+        (Built::Spilled(spilled), Some(cache)) => {
+            let (index, error) = cache.store_spilled(&key, &meta, spilled)?;
+            (index, error.is_none(), error)
+        }
+        (Built::Spilled(_), None) => unreachable!("only a cache spills"),
+        (Built::Memory(index), _) => (*index, false, spill_error),
     };
     let build_ms = build_started.elapsed().as_millis() as u64;
-    let (stored, store_error) = match &options.cache {
-        // A failed store never fails the request: the index is still usable in memory.
-        Some(cache) => match cache.store(&key, &meta, &index) {
-            Ok(_) => (true, None),
-            Err(e) => (false, Some(e.to_string())),
-        },
-        None => (false, None),
-    };
     Ok(OpenedIndex {
         snapshot,
         index,

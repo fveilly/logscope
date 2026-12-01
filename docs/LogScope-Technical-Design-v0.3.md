@@ -1131,12 +1131,14 @@ Order set by ADR-0010: the first three items come first.
 **Dependencies:** M3, M5; integration with M7. **Deliverable:** robust cache and 1–10 GiB performance.
 
 - [ ] Indexing/query benchmarks at 100 MiB, 1 GiB, 5 GiB and 10 GiB with varied distributions.
-- [ ] Decide through an ADR between the existing text index, Tantivy or another approach; compare latency, RAM and disk.
+- [x] Decide through an ADR between the existing text index, Tantivy or another approach; compare latency, RAM and disk.
 - [ ] Segmented storage for very large volumes and optimised on-disk formats, starting from the minimal persistent index of M3; quotas, purge and schema migration.
 - [ ] gzip/zstd file handling if prioritised; bounded spool and documented offsets.
 - [ ] Recovery tests after crashes, modified files, corrupted indexes and disk errors.
 
 **Acceptance:** section 15 targets measured on 1 GiB; 10 GiB either handled under documented limits or cleanly refused with a reason; cache reused without stale references; no unbounded RAM growth.
+
+*Status (first part, [ADR-0022](adr/0022-mapped-index-and-bounded-memory.md), [report](benchmarks/2026-12-01-m8-windows-index.md)): index files (layout v2) are verified in one streaming pass and mapped read-only; builds spill their columns every 1 M events; `anomalies` no longer keeps per-event data beyond a 32 M-event cap for sequences. Measured at 100 MiB, 1, 5 and 10 GiB on one synthetic distribution: private memory 65 MiB to build and 3-14 MiB for warm queries whatever the size (4.6 GiB before at 10 GiB), 470 MiB for `anomalies` at 10 GiB (8.6 GiB before); 10 GiB is handled. No text index: global search takes 1.2 s at 1 GiB. Old-layout files and temporary files of interrupted builds are swept; corruption, truncation, another snapshot's index and a held-open file are tested. Remaining: other distributions (long lines, JSONL), quotas and purge of the index cache, a cheaper warm verification, gzip/zstd, crash and disk-error injection tests, the Linux reference measurement.*
 
 ### M9 — Multi-source and good/bad comparison
 

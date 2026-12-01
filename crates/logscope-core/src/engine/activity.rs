@@ -309,19 +309,22 @@ pub const SEQUENCE_MIN_OCCURRENCES: usize = 20;
 /// Share of occurrences followed by the successor for a rule.
 pub const SEQUENCE_MIN_SHARE: f64 = 0.95;
 const MAX_BROKEN_SEQUENCES: usize = 30;
+/// Events kept for sequence detection (8 bytes each): beyond, later events are not examined
+/// for broken sequences and a warning says so, so that memory stays bounded (ADR-0022).
+pub const MAX_SEQUENCE_EVENTS: usize = 32 << 20;
 
 /// Broken sequences of one component's events (`stream`: rows in file order with their
-/// template keys).
+/// template keys folded to 32 bits).
 fn broken_sequences(
     name: &Option<String>,
-    stream: &[(usize, u64)],
+    stream: &[(u32, u32)],
     frame: &Frame,
     bucket_of: &dyn Fn(usize) -> usize,
     out: &mut Vec<Anomaly>,
 ) {
-    let mut positions: HashMap<u64, Vec<usize>> = HashMap::new();
+    let mut positions: HashMap<u32, Vec<u32>> = HashMap::new();
     for (p, (_, key)) in stream.iter().enumerate() {
-        positions.entry(*key).or_default().push(p);
+        positions.entry(*key).or_default().push(p as u32);
     }
     let mut seen = HashSet::new();
     for (key, occurrences) in &positions {
@@ -329,22 +332,21 @@ fn broken_sequences(
         // at most the window; judged only when that span is complete (not cut by the end of
         // the capture).
         let span = |i: usize| -> Option<std::ops::Range<usize>> {
-            let p = occurrences[i];
+            let p = occurrences[i] as usize;
             let limit = p + 1 + SEQUENCE_WINDOW;
             let end = occurrences
                 .get(i + 1)
-                .copied()
-                .unwrap_or(usize::MAX)
+                .map_or(usize::MAX, |n| *n as usize)
                 .min(limit);
             (end <= stream.len()).then_some(p + 1..end)
         };
         let judged: Vec<(usize, std::ops::Range<usize>)> = (0..occurrences.len())
-            .filter_map(|i| span(i).map(|r| (occurrences[i], r)))
+            .filter_map(|i| span(i).map(|r| (occurrences[i] as usize, r)))
             .collect();
         if judged.len() < SEQUENCE_MIN_OCCURRENCES {
             continue;
         }
-        let mut follows: HashMap<u64, usize> = HashMap::new();
+        let mut follows: HashMap<u32, usize> = HashMap::new();
         for (_, range) in &judged {
             seen.clear();
             for (_, next) in &stream[range.clone()] {
@@ -370,7 +372,10 @@ fn broken_sequences(
             .collect();
         let share = *n as f64 / judged.len() as f64;
         // The broken occurrence and the event that followed it instead.
-        let (first_row, next_row) = (stream[broken[0]].0, stream[broken[0] + 1].0);
+        let (first_row, next_row) = (
+            stream[broken[0]].0 as usize,
+            stream[broken[0] + 1].0 as usize,
+        );
         let evidence = vec![first_row, next_row];
         out.push(Anomaly {
             kind: AnomalyKind::BrokenSequence,
@@ -670,16 +675,13 @@ pub fn anomalies(
     clock_warnings(&frame, &mut warnings);
     let c = &index.columns;
     let mut totals: HashMap<u32, u64> = HashMap::new();
-    let mut rows_buckets: Vec<Option<usize>> = Vec::with_capacity(index.len());
     for (row, &comp) in c.component.iter().enumerate() {
         if row % 262_144 == 0 {
             cancel.check()?;
         }
-        let b = frame.bucket(index, row);
-        if b.is_some() {
+        if frame.bucket(index, row).is_some() {
             *totals.entry(comp).or_default() += 1;
         }
-        rows_buckets.push(b);
     }
     let mut eligible: Vec<(u32, u64)> = totals
         .iter()
@@ -702,14 +704,19 @@ pub fn anomalies(
         .collect();
     let mut source = vec![0u64; frame.buckets];
     let mut templates: HashMap<u64, TemplateStat> = HashMap::new();
-    // Template keys of each examined component's events, for sequences.
-    let mut streams: Vec<Vec<(usize, u64)>> = vec![Vec::new(); eligible.len()];
+    // Template keys of each examined component's events, for sequences. Rows beyond u32 or
+    // beyond MAX_SEQUENCE_EVENTS are not kept.
+    let mut streams: Vec<Vec<(u32, u32)>> = vec![Vec::new(); eligible.len()];
+    let mut stream_events = 0usize;
+    let mut sequences_cut = false;
     let mut reader = RawReader::new(snapshot)?;
-    for (row, b) in rows_buckets.iter().enumerate() {
+    for row in 0..index.len() {
         if row % 65_536 == 0 {
             cancel.check()?;
         }
-        let Some(b) = *b else { continue };
+        let Some(b) = frame.bucket(index, row) else {
+            continue;
+        };
         source[b] += 1;
         let comp = c.component[row];
         if let Some(&i) = slot.get(&comp) {
@@ -720,7 +727,13 @@ pub fn anomalies(
         let message = &raw[view.message_offset().min(raw.len())..];
         let key = template_key(comp, message) ^ u64::from(c.severity[row]).rotate_left(56);
         if let Some(&i) = slot.get(&comp) {
-            streams[i].push((row, key));
+            match u32::try_from(row) {
+                Ok(r) if stream_events < MAX_SEQUENCE_EVENTS => {
+                    streams[i].push((r, (key ^ (key >> 32)) as u32));
+                    stream_events += 1;
+                }
+                _ => sequences_cut = true,
+            }
         }
         let tracked = templates.len();
         match templates.get_mut(&key) {
@@ -818,7 +831,12 @@ pub fn anomalies(
             new.truncate(MAX_NEW_PATTERNS);
         }
         found.extend(new);
-        let bucket_of = |row: usize| rows_buckets[row].unwrap_or(0);
+        if sequences_cut {
+            warnings.push(format!(
+                "broken sequences examined on the first {MAX_SEQUENCE_EVENTS} events of the examined components only"
+            ));
+        }
+        let bucket_of = |row: usize| frame.bucket(index, row).unwrap_or(0);
         let mut sequences = Vec::new();
         for (i, (id, _)) in eligible.iter().enumerate() {
             broken_sequences(

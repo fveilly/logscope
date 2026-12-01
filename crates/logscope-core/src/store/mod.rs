@@ -1,12 +1,14 @@
 //! Event storage.
 //!
 //! - [`index`]: the columnar, interned index of M3 (spec section 6.2), used by the engine.
-//! - [`persist`]: per-snapshot index files and their cache keys (spec section 6.3).
+//! - [`persist`]: per-snapshot index files and their cache keys (spec section 6.3), mapped
+//!   read-only through [`mmap`] (ADR-0022).
 //! - [`MemoryStore`]: the simple store of M1 (one object per event). It stays as the
 //!   reference implementation that tests compare the index against.
 
 pub mod index;
 pub mod interner;
+pub mod mmap;
 pub mod persist;
 
 use logscope_model::{

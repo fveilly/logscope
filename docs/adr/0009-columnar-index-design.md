@@ -27,7 +27,7 @@ Measured on Windows (non-reference), release build, see docs/benchmarks/2026-11-
 | 1 GiB | 10.0 M | 5.1 s | 0.27 s | 48.0 | 465 MiB | 1.0 s end to end |
 
 - Build, query and global search targets are met with a wide margin.
-- **The memory target is not met at 1 GiB for short-line logs**: this corpus has about 107 bytes per line, hence 10 M events per GiB instead of the 7–9 M assumed by the spec, and 465 MiB of peak working set instead of 350 MiB. Levers for M8, in order of expected gain: memory-map the persisted index instead of loading it (the columns are already little-endian arrays); derive `line_start` lazily or store it as deltas; delta-encode `byte_start`/`time_key` per block; narrow pid/tid through interning. Until then, the limit is documented rather than hidden.
+- **The memory target is not met at 1 GiB for short-line logs**: this corpus has about 107 bytes per line, hence 10 M events per GiB instead of the 7–9 M assumed by the spec, and 465 MiB of peak working set instead of 350 MiB. Levers for M8, in order of expected gain: memory-map the persisted index instead of loading it (the columns are already little-endian arrays); derive `line_start` lazily or store it as deltas; delta-encode `byte_start`/`time_key` per block; narrow pid/tid through interning. Until then, the limit is documented rather than hidden. *M8: the first lever is taken, with spilled builds ([ADR-0022](0022-mapped-index-and-bounded-memory.md)); the file layout is now version 2.*
 - JSON Lines search on the `message` target matches the whole JSON object (its message is not a slice of the raw bytes); `raw` and `message` therefore behave the same for JSON Lines. Display shows the decoded message.
 
 ## Rejected alternatives

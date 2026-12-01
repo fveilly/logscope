@@ -482,6 +482,16 @@ fn index_matches_reference_scan_across_read_blocks() {
     check_file(file.path(), ParserConfig::default(), &[100]);
 }
 
+/// Every file of a cache directory (index files and any leftover temporary file).
+fn index_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    files.sort();
+    files
+}
+
 /// An index file held open by another reader (another process, an antivirus or a search
 /// indexer on Windows) never fails a request: it is rebuilt in memory, and the cache recovers
 /// once the file is released.
@@ -495,13 +505,11 @@ fn index_file_held_open_by_another_reader() {
         cache: Some(IndexCache::new(dir.path())),
         ..OpenOptions::default()
     };
-    let first = open_index(&fixture, &registry, &options, &cancel).unwrap();
-    let path = std::fs::read_dir(dir.path())
-        .unwrap()
-        .next()
-        .unwrap()
-        .unwrap()
-        .path();
+    let reference = open_index(&fixture, &registry, &OpenOptions::default(), &cancel).unwrap();
+    // A mapped index is never modified in place: the corruption below happens once no
+    // process maps the file (on Windows a mapped file cannot be rewritten at all).
+    drop(open_index(&fixture, &registry, &options, &cancel).unwrap());
+    let path = index_files(dir.path())[0].clone();
     let held = std::fs::File::open(&path).unwrap();
     // Corrupt it while it is held: the next request rejects it, then replaces or keeps it.
     let mut bytes = std::fs::read(&path).unwrap();
@@ -509,10 +517,11 @@ fn index_file_held_open_by_another_reader() {
     bytes[mid] ^= 0xff;
     std::fs::write(&path, bytes).unwrap();
     let during = open_index(&fixture, &registry, &options, &cancel).unwrap();
-    assert_eq!(during.index, first.index);
+    assert_eq!(during.index, reference.index);
+    drop(during);
     drop(held);
     let after = open_index(&fixture, &registry, &options, &cancel).unwrap();
-    assert_eq!(after.index, first.index);
+    assert_eq!(after.index, reference.index);
     let again = open_index(&fixture, &registry, &options, &cancel).unwrap();
     assert_eq!(again.cache.lookup, Some(CacheLookup::Hit));
 }
@@ -558,10 +567,18 @@ fn persisted_index_is_reused_and_corruption_is_rebuilt() {
     let third = open_index(&fixture, &registry, &other, &cancel).unwrap();
     assert_eq!(third.cache.lookup, Some(CacheLookup::Miss));
     assert!(third.index.len() > first.index.len());
+    assert!(first.index.mapped_bytes() > 0 && second.index.mapped_bytes() > 0);
+    let reference = open_index(&fixture, &registry, &OpenOptions::default(), &cancel).unwrap();
+    assert_eq!(
+        reference.index, first.index,
+        "mapped and in-memory indexes agree"
+    );
+    assert_eq!(reference.index.mapped_bytes(), 0);
+    drop((first, second, third));
+    assert_eq!(index_files(dir.path()).len(), 2, "spill files are removed");
 
     // Flip one byte of every index file: each is rejected, removed and rebuilt.
-    for entry in std::fs::read_dir(dir.path()).unwrap() {
-        let path = entry.unwrap().path();
+    for path in index_files(dir.path()) {
         let mut bytes = std::fs::read(&path).unwrap();
         let mid = bytes.len() / 2;
         bytes[mid] ^= 0xff;
@@ -573,7 +590,7 @@ fn persisted_index_is_reused_and_corruption_is_rebuilt() {
         "{:?}",
         rebuilt.cache.lookup
     );
-    assert_eq!(rebuilt.index, first.index);
+    assert_eq!(rebuilt.index, reference.index);
     let again = open_index(&fixture, &registry, &options, &cancel).unwrap();
     assert_eq!(again.cache.lookup, Some(CacheLookup::Hit));
 }

@@ -1116,13 +1116,15 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependency:** M6. **Deliverable:** explainable anomaly detection and investigation expansion.
 
-- [ ] Adaptive histograms, bursts, rate changes, robust baseline and relative silence.
-- [ ] New patterns, sequences, richer metric extraction and critical transitions.
-- [ ] Correlation identifier index, bounded expansion and base-rate correction.
-- [ ] Enrich the ranking features, `inspect anomalies/activity/patterns` and a textual CLI visualisation.
-- [ ] Add false-positive cases (partial capture, chatty tag, normally inactive component).
+- [x] Adaptive histograms, bursts, rate changes, robust baseline and relative silence. *ADR-0018: round bucket widths on the dominant clock; median/MAD bursts; rate changes relative to the source; silences only while other components keep logging.*
+- [ ] New patterns, sequences, richer metric extraction and critical transitions. *New patterns done (ADR-0018); sequences, richer metrics and critical transitions remain.*
+- [ ] Correlation identifier index, bounded expansion and base-rate correction. *Base-rate correction used for rate changes; the identifier index and expansion remain.*
+- [ ] Enrich the ranking features, `inspect anomalies/activity/patterns` and a textual CLI visualisation. *Views and `logscope activity`/`anomalies` done; ranking features unchanged.*
+- [x] Add false-positive cases (partial capture, chatty tag, normally inactive component). *Plus a global verbosity change and a capture gap (`m7_activity.rs`); the truncated incident yields no anomaly.*
 
 **Acceptance:** silent events and state changes identified with evidence; capture limits reported; no automatic causal claim; before/after recall measurements and CPU cost documented.
+
+*Status (first part, [ADR-0018](adr/0018-activity-anomalies.md), [report](benchmarks/2026-12-01-m7-windows-anomalies.md)): silences, bursts, rate changes and new patterns come with evidence events and reasons, never causes; untimed and other-clock events are reported; anomalies alone point at 9 of 19 essential corpus lines; 0.25 s on 1.3 million events. Remaining: sequences, critical transitions, correlation identifiers and expansion, ranking features.*
 
 ### M8 — Large volumes and persistent index
 

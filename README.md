@@ -2,7 +2,7 @@
 
 A local log and command-output investigation engine built for AI assistants: it finds the relevant evidence in volumes that do not fit in a context window, under a bounded output budget, with every result traceable to the original lines.
 
-**Status: M6.2 (Windows support) delivered; the live Claude Code runs (M3.5, M6 and M6.1 acceptance, hooks spike) and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the eight MCP tools (`open_investigation`, `inspect`, `rank_components`, `search_events`, `timeline`, `read_evidence`, `manage_captures`, `close_investigation`; [ADR-0015](docs/adr/0015-mcp-surface-and-packaging.md)) answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)); opt-in Bash hooks can import large outputs or rewrite allowlisted commands to the wrapper ([ADR-0016](docs/adr/0016-transparent-capture-hooks.md), off by default). Linux and Windows are supported (M6.2); advanced analytics (M7) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
+**Status: M7 first part (activity histograms and explainable anomalies) delivered; the live Claude Code runs (M3.5, M6 and M6.1 acceptance, hooks spike) and the token estimator calibration are pending.** Logcat, JSON Lines and text are indexed into a columnar, persisted index. The `overview`, `search`, `rank`, `timeline`, `evidence`, `profiles`, `run` and `captures` commands and the eight MCP tools (`open_investigation`, `inspect`, `rank_components`, `search_events`, `timeline`, `read_evidence`, `manage_captures`, `close_investigation`; [ADR-0015](docs/adr/0015-mcp-surface-and-packaging.md)) answer with bounded, redacted pages: relevance search, component ranking ([ADR-0011](docs/adr/0011-relevance-ranking-profiles.md)), timelines that group repetitions without losing counts, extremes or error codes ([ADR-0012](docs/adr/0012-compression-timelines-budgets.md)), and `logscope run -- <command>` captures a command's output and keeps its exit code ([ADR-0014](docs/adr/0014-command-capture.md)); opt-in Bash hooks can import large outputs or rewrite allowlisted commands to the wrapper ([ADR-0016](docs/adr/0016-transparent-capture-hooks.md), off by default). Linux and Windows are supported (M6.2). `activity` and `anomalies` show time histograms and bursts, rate changes, silences and new patterns with their evidence ([ADR-0018](docs/adr/0018-activity-anomalies.md)); correlation identifiers and sequences (rest of M7) come next. Reference specification: [docs/LogScope-Technical-Design-v0.3.md](docs/LogScope-Technical-Design-v0.3.md) (v0.2, the original French draft, is kept for history).
 
 ## Layout
 
@@ -59,6 +59,11 @@ logscope profiles
 logscope timeline android.log --anchor 9f2c41ab07d3:1048576 --before 60s --after 10s
 logscope timeline android.log --anchor 9f2c41ab07d3:1048576 --mode summary -p android.playback
 logscope search service.jsonl --attr status=504 --json
+
+# Time histogram (ASCII bars), and activity anomalies with their evidence events.
+logscope activity android.log --buckets 40
+logscope activity android.log -c MediaCodec
+logscope anomalies android.log
 
 # Exact original lines, with context.
 logscope evidence android.log -e 9f2c41ab07d3:1048576 --context-lines 5

@@ -1067,6 +1067,221 @@ pub fn exit_code(error: &Error) -> u8 {
     }
 }
 
+#[derive(Debug, Args)]
+pub struct ActivityArgs {
+    #[command(flatten)]
+    pub source: SourceArgs,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Only these components (repeatable, exact name).
+    #[arg(long = "component", short = 'c')]
+    pub components: Vec<String>,
+    /// Number of time buckets (10 to 500); the width is rounded to 1, 2, 5, 10, 15, 30...
+    #[arg(long, default_value_t = 60)]
+    pub buckets: u32,
+}
+
+#[derive(Debug, Args)]
+pub struct AnomaliesArgs {
+    #[command(flatten)]
+    pub source: SourceArgs,
+    #[command(flatten)]
+    pub output: OutputArgs,
+    /// Number of time buckets (10 to 500).
+    #[arg(long, default_value_t = 60)]
+    pub buckets: u32,
+}
+
+fn offset_text(ms: f64) -> String {
+    if ms >= 3_600_000.0 {
+        format!("+{:.2}h", ms / 3_600_000.0)
+    } else if ms >= 60_000.0 {
+        format!("+{:.1}m", ms / 60_000.0)
+    } else {
+        format!("+{:.1}s", ms / 1_000.0)
+    }
+}
+
+fn origin_text(opened: &OpenedIndex, row: usize) -> String {
+    let view = opened.index.event(row);
+    format!(
+        "{} ({})",
+        logscope_core::render::format_time(&view.time()).unwrap_or_default(),
+        view.id()
+    )
+}
+
+/// `logscope activity`: time histogram with ASCII bars.
+pub fn run_activity(
+    args: &ActivityArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<Page> {
+    use logscope_core::engine::activity::{activity, sparkline};
+    let opened = open(&args.source, registry, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let act = activity(
+        &opened.index,
+        &args.components,
+        args.buckets.clamp(10, 500),
+        cancel,
+    )?
+    .ok_or_else(|| Error::InvalidQuery("no event of this source has a time".into()))?;
+    let mut warnings = source_warnings(&opened);
+    warnings.extend(act.warnings.iter().cloned());
+    let warnings = bounded_warnings(&warnings, &mut redactions);
+    let counts: Vec<u64> = act.buckets.iter().map(|b| b.events).collect();
+    let items: Vec<Value> = act
+        .buckets
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            json!({
+                "from_ms": act.frame.offset_ms(i),
+                "events": b.events, "warn": b.warn, "error": b.error,
+                "first_event": b.first_row.map(|r| opened.index.event(r).id().to_string()),
+            })
+        })
+        .collect();
+    if args.output.json {
+        let mut e = envelope("activity", &args.source, &opened);
+        e.insert(
+            "activity".into(),
+            json!({
+                "width_ms": act.frame.width_ms,
+                "buckets": act.frame.buckets,
+                "events": act.events,
+                "origin": origin_text(&opened, act.frame.first_row),
+                "chart": sparkline(&counts),
+            }),
+        );
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let max = counts.iter().copied().max().unwrap_or(0).max(1);
+    let header = vec![
+        header_line(&opened, &args.source),
+        format!(
+            "{} event(s) in {} buckets of {}; origin {}",
+            act.events,
+            act.frame.buckets,
+            offset_text(act.frame.width_ms).trim_start_matches('+'),
+            origin_text(&opened, act.frame.first_row)
+        ),
+        format!("|{}|", sparkline(&counts)),
+    ];
+    let lines: Vec<String> = act
+        .buckets
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let bar = (b.events * 40).div_ceil(max) as usize;
+            format!(
+                "{:>9} {:>8} {:<40} {}{}",
+                offset_text(act.frame.offset_ms(i)),
+                b.events,
+                "#".repeat(bar),
+                if b.warn > 0 {
+                    format!("w{} ", b.warn)
+                } else {
+                    String::new()
+                },
+                if b.error > 0 {
+                    format!("e{}", b.error)
+                } else {
+                    String::new()
+                }
+            )
+            .trim_end()
+            .to_owned()
+        })
+        .collect();
+    let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
+    Ok(text_page(&header, &lines, &footer, &limits))
+}
+
+/// `logscope anomalies`: bursts, rate changes, silences and new patterns, with evidence.
+pub fn run_anomalies(
+    args: &AnomaliesArgs,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> Result<Page> {
+    use logscope_core::engine::activity::anomalies;
+    let opened = open(&args.source, registry, cancel)?;
+    let limits = args.output.limits();
+    let mut redactions = Redactions::default();
+    let found = anomalies(
+        &opened.snapshot,
+        &opened.index,
+        args.buckets.clamp(10, 500),
+        cancel,
+    )?
+    .ok_or_else(|| Error::InvalidQuery("no event of this source has a time".into()))?;
+    let mut warnings = source_warnings(&opened);
+    warnings.extend(found.warnings.iter().cloned());
+    let warnings = bounded_warnings(&warnings, &mut redactions);
+    let f = &found.frame;
+    let items: Vec<Value> = found
+        .anomalies
+        .iter()
+        .map(|a| {
+            json!({
+                "kind": a.kind,
+                "component": a.component.as_deref().map(|c| redactions.clean(c)),
+                "from_ms": f.offset_ms(a.from_bucket),
+                "to_ms": f.offset_ms(a.to_bucket),
+                "observed": a.observed,
+                "baseline": a.baseline,
+                "score": (a.score * 1000.0).round() / 1000.0,
+                "evidence": a.evidence.iter().map(|r| opened.index.event(*r).id().to_string()).collect::<Vec<_>>(),
+                "reason": redactions.clean(&a.reason),
+            })
+        })
+        .collect();
+    if args.output.json {
+        let mut e = envelope("anomalies", &args.source, &opened);
+        e.insert(
+            "stats".into(),
+            json!({"width_ms": f.width_ms, "buckets": f.buckets, "origin": origin_text(&opened, f.first_row), "components_examined": found.components_examined, "components_skipped": found.components_skipped}),
+        );
+        return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
+    }
+    let header = vec![
+        header_line(&opened, &args.source),
+        format!(
+            "{} anomaly(ies) in {} component(s) examined; buckets of {}; origin {}",
+            items.len(),
+            found.components_examined,
+            offset_text(f.width_ms).trim_start_matches('+'),
+            origin_text(&opened, f.first_row)
+        ),
+        "observations, not causes: check each one with timeline and evidence".to_owned(),
+    ];
+    let lines: Vec<String> = items
+        .iter()
+        .map(|a| {
+            let evidence: Vec<&str> = a["evidence"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            format!(
+                "{:.2} {} {} {}..{}: {}\n     evidence {}",
+                a["score"].as_f64().unwrap_or(0.0),
+                a["kind"].as_str().unwrap_or(""),
+                a["component"].as_str().unwrap_or("<none>"),
+                offset_text(a["from_ms"].as_f64().unwrap_or(0.0)),
+                offset_text(a["to_ms"].as_f64().unwrap_or(0.0)),
+                a["reason"].as_str().unwrap_or(""),
+                evidence.join(" ")
+            )
+        })
+        .collect();
+    let footer: Vec<String> = warnings.iter().map(|w| format!("warning: {w}")).collect();
+    Ok(text_page(&header, &lines, &footer, &limits))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

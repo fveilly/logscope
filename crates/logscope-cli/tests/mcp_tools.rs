@@ -393,8 +393,11 @@ fn inspect_views_and_close() {
     let inv = open["investigation_id"].as_str().unwrap().to_owned();
     assert_eq!(open["capabilities"]["tools"].as_array().unwrap().len(), 8);
     assert_eq!(
-        open["capabilities"]["unavailable"]["inspect anomalies"],
-        "M7"
+        open["capabilities"]["inspect_views"]
+            .as_array()
+            .unwrap()
+            .len(),
+        6
     );
 
     let (overview, _) = server.ok(
@@ -457,12 +460,49 @@ fn inspect_views_and_close() {
         ),
         "INVALID_QUERY"
     );
-    for view in ["anomalies", "activity"] {
-        assert_eq!(
-            server.err("inspect", json!({"investigation_id": inv, "view": view})),
-            "INVALID_QUERY"
-        );
-    }
+
+    // Activity: 20 s of logs in 500 ms buckets, every event counted, an ASCII chart.
+    let (act, act_len) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "activity"}),
+    );
+    assert!(act_len <= 6_000, "{act_len}");
+    assert_eq!(act["width_ms"], 500.0, "{act}");
+    let rows = act["data"].as_array().unwrap();
+    assert_eq!(rows.len(), act["buckets"].as_u64().unwrap() as usize);
+    let counted: u64 = rows.iter().map(|r| r[1].as_u64().unwrap()).sum();
+    assert_eq!(counted, 200);
+    assert_eq!(act["chart"].as_str().unwrap().len(), rows.len());
+    let (pool, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "activity", "components": ["Pool"], "buckets": 10}),
+    );
+    // Multiples of 5 except line 120 (Payment).
+    assert_eq!(pool["events"], 39, "{pool}");
+    assert_eq!(
+        server.err(
+            "inspect",
+            json!({"investigation_id": inv, "view": "activity", "sort": "rare"})
+        ),
+        "INVALID_QUERY"
+    );
+    // Anomalies: the late errors are new patterns, with evidence ids and redacted messages.
+    let (anom, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "anomalies"}),
+    );
+    assert_no_secret(&anom.to_string());
+    let items = anom["data"].as_array().unwrap();
+    let pool_new = items
+        .iter()
+        .find(|a| {
+            a["kind"] == "new_pattern"
+                && a["component"] == "Pool"
+                && a["message"].as_str().unwrap_or("").contains("exhausted")
+        })
+        .unwrap_or_else(|| panic!("{anom}"));
+    assert_eq!(pool_new["evidence"].as_array().unwrap().len(), 1);
+    assert!(anom["note"].as_str().unwrap().contains("not causes"));
 
     let (session, _) = server.ok(
         "inspect",

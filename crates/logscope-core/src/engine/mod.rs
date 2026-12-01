@@ -1,6 +1,7 @@
 //! Investigation services shared by the CLI and MCP adapters: opening an indexed snapshot,
 //! queries, statistics, evidence and display items. No adapter re-implements this logic.
 
+pub mod activity;
 pub mod display;
 pub mod evidence;
 pub mod open;

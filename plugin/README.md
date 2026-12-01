@@ -83,7 +83,8 @@ The tools appear to the model as `mcp__plugin_logscope_logscope__<tool>`, for ex
 `mcp__plugin_logscope_logscope__inspect`. Claude Code asks for permission on first use, as for
 any MCP tool; to allow them for a project, add these names to `permissions.allow` in
 `.claude/settings.local.json`. `open_investigation` returns `capabilities`: the tools and the
-`inspect` views available in this version (the `anomalies` and `activity` views arrive in M7).
+`inspect` views available in this version (overview, components, patterns, activity,
+anomalies, session).
 
 ## Transparent capture (opt-in, not validated on a live host yet)
 

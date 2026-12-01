@@ -40,7 +40,7 @@ pub const SCHEMA_VERSION: u32 = 2;
 
 const INSTRUCTIONS: &str = "LogScope investigates large local logs without loading them into context. \
 Start with open_investigation (files under the project); inspect for bounded views \
-(components, rare or frequent patterns, session); rank_components with symptoms, \
+(components, rare or frequent patterns, activity, anomalies, session); rank_components with symptoms, \
 profiles and anchors to find where to look; search_events (relevance order by default) with \
 filters; timeline around anchor events (compact or summary) for the sequence; read_evidence \
 for exact lines; close_investigation when done. Search rows follow `columns`; an event id is \
@@ -175,7 +175,7 @@ impl LogScopeServer {
     }
 
     #[tool(
-        description = "Bounded views of an investigation: overview (per source), components (all, by events or errors), patterns (message templates, frequent or rare, with counts and first/last events), session (goal, budget, sources, captures). anomalies and activity arrive in M7."
+        description = "Bounded views of an investigation: overview (per source), components (all, by events or errors), patterns (message templates, frequent or rare, with counts and first/last events), activity (time histogram with an ASCII chart, optionally per component), anomalies (bursts, rate changes relative to the source, silences, new patterns; observations with evidence event ids, not causes), session (goal, budget, sources, captures)."
     )]
     async fn inspect(
         &self,

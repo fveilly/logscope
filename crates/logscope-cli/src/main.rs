@@ -39,6 +39,10 @@ enum Command {
     Rank(Box<analysis::RankArgs>),
     /// Time window around anchor events: raw, compact (grouped) or summary.
     Timeline(Box<analysis::TimelineArgs>),
+    /// Time histogram of a source (or of some components), with ASCII bars.
+    Activity(Box<analysis::ActivityArgs>),
+    /// Activity anomalies (bursts, rate changes, silences, new patterns) with evidence.
+    Anomalies(Box<analysis::AnomaliesArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
     /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
@@ -241,6 +245,8 @@ fn main() -> ExitCode {
             Command::Evidence(a) => a.output.json,
             Command::Rank(a) => a.output.json,
             Command::Timeline(a) => a.output.json,
+            Command::Activity(a) => a.output.json,
+            Command::Anomalies(a) => a.output.json,
             Command::Profiles(o) => o.json,
             Command::Captures(c) => match &c.action {
                 run::CapturesAction::List { json, .. }
@@ -305,6 +311,14 @@ fn main() -> ExitCode {
         ),
         Command::Timeline(args) => (
             analysis::run_timeline(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Activity(args) => (
+            analysis::run_activity(args, &registry, &cancel),
+            args.output.json,
+        ),
+        Command::Anomalies(args) => (
+            analysis::run_anomalies(args, &registry, &cancel),
             args.output.json,
         ),
         Command::Profiles(output) => (analysis::run_profiles(output), output.json),

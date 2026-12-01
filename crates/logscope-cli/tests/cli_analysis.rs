@@ -147,7 +147,9 @@ fn no_secret_leaks_from_any_command_or_mode() {
                 "-t".into(),
                 "SECRET,kid,imei".into(),
             ]);
-            let mut commands = vec![search_all, search_raw, overview, rank];
+            let activity = with_mode(vec!["activity".into(), file.clone()]);
+            let anomalies = with_mode(vec!["anomalies".into(), file.clone()]);
+            let mut commands = vec![search_all, search_raw, overview, rank, activity, anomalies];
             // Timelines in every mode around the first event that has a time.
             let first = json(&run(
                 home.path(),

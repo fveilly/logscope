@@ -189,16 +189,20 @@ pub enum InspectSort {
 #[serde(deny_unknown_fields)]
 pub struct InspectParams {
     pub investigation_id: String,
-    /// overview, components, patterns or session (anomalies and activity: M7).
+    /// overview, components, patterns, activity (histogram), anomalies (bursts, rate
+    /// changes, silences, new patterns) or session.
     pub view: ViewParam,
     /// Source label; overview shows every source when omitted.
     #[serde(default)]
     pub source: Option<String>,
     #[serde(default)]
     pub sort: Option<InspectSort>,
-    /// patterns: only these components.
+    /// patterns and activity: only these components.
     #[serde(default)]
     pub components: Vec<String>,
+    /// activity and anomalies: number of time buckets, 10 to 120 (default 60).
+    #[serde(default)]
+    pub buckets: Option<u32>,
     /// patterns: minimum severity.
     #[serde(default)]
     pub severity_min: Option<SeverityParam>,
@@ -225,8 +229,7 @@ pub struct CloseParams {
 pub fn capabilities() -> Value {
     json!({
         "tools": ["open_investigation", "inspect", "rank_components", "search_events", "timeline", "read_evidence", "manage_captures", "close_investigation"],
-        "inspect_views": ["overview", "components", "patterns", "session"],
-        "unavailable": {"inspect anomalies": "M7", "inspect activity": "M7"},
+        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "session"],
     })
 }
 
@@ -1194,21 +1197,30 @@ pub fn timeline_events(
 
 /// Columns of the `components` view rows.
 const COMPONENT_COLUMNS: [&str; 5] = ["component", "events", "warn", "error", "fatal"];
+/// Columns of an activity row: bucket start in seconds from the origin, counts, and the
+/// offset of the bucket's first event.
+const ACTIVITY_COLUMNS: [&str; 5] = ["from_s", "events", "warn", "error", "first_event"];
+
+/// Position after a list cursor `k1.<key>.<pos>`; another key means another list.
+fn list_start(cursor: Option<&str>, key: &str) -> Result<usize> {
+    match cursor {
+        None => Ok(0),
+        Some(c) => match c.strip_prefix("k1.").and_then(|r| r.rsplit_once('.')) {
+            Some((k, pos)) if k == key => pos
+                .parse::<usize>()
+                .map(|p| p.saturating_add(1))
+                .map_err(|_| Error::InvalidQuery("malformed cursor".into())),
+            Some(_) => Err(Error::StaleCursor),
+            None => Err(Error::InvalidQuery("malformed cursor".into())),
+        },
+    }
+}
 
 pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken) -> Result<String> {
+    use logscope_core::engine::activity::{DEFAULT_BUCKETS, Frame, activity, anomalies, sparkline};
     use logscope_core::engine::patterns::{PatternOrder, PatternsSpec, patterns, patterns_cursor};
-    use logscope_core::engine::views::{fit_page, timeline_row};
-    let available = "available views: overview, components, patterns, session";
-    let unavailable = |view: &str| {
-        Err(Error::InvalidQuery(format!(
-            "view `{view}` is not available yet (planned in M7); {available}"
-        )))
-    };
-    match params.view {
-        ViewParam::Anomalies => return unavailable("anomalies"),
-        ViewParam::Activity => return unavailable("activity"),
-        _ => {}
-    }
+    use logscope_core::engine::views::{fit_page, search_item, timeline_row};
+    use logscope_core::render::format_time;
     let sort = params.sort;
     let bad_sort = |allowed: &str| {
         Err(Error::InvalidQuery(format!(
@@ -1224,8 +1236,13 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
         ViewParam::Overview => "overview",
         ViewParam::Components => "components",
         ViewParam::Patterns => "patterns",
-        _ => "session",
+        ViewParam::Activity => "activity",
+        ViewParam::Anomalies => "anomalies",
+        ViewParam::Session => "session",
     };
+    if sort.is_some() && matches!(params.view, ViewParam::Activity | ViewParam::Anomalies) {
+        return bad_sort("absent");
+    }
     e.insert("view".into(), json!(view_name));
     let limit = params.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, 100) as usize;
     let page = match params.view {
@@ -1264,17 +1281,7 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
             }
             let snapshot = source.opened.snapshot.id.short();
             let key = format!("{snapshot}{}", if by_errors { "e" } else { "v" });
-            let start = match params.cursor.as_deref() {
-                None => 0,
-                Some(c) => match c.strip_prefix("k1.").and_then(|r| r.split_once('.')) {
-                    Some((k, pos)) if k == key => pos
-                        .parse::<usize>()
-                        .map_err(|_| Error::InvalidQuery("malformed cursor".into()))?
-                        .saturating_add(1),
-                    Some(_) => return Err(Error::StaleCursor),
-                    None => return Err(Error::InvalidQuery("malformed cursor".into())),
-                },
-            };
+            let start = list_start(params.cursor.as_deref(), &key)?;
             let positions: Vec<usize> = (start..stats.len()).take(limit).collect();
             let items: Vec<Value> = positions
                 .iter()
@@ -1388,7 +1395,155 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
             )
             .0
         }
-        _ => {
+        ViewParam::Activity | ViewParam::Anomalies => {
+            let source = pick_source(&session, params.source.as_deref(), None)?;
+            let opened = &source.opened;
+            let buckets = params.buckets.unwrap_or(DEFAULT_BUCKETS).clamp(10, 120);
+            let is_activity = params.view == ViewParam::Activity;
+            let mut hasher = std::hash::DefaultHasher::new();
+            std::hash::Hash::hash(&params.components, &mut hasher);
+            let key = format!(
+                "{}{buckets}{}{:x}",
+                opened.snapshot.id.short(),
+                if is_activity { "h" } else { "a" },
+                std::hash::Hasher::finish(&hasher) & 0xffff_ffff
+            );
+            let start = list_start(params.cursor.as_deref(), &key)?;
+            let id_offset = |row: usize| offset_value(&opened.index.event(row).id());
+            let (frame, rows, mut extra): (Option<Frame>, Vec<Value>, Map<String, Value>) =
+                if is_activity {
+                    match activity(&opened.index, &params.components, buckets, cancel)? {
+                        None => (None, Vec::new(), Map::new()),
+                        Some(act) => {
+                            warnings.extend(act.warnings.iter().cloned());
+                            let rows = act
+                                .buckets
+                                .iter()
+                                .enumerate()
+                                .map(|(i, b)| {
+                                    json!([
+                                        (act.frame.offset_ms(i) / 1000.0),
+                                        b.events,
+                                        b.warn,
+                                        b.error,
+                                        b.first_row.map(id_offset)
+                                    ])
+                                })
+                                .collect();
+                            let mut extra = Map::new();
+                            extra.insert("columns".into(), json!(ACTIVITY_COLUMNS));
+                            extra.insert("events".into(), json!(act.events));
+                            let counts: Vec<u64> = act.buckets.iter().map(|b| b.events).collect();
+                            extra.insert("chart".into(), json!(sparkline(&counts)));
+                            if !params.components.is_empty() {
+                                extra.insert(
+                                    "components".into(),
+                                    json!(
+                                        params
+                                            .components
+                                            .iter()
+                                            .map(|c| redactions.clean(c))
+                                            .collect::<Vec<_>>()
+                                    ),
+                                );
+                            }
+                            (Some(act.frame), rows, extra)
+                        }
+                    }
+                } else {
+                    match anomalies(&opened.snapshot, &opened.index, buckets, cancel)? {
+                        None => (None, Vec::new(), Map::new()),
+                        Some(found) => {
+                            warnings.extend(found.warnings.iter().cloned());
+                            let mut rows = Vec::with_capacity(found.anomalies.len());
+                            for a in &found.anomalies {
+                                let message = match a.evidence.first() {
+                                    Some(row) => {
+                                        search_item(&state.formats, opened, *row, &mut redactions)?
+                                            ["message"]
+                                            .as_str()
+                                            .map(|m| truncate(m, 160).0)
+                                    }
+                                    None => None,
+                                };
+                                rows.push(json!({
+                                    "kind": a.kind,
+                                    "component": a.component.as_deref().map(|c| redactions.clean(c)),
+                                    "from_s": found.frame.offset_ms(a.from_bucket) / 1000.0,
+                                    "to_s": found.frame.offset_ms(a.to_bucket) / 1000.0,
+                                    "observed": (a.observed * 10.0).round() / 10.0,
+                                    "baseline": (a.baseline * 10.0).round() / 10.0,
+                                    "score": (a.score * 100.0).round() / 100.0,
+                                    "evidence": a.evidence.iter().map(|r| id_offset(*r)).collect::<Vec<_>>(),
+                                    "message": message,
+                                    "reason": a.reason,
+                                }));
+                            }
+                            let mut extra = Map::new();
+                            extra.insert(
+                                "stats".into(),
+                                json!({"components_examined": found.components_examined, "components_skipped": found.components_skipped}),
+                            );
+                            extra.insert(
+                                "note".into(),
+                                json!("observations, not causes: check each with timeline and read_evidence"),
+                            );
+                            (Some(found.frame), rows, extra)
+                        }
+                    }
+                };
+            if frame.is_none() {
+                warnings.push("no event of this source has a time: no histogram".into());
+            }
+            if let Some(f) = &frame {
+                extra.insert("width_ms".into(), json!(f.width_ms));
+                extra.insert("buckets".into(), json!(f.buckets));
+                extra.insert(
+                    "origin".into(),
+                    json!({
+                        "event": id_offset(f.first_row),
+                        "time": format_time(&opened.index.event(f.first_row).time()),
+                    }),
+                );
+            }
+            // The histogram is one page (at most 120 buckets) unless the budget cuts it.
+            let page_size = if is_activity { rows.len() } else { limit };
+            let positions: Vec<usize> = (start..rows.len()).take(page_size).collect();
+            let total = rows.len();
+            let items: Vec<Value> = positions.iter().map(|p| rows[*p].clone()).collect();
+            let next = (start + positions.len() < total && !positions.is_empty())
+                .then(|| format!("k1.{key}.{}", positions[positions.len() - 1]));
+            let render = |items: Vec<Value>, page_state: &PageState| -> Page {
+                let mut e = e.clone();
+                e.insert("source".into(), json!(source.label));
+                e.insert("snapshot".into(), json!(opened.snapshot.id.short()));
+                for (k, v) in &extra {
+                    e.insert(k.clone(), v.clone());
+                }
+                e.insert("next_cursor".into(), json!(page_state.next_cursor));
+                e.insert("complete".into(), json!(page_state.complete));
+                let mut all = warnings.clone();
+                all.extend(page_state.warning.clone());
+                e.insert(
+                    "warnings".into(),
+                    json!(bounded_warnings(&all, &mut redactions)),
+                );
+                e.insert("redactions".into(), json!(redactions.0));
+                call.page(e, items)
+            };
+            let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
+            fit_page(
+                next,
+                &positions,
+                |p| format!("k1.{key}.{p}"),
+                params.cursor.as_deref(),
+                items,
+                cap,
+                render,
+            )
+            .0
+        }
+        ViewParam::Session => {
             let (investigation, budget, captures, seen) = state.with_registry(|r| {
                 Ok((
                     r.investigation(&session.id)?,

@@ -21,6 +21,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0015](0015-mcp-surface-and-packaging.md) | Complete MCP surface, capabilities and Linux packaging (M6) | Accepted (live runs pending) |
 | [0016](0016-transparent-capture-hooks.md) | Transparent capture through Claude Code hooks (M6.1) | Accepted (live host validation pending) |
 | [0017](0017-windows-support.md) | Windows support (M6.2) | Accepted |
+| [0018](0018-activity-anomalies.md) | Activity histograms and explainable anomalies (M7, first part) | Accepted |
 
 ## Template
 

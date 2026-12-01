@@ -4,6 +4,7 @@
 
 mod agentic;
 mod baseline;
+mod bench_hooks;
 mod bench_mcp;
 mod generate;
 mod incidents;
@@ -81,6 +82,18 @@ enum Cmd {
         #[arg(long)]
         machine: String,
         #[arg(long, default_value = "bench-out/baseline-commands.json")]
+        out: PathBuf,
+    },
+    /// M8.1: per-call overhead of `logscope hook` (one process per call, as the host runs it).
+    BenchHooks {
+        /// Path of the `logscope` binary.
+        #[arg(long)]
+        logscope: String,
+        #[arg(long, default_value_t = 50)]
+        runs: usize,
+        #[arg(long)]
+        machine: String,
+        #[arg(long, default_value = "bench-out/m81-hooks.json")]
         out: PathBuf,
     },
     /// M3.5: scripted investigations of every incident through `logscope mcp`.
@@ -252,6 +265,19 @@ fn main() -> Result<()> {
                 &machine,
                 &scratch,
             )?;
+            write_json(&out, &report)?;
+        }
+        Cmd::BenchHooks {
+            logscope,
+            runs,
+            machine,
+            out,
+        } => {
+            let scratch = out
+                .parent()
+                .map(|p| p.join("hooks-scratch"))
+                .unwrap_or_else(|| PathBuf::from("hooks-scratch"));
+            let report = bench_hooks::hook_benchmark(&logscope, runs.max(1), &machine, &scratch)?;
             write_json(&out, &report)?;
         }
         Cmd::BenchMcp {

@@ -26,6 +26,8 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0020](0020-sequences-metrics-transitions.md) | Broken sequences, richer metrics and critical transitions (M7) | Accepted |
 | [0021](0021-remaining-summaries.md) | Summaries of what a search page leaves out | Accepted |
 | [0022](0022-mapped-index-and-bounded-memory.md) | Mapped index files, spilled builds and bounded analysis memory (M8) | Accepted |
+| [0023](0023-index-cache-quota-and-recovery.md) | Index cache quota, retention, purge and recovery (M8) | Accepted |
+| [0024](0024-output-economy-and-hook-ergonomics.md) | Output economy and hook ergonomics (M8.1) | Accepted |
 
 ## Template
 

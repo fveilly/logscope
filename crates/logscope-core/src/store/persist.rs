@@ -334,10 +334,31 @@ fn column_offsets(start: u64, rows: usize) -> [usize; 13] {
     offsets
 }
 
-/// Directory of persisted indexes.
+/// Directory of persisted indexes, with its quota and retention (ADR-0023).
 #[derive(Debug, Clone)]
 pub struct IndexCache {
     dir: PathBuf,
+    max_bytes: u64,
+    retention: Option<Duration>,
+}
+
+/// Size of the index cache.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CacheUsage {
+    pub files: usize,
+    pub bytes: u64,
+    pub max_bytes: u64,
+    pub retention_days: Option<u64>,
+}
+
+/// What a quota, retention or purge pass removed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Eviction {
+    pub removed: usize,
+    pub freed_bytes: u64,
+    /// Files that should have gone but could not be removed (mapped by another process on
+    /// Windows); they are retried on the next pass.
+    pub kept_in_use: usize,
 }
 
 /// Why a cached index was not used.
@@ -350,8 +371,95 @@ pub enum CacheLookup {
 }
 
 impl IndexCache {
+    /// A cache with the quota and retention of the installed configuration (`[index]`).
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into() }
+        let c = &crate::config::current().index;
+        Self {
+            dir: dir.into(),
+            max_bytes: c.max_cache_bytes,
+            retention: (c.retention_days > 0)
+                .then(|| Duration::from_secs(c.retention_days * 86_400)),
+        }
+    }
+
+    /// Other limits than the configured ones.
+    pub fn with_limits(mut self, max_bytes: u64, retention: Option<Duration>) -> Self {
+        self.max_bytes = max_bytes;
+        self.retention = retention;
+        self
+    }
+
+    /// Index files with their size and last use (modification time, refreshed on each hit),
+    /// least recently used first.
+    fn index_files(&self) -> Vec<(PathBuf, u64, SystemTime)> {
+        let Ok(entries) = fs::read_dir(&self.dir) else {
+            return Vec::new();
+        };
+        let mut files: Vec<(PathBuf, u64, SystemTime)> = entries
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "lsi"))
+            .filter_map(|e| {
+                let m = e.metadata().ok()?;
+                Some((e.path(), m.len(), m.modified().ok()?))
+            })
+            .collect();
+        files.sort_by(|a, b| a.2.cmp(&b.2).then(a.0.cmp(&b.0)));
+        files
+    }
+
+    pub fn usage(&self) -> CacheUsage {
+        let files = self.index_files();
+        CacheUsage {
+            files: files.len(),
+            bytes: files.iter().map(|f| f.1).sum(),
+            max_bytes: self.max_bytes,
+            retention_days: self.retention.map(|r| r.as_secs() / 86_400),
+        }
+    }
+
+    /// Removes the index files unused for longer than the retention, then the least recently
+    /// used ones until the cache fits under its quota. `keep` (the index just written) is never
+    /// removed, even when it alone exceeds the quota.
+    pub fn enforce(&self, keep: Option<&Path>) -> Eviction {
+        let now = SystemTime::now();
+        let mut files = self.index_files();
+        let mut total: u64 = files.iter().map(|f| f.1).sum();
+        let mut out = Eviction::default();
+        files.retain(|f| keep != Some(f.0.as_path()));
+        for (path, len, used) in files {
+            let expired = self
+                .retention
+                .is_some_and(|r| now.duration_since(used).unwrap_or_default() > r);
+            if !expired && total <= self.max_bytes {
+                continue;
+            }
+            if fs::remove_file(&path).is_ok() {
+                out.removed += 1;
+                out.freed_bytes += len;
+                total -= len;
+            } else {
+                out.kept_in_use += 1;
+            }
+        }
+        out
+    }
+
+    /// Removes the index files not used for at least `older_than` (every file with zero).
+    pub fn purge(&self, older_than: Duration) -> Eviction {
+        let now = SystemTime::now();
+        let mut out = Eviction::default();
+        for (path, len, used) in self.index_files() {
+            if now.duration_since(used).unwrap_or_default() < older_than {
+                continue;
+            }
+            if fs::remove_file(&path).is_ok() {
+                out.removed += 1;
+                out.freed_bytes += len;
+            } else {
+                out.kept_in_use += 1;
+            }
+        }
+        out
     }
 
     pub fn dir(&self) -> &Path {
@@ -417,7 +525,14 @@ impl IndexCache {
             return (CacheLookup::Miss, None);
         };
         match load_file(&file, key, snapshot) {
-            Ok(loaded) => (CacheLookup::Hit, Some(loaded)),
+            Ok(loaded) => {
+                // Last use, for the least-recently-used quota. Best effort.
+                let _ = File::options()
+                    .write(true)
+                    .open(&path)
+                    .and_then(|f| f.set_modified(SystemTime::now()));
+                (CacheLookup::Hit, Some(loaded))
+            }
             Err(e) => {
                 drop(file);
                 let _ = fs::remove_file(&path);
@@ -446,6 +561,7 @@ impl IndexCache {
             let _ = fs::remove_file(&tmp);
             return Err(Error::io(&path, e));
         }
+        self.enforce(Some(&path));
         Ok(path)
     }
 
@@ -495,6 +611,9 @@ impl IndexCache {
         let store_error = fs::rename(&tmp, &path)
             .err()
             .map(|e| format!("index kept under a temporary name: {e}"));
+        if store_error.is_none() {
+            self.enforce(Some(&path));
+        }
         let map = Mmap::map(&file).map_err(|e| Error::io(&path, e))?;
         drop(file);
         #[cfg(unix)]
@@ -672,6 +791,24 @@ mod tests {
     }
 
     #[test]
+    fn an_interrupted_build_leaves_no_spill_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let snapshot = SnapshotId::from_digest([2; 32]);
+        let mut spilling = IndexBuilder::spilling(snapshot, dir.path())
+            .unwrap()
+            .with_spill_rows(4);
+        feed(&mut spilling, 30);
+        assert_eq!(
+            fs::read_dir(dir.path()).unwrap().count(),
+            13,
+            "one file per column"
+        );
+        // A cancelled or failed ingestion drops the builder without finishing it.
+        drop(spilling);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
     fn truncated_wrong_ids_and_stale_files_are_handled() {
         let dir = tempfile::tempdir().unwrap();
         let cache = IndexCache::new(dir.path());
@@ -715,5 +852,99 @@ mod tests {
         fs::write(dir.path().join("notes.lsi"), b"other").unwrap();
         assert_eq!(cache.sweep_stale(), 1);
         assert!(!v1.exists() && path.exists());
+    }
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+    use crate::formats::EventSink;
+    use crate::store::index::IndexBuilder;
+    use logscope_model::{LineRange, ParseQuality, ParsedEvent, RawSpan};
+
+    fn small_index(snapshot: SnapshotId) -> (IndexMeta, EventIndex) {
+        let mut b = IndexBuilder::new(snapshot);
+        for i in 0..20u64 {
+            let e = ParsedEvent::text(
+                RawSpan {
+                    byte_start: i * 10,
+                    byte_len: 9,
+                    segment: 0,
+                },
+                LineRange::single(i + 1),
+                b"message",
+                ParseQuality::Full,
+            );
+            b.accept(&e).unwrap();
+        }
+        let meta = IndexMeta {
+            index_schema: INDEX_SCHEMA_VERSION,
+            logscope_version: "test".into(),
+            snapshot,
+            snapshot_len: 200,
+            backend_id: "text".into(),
+            backend_version: "1".into(),
+            parser_config: Default::default(),
+            ingest_report: serde_json::Value::Null,
+            domains: Vec::new(),
+        };
+        (meta, b.finish_in_memory().unwrap())
+    }
+
+    fn age(path: &Path, days: u64) {
+        File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(days * 86_400))
+            .unwrap();
+    }
+
+    #[test]
+    fn quota_retention_and_purge() {
+        let dir = tempfile::tempdir().unwrap();
+        let unlimited = IndexCache::new(dir.path()).with_limits(u64::MAX, None);
+        let mut paths = Vec::new();
+        for n in 0..3u8 {
+            let snapshot = SnapshotId::from_digest([n; 32]);
+            let (meta, index) = small_index(snapshot);
+            paths.push((
+                unlimited.store(&CacheKey([n; 32]), &meta, &index).unwrap(),
+                snapshot,
+            ));
+        }
+        let size = fs::metadata(&paths[0].0).unwrap().len();
+        // Used 3, 2 and 1 days ago; a hit refreshes the oldest one.
+        for (i, (path, _)) in paths.iter().enumerate() {
+            age(path, 3 - i as u64);
+        }
+        let (lookup, _) = unlimited.load(&CacheKey([0; 32]), &paths[0].1);
+        assert_eq!(lookup, CacheLookup::Hit);
+        assert_eq!(unlimited.usage().files, 3);
+
+        // Room for two files: the least recently used (now index 1) goes.
+        let quota = IndexCache::new(dir.path()).with_limits(2 * size, None);
+        let evicted = quota.enforce(None);
+        assert_eq!(evicted.removed, 1);
+        assert!(!paths[1].0.exists() && paths[0].0.exists() && paths[2].0.exists());
+
+        // Retention: unused for more than 1 day.
+        let retention =
+            IndexCache::new(dir.path()).with_limits(u64::MAX, Some(Duration::from_secs(86_400)));
+        let evicted = retention.enforce(None);
+        assert_eq!(evicted.removed, 1, "{evicted:?}");
+        assert!(!paths[2].0.exists() && paths[0].0.exists());
+
+        // The file just written is kept even beyond the quota.
+        let tiny = IndexCache::new(dir.path()).with_limits(1, None);
+        assert_eq!(tiny.enforce(Some(&paths[0].0)).removed, 0);
+        assert_eq!(
+            tiny.purge(Duration::from_secs(3_600)).removed,
+            0,
+            "used just now"
+        );
+        let all = tiny.purge(Duration::ZERO);
+        assert_eq!((all.removed, all.freed_bytes), (1, size));
+        assert_eq!(tiny.usage().bytes, 0);
     }
 }

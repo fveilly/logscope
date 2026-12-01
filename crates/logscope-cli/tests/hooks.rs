@@ -335,3 +335,82 @@ fn powershell_is_observed_but_never_wrapped() {
         .unwrap();
     assert!(stdout.starts_with("logscope capture cap_"), "{stdout}");
 }
+
+/// M8.1: `hook explain` says what the hooks would do; `LOGSCOPE_HOOKS=off` turns them off.
+#[test]
+fn explain_and_environment_switch() {
+    let e = env(WRAP);
+    let explain = |args: &[&str]| {
+        let mut argv = vec!["hook", "explain", "--"];
+        argv.extend(args);
+        let out = run(&e, &argv, "");
+        assert_eq!(out.code, 0, "{}", out.stderr);
+        out.stdout
+    };
+    let text = explain(&["cargo", "test", "-p", "core"]);
+    assert!(text.contains("transparent_mode = wrap"), "{text}");
+    assert!(
+        text.contains("rewritten to `logscope run -- cargo test -p core`"),
+        "{text}"
+    );
+    assert!(
+        explain(&["cargo test | tail"]).contains("not wrapped: not a simple command"),
+        "pipeline"
+    );
+    assert!(explain(&["git", "status"]).contains("no [[capture.wrap_candidates]] entry matches"));
+    assert!(
+        explain(&["logscope", "run", "--", "cargo", "test"]).contains("already a `logscope run`")
+    );
+    std::fs::create_dir_all(e.project.join(".claude")).unwrap();
+    std::fs::write(
+        e.project.join(".claude").join("settings.json"),
+        r#"{"permissions": {"deny": ["Bash(cargo test:*)"]}}"#,
+    )
+    .unwrap();
+    let text = explain(&["cargo", "test"]);
+    assert!(
+        text.contains("deny/ask rule `Bash(cargo test:*)`"),
+        "{text}"
+    );
+    std::fs::remove_file(e.project.join(".claude").join("settings.json")).unwrap();
+
+    // The switch turns every handler off, whatever the configuration.
+    let mut child = command(&e, &["hook", "pre-tool-use"], None)
+        .env("LOGSCOPE_HOOKS", "off")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(pre("cargo test").to_string().as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    assert!(out.stdout.is_empty());
+    let out = command(&e, &["hook", "explain", "--", "cargo", "test"], None)
+        .env("LOGSCOPE_HOOKS", "off")
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&out.stdout).contains("LOGSCOPE_HOOKS=off"));
+}
+
+/// M8.1: an imported output that is not longer than its preview is left as the host has it;
+/// the capture is still recorded.
+#[test]
+fn observe_keeps_outputs_shorter_than_their_preview() {
+    let e = env(
+        "[capture]\ntransparent_mode = \"observe\"\n[capture.thresholds]\nmin_output_bytes = 4\n",
+    );
+    let out = hook(
+        &e,
+        "post-tool-use",
+        &post("cargo build", "Finished dev profile\n", ""),
+    );
+    assert_eq!((out.code, out.stdout.as_str()), (0, ""), "{}", out.stderr);
+    let list = run(&e, &["captures", "list", "--json"], "");
+    let list: Value = serde_json::from_str(list.stdout.trim()).unwrap();
+    assert_eq!(list["data"].as_array().unwrap().len(), 1);
+}

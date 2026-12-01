@@ -22,14 +22,15 @@ use logscope_core::formats::FormatRegistry;
 use logscope_core::formats::hints::format_hint;
 use logscope_core::ingest::{IngestOptions, Snapshot};
 use logscope_core::render::{
-    Limits, Page, Redactions, bounded_warnings, json_page, redact, text_page, truncate,
+    Limits, Page, Redactions, bounded_warnings, estimate_tokens, estimate_tokens_for_len,
+    json_page, redact, text_page, truncate,
 };
 use logscope_core::store::persist::IndexCache;
 use logscope_mcp::captures::{attach_streams, purge, spool_dir, summary};
 use logscope_mcp::state::project_root_from_env;
 use logscope_model::process::StreamKind;
 use logscope_model::process::{
-    CaptureCompleteness, CaptureManifest, MANIFEST_SCHEMA_VERSION, ProcessOutcome,
+    CaptureCompleteness, CaptureManifest, MANIFEST_SCHEMA_VERSION, Printed, ProcessOutcome,
     RedactedInvocation, StreamCapture,
 };
 use logscope_model::{CancelToken, CaptureId, Error, InvestigationId, Result};
@@ -90,6 +91,235 @@ pub enum CapturesAction {
         #[arg(long)]
         json: bool,
     },
+}
+
+#[derive(Debug, Args)]
+pub struct CacheArgs {
+    #[command(subcommand)]
+    pub action: CacheAction,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum CacheAction {
+    /// Size of the index cache, its quota and retention (`[index]` in config.toml).
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Deletes index files not used for a duration (`7d`, `12h`, `30m`; `0d` for all). They
+    /// are rebuilt on demand; captures and their evidence are not touched.
+    Purge {
+        #[arg(long)]
+        older_than: String,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+impl CacheAction {
+    pub fn json(&self) -> bool {
+        match self {
+            CacheAction::Status { json } | CacheAction::Purge { json, .. } => *json,
+        }
+    }
+}
+
+/// `logscope cache`: the persisted index files shared by every project.
+pub fn run_cache(args: &CacheArgs) -> Result<Page> {
+    let cache = IndexCache::new(logscope_registry::default_state_dir()?.join("index"));
+    let limits = Limits::resolve(None, Some(config::current().budget.call_target_tokens));
+    let mut e = Map::new();
+    e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
+    let line = match &args.action {
+        CacheAction::Status { .. } => {
+            let usage = cache.usage();
+            e.insert("kind".into(), json!("cache"));
+            e.insert("usage".into(), json!(usage));
+            format!(
+                "{} index file(s), {} bytes of {} allowed; retention {}",
+                usage.files,
+                usage.bytes,
+                usage.max_bytes,
+                usage
+                    .retention_days
+                    .map_or("none".to_owned(), |d| format!("{d} day(s)"))
+            )
+        }
+        CacheAction::Purge { older_than, .. } => {
+            let age = Duration::from_millis(parse_age_ms(older_than)?);
+            let evicted = cache.purge(age);
+            e.insert("kind".into(), json!("cache_purge"));
+            e.insert("purged".into(), json!(evicted));
+            format!(
+                "{} index file(s) removed, {} bytes freed{}",
+                evicted.removed,
+                evicted.freed_bytes,
+                if evicted.kept_in_use > 0 {
+                    format!("; {} in use, kept", evicted.kept_in_use)
+                } else {
+                    String::new()
+                }
+            )
+        }
+    };
+    if args.action.json() {
+        return Ok(json_page(e, Vec::new(), &limits));
+    }
+    Ok(text_page(&[line], &[], &[], &limits))
+}
+
+#[derive(Debug, Args)]
+pub struct StatsArgs {
+    /// Only captures and budget debits younger than this (`7d`, `12h`, `30m`).
+    #[arg(long)]
+    pub since: Option<String>,
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Captures counted by `logscope stats`; bytes only for those whose printed size is recorded.
+#[derive(Debug, Default)]
+struct Totals {
+    captures: u64,
+    measured: u64,
+    captured_bytes: u64,
+    printed_bytes: u64,
+    full_outputs: u64,
+}
+
+impl Totals {
+    fn add(&mut self, manifest: &CaptureManifest) {
+        self.captures += 1;
+        if let Some(printed) = manifest.printed {
+            self.measured += 1;
+            self.captured_bytes += manifest.streams.iter().map(|s| s.bytes).sum::<u64>();
+            self.printed_bytes += printed.bytes;
+            self.full_outputs += u64::from(printed.full_output);
+        }
+    }
+
+    fn change(&self) -> String {
+        if self.captured_bytes == 0 {
+            return "no captured bytes".into();
+        }
+        let ratio = self.printed_bytes as f64 / self.captured_bytes as f64;
+        if ratio <= 1.0 {
+            format!("{:.1} % fewer", (1.0 - ratio) * 100.0)
+        } else {
+            format!("{:.1} % more", (ratio - 1.0) * 100.0)
+        }
+    }
+
+    fn json(&self) -> Value {
+        json!({
+            "captures": self.captures,
+            "measured_captures": self.measured,
+            "captured_bytes": self.captured_bytes,
+            "printed_bytes": self.printed_bytes,
+            "captured_estimated_tokens": estimate_tokens_for_len(self.captured_bytes as usize),
+            "printed_estimated_tokens": estimate_tokens_for_len(self.printed_bytes as usize),
+            "full_outputs": self.full_outputs,
+        })
+    }
+}
+
+const STATS_NOTE: &str = "estimated tokens use the conservative estimator (bytes / 3); the change compares with printing the whole output (raw gain), not with a realistic baseline such as grep or head (spec section 15.2.1); purged captures are not counted";
+
+/// `logscope stats`: what the wrapper and the hooks captured and printed for the project, and
+/// what its investigations delivered (budget ledger). Local only.
+pub fn run_stats(args: &StatsArgs) -> Result<Page> {
+    let (registry, _, project_key) = open_registry()?;
+    let since_ms = match &args.since {
+        Some(age) => now_unix_ms() - parse_age_ms(age)? as i64,
+        None => 0,
+    };
+    let limits = Limits::resolve(None, Some(config::current().budget.call_target_tokens));
+    let mut redactions = Redactions::default();
+    let mut total = Totals::default();
+    let mut programs: Vec<(String, Totals)> = Vec::new();
+    for id in registry.captures_since(&project_key, since_ms)? {
+        let Ok(record) = registry.capture(&id) else {
+            continue;
+        };
+        let m = &record.manifest;
+        let program = Path::new(&m.invocation.program)
+            .file_stem()
+            .map(|s| redactions.clean(&s.to_string_lossy()))
+            .unwrap_or_default();
+        total.add(m);
+        match programs.iter_mut().find(|(p, _)| *p == program) {
+            Some((_, t)) => t.add(m),
+            None => {
+                let mut t = Totals::default();
+                t.add(m);
+                programs.push((program, t));
+            }
+        }
+    }
+    programs.sort_by_key(|p| std::cmp::Reverse(p.1.captured_bytes));
+    let ledger = registry.ledger_totals(&project_key, since_ms)?;
+
+    if args.json {
+        let mut e = Map::new();
+        e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
+        e.insert("kind".into(), json!("stats"));
+        e.insert("since_unix_ms".into(), json!(since_ms));
+        e.insert("captures".into(), total.json());
+        e.insert("investigations".into(), json!(ledger));
+        e.insert("note".into(), json!(STATS_NOTE));
+        let items: Vec<Value> = programs
+            .iter()
+            .map(|(p, t)| {
+                let mut v = t.json();
+                v["program"] = json!(p);
+                v
+            })
+            .collect();
+        return Ok(json_page(e, items, &limits));
+    }
+    let header = vec![
+        format!(
+            "{} capture(s){}, {} with a recorded printed size",
+            total.captures,
+            args.since
+                .as_deref()
+                .map_or(String::new(), |s| format!(" in the last {s}")),
+            total.measured
+        ),
+        format!(
+            "captured {} bytes (~{} tokens), printed {} bytes (~{} tokens): {}; {} printed in full (shorter than a preview)",
+            total.captured_bytes,
+            estimate_tokens_for_len(total.captured_bytes as usize),
+            total.printed_bytes,
+            estimate_tokens_for_len(total.printed_bytes as usize),
+            total.change(),
+            total.full_outputs
+        ),
+    ];
+    let mut lines: Vec<String> = programs
+        .iter()
+        .map(|(p, t)| {
+            format!(
+                "{p}: {} capture(s), {} bytes captured, {} printed ({})",
+                t.captures,
+                t.captured_bytes,
+                t.printed_bytes,
+                t.change()
+            )
+        })
+        .collect();
+    lines.extend(ledger.iter().map(|l| {
+        format!(
+            "investigation {}: {} call(s), {} bytes delivered (~{} tokens)",
+            l.investigation_id, l.calls, l.bytes, l.estimated_tokens
+        )
+    }));
+    Ok(text_page(
+        &header,
+        &lines,
+        &[STATS_NOTE.to_owned()],
+        &limits,
+    ))
 }
 
 /// `7d`, `12h`, or any duration accepted by the other commands.
@@ -374,6 +604,7 @@ fn begin(
         streams: Vec::new(),
         completeness: CaptureCompleteness::Unknown,
         format_hint: format.clone().or(hint.map(str::to_owned)),
+        printed: None,
     };
     // Recorded before the launch: a crashed wrapper leaves an unfinished capture behind.
     registry.record_capture(&manifest, &project_key)?;
@@ -413,7 +644,8 @@ fn prepare(args: &RunArgs) -> Result<(Prepared, RunOptions)> {
 
 /// Records an output the wrapper did not run (the Bash tool's, through a hook) as a
 /// capture: the outcome stays unknown and the capture is never called complete, since the
-/// host may have truncated it. Returns the capture id and the text preview.
+/// host may have truncated it. Returns the capture id, the text to show and whether that
+/// text is the full output (then the host's own output is no larger and should be kept).
 pub fn import_output(
     command: &str,
     stdout: &str,
@@ -421,7 +653,7 @@ pub fn import_output(
     interrupted: bool,
     formats: &FormatRegistry,
     cancel: &CancelToken,
-) -> Result<(CaptureId, String)> {
+) -> Result<(CaptureId, String, bool)> {
     let words: Vec<OsString> = command.split_whitespace().map(OsString::from).collect();
     let words = if words.is_empty() {
         vec![OsString::from("<empty>")]
@@ -458,12 +690,40 @@ pub fn import_output(
         stdout: stream(StreamKind::Stdout, "stdout.log", stdout, 0)?,
         stderr: stream(StreamKind::Stderr, "stderr.log", stderr, 1)?,
     };
-    let page = finish(&mut p, &result, true, false, None, formats, cancel);
-    Ok((p.capture_id, page.text))
+    let (page, full_output) = finish(&mut p, &result, true, false, None, formats, cancel);
+    Ok((p.capture_id, page.text, full_output))
+}
+
+/// The redacted output itself (stderr after stdout, labelled), when every non-empty stream
+/// is text and the whole output is at most `cap` bytes.
+fn full_output(result: &RunResult, indexed: &[Indexed], cap: usize) -> Option<String> {
+    if indexed.is_empty() || indexed.iter().map(|i| i.capture.bytes).sum::<u64>() > cap as u64 {
+        return None;
+    }
+    let mut redactions = Redactions::default();
+    let mut out = String::new();
+    for (stream, i) in [&result.stdout, &result.stderr].into_iter().zip(indexed) {
+        match i.capture.classification.as_deref() {
+            Some("empty") => continue,
+            Some("text") => {}
+            _ => return None,
+        }
+        let bytes = std::fs::read(&stream.path).ok()?;
+        if stream.stream == StreamKind::Stderr && !out.is_empty() {
+            out.push_str("stderr:\n");
+        }
+        out.push_str(&redactions.clean(&String::from_utf8_lossy(&bytes)));
+        if !out.ends_with('\n') {
+            out.push('\n');
+        }
+    }
+    Some(out)
 }
 
 /// After the run: indexes the streams, records the final manifest, attaches if asked, and
-/// renders the preview. Every failure is reported; none replaces the command's exit code.
+/// renders the preview, or the output itself in text mode when it is shorter than the
+/// preview (never worse, M8.1). Returns the page and whether it holds the full output.
+/// Every failure is reported; none replaces the command's exit code.
 #[allow(clippy::too_many_arguments)]
 fn finish(
     p: &mut Prepared,
@@ -473,7 +733,7 @@ fn finish(
     max_tokens: Option<u64>,
     formats: &FormatRegistry,
     cancel: &CancelToken,
-) -> Page {
+) -> (Page, bool) {
     let exit_code = result.exit_code();
     let mut warnings = Vec::new();
     if imported {
@@ -565,7 +825,17 @@ fn finish(
     let command = truncate(&command.join(" "), 200).0;
     let warnings = bounded_warnings(&warnings, &mut redactions);
     let duration_ms = result.finished_at_unix_ms - result.started_at_unix_ms;
-    let page: Page = if as_json {
+    let outcome_line = if indexed.is_empty() {
+        None
+    } else {
+        crate::outcome::summarize(
+            &m.invocation.program,
+            &m.invocation.args,
+            &[&result.stdout.path, &result.stderr.path],
+        )
+        .map(|l| redactions.clean(&truncate(&l, 600).0))
+    };
+    let (page, full): (Page, bool) = if as_json {
         let mut e = Map::new();
         e.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
         e.insert("kind".into(), json!("capture"));
@@ -582,6 +852,9 @@ fn finish(
             serde_json::to_value(&m.completeness).unwrap_or(Value::Null),
         );
         e.insert("duration_ms".into(), json!(duration_ms));
+        if let Some(line) = &outcome_line {
+            e.insert("outcome_summary".into(), json!(line));
+        }
         e.insert("raw_available".into(), json!(true));
         e.insert("redactions".into(), json!(redactions.0));
         e.insert("warnings".into(), json!(warnings));
@@ -592,7 +865,7 @@ fn finish(
                 p.capture_id, p.capture_id
             )),
         );
-        json_page(e, streams, &limits)
+        (json_page(e, streams, &limits), false)
     } else {
         let mut header = vec![format!(
             "logscope capture {}: `{}` {} in {} ms",
@@ -610,6 +883,17 @@ fn finish(
                 header.push(format!("no capture: {reason}"));
             }
             CaptureCompleteness::Unknown => {}
+        }
+        // The full output only needs the capture id and the outcome: the caller knows the
+        // command it ran.
+        let mut full_header = header.clone();
+        full_header[0] = format!(
+            "logscope capture {}: {}",
+            p.capture_id,
+            outcome_text(&m.outcome)
+        );
+        if let Some(line) = &outcome_line {
+            header.push(format!("outcome: {line}"));
         }
         let lines: Vec<String> = streams
             .iter()
@@ -652,8 +936,37 @@ fn finish(
             ));
         }
         footer.extend(warnings.iter().map(|w| format!("warning: {w}")));
-        text_page(&header, &lines, &footer, &limits)
+        let preview = text_page(&header, &lines, &footer, &limits);
+        let full = full_output(result, &indexed, preview.text.len())
+            .map(|body| {
+                let mut text = full_header.join("\n");
+                text.push('\n');
+                text.push_str(&body);
+                for w in &warnings {
+                    text.push_str(&format!("warning: {w}\n"));
+                }
+                text
+            })
+            .filter(|text| text.len() < preview.text.len());
+        match full {
+            Some(text) => (
+                Page {
+                    estimated_tokens: estimate_tokens(&text),
+                    text,
+                    included: 1,
+                    omitted: 0,
+                },
+                true,
+            ),
+            None => (preview, false),
+        }
     };
+    p.manifest.printed = Some(Printed {
+        bytes: page.text.len() as u64,
+        full_output: full,
+    });
+    // Best effort: the manifest is already recorded without it.
+    let _ = p.registry.record_capture(&p.manifest, &p.project_key);
     // The preview is debited from the investigation it was attached to.
     if attached && let Some(inv) = &p.investigation {
         let call = format!("run-{}", p.capture_id);
@@ -661,7 +974,7 @@ fn finish(
             .registry
             .debit_budget(inv, &call, page.estimated_tokens, page.text.len() as u64);
     }
-    page
+    (page, full)
 }
 
 /// Runs the command; returns the preview to print and the wrapper's exit code.
@@ -701,7 +1014,7 @@ pub fn run_command(
             return wrapper_error(&e);
         }
     };
-    let page = finish(
+    let (page, _) = finish(
         &mut p,
         &result,
         false,

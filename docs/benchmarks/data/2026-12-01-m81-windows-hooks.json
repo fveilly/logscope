@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "machine": "AMD Ryzen 7 7800X3D, 63 GiB, Windows 11 (non-reference)",
+    "os": "windows",
+    "arch": "x86_64",
+    "reference_platform": false,
+    "tools": [
+      {
+        "name": "logscope",
+        "path": ".\\target\\release\\logscope.exe",
+        "version": "logscope 0.0.1"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case": "off",
+      "event": "pre-tool-use",
+      "mode": "off",
+      "runs": 50,
+      "median_ms": 5.657500000000001,
+      "p95_ms": 6.1277,
+      "max_ms": 45.8232,
+      "input_bytes": 230,
+      "output_bytes": 0,
+      "exit_code": 0
+    },
+    {
+      "case": "pre-not-eligible",
+      "event": "pre-tool-use",
+      "mode": "wrap",
+      "runs": 50,
+      "median_ms": 5.833900000000001,
+      "p95_ms": 7.4606,
+      "max_ms": 46.8312,
+      "input_bytes": 222,
+      "output_bytes": 0,
+      "exit_code": 0
+    },
+    {
+      "case": "pre-wrapped",
+      "event": "pre-tool-use",
+      "mode": "wrap",
+      "runs": 50,
+      "median_ms": 5.9283,
+      "p95_ms": 6.5904,
+      "max_ms": 46.4766,
+      "input_bytes": 230,
+      "output_bytes": 183,
+      "exit_code": 0
+    },
+    {
+      "case": "post-small",
+      "event": "post-tool-use",
+      "mode": "observe",
+      "runs": 50,
+      "median_ms": 5.6457,
+      "p95_ms": 6.1239,
+      "max_ms": 44.6198,
+      "input_bytes": 293,
+      "output_bytes": 0,
+      "exit_code": 0
+    },
+    {
+      "case": "post-import",
+      "event": "post-tool-use",
+      "mode": "observe",
+      "runs": 50,
+      "median_ms": 32.6573,
+      "p95_ms": 67.1759,
+      "max_ms": 75.4049,
+      "input_bytes": 297391,
+      "output_bytes": 915,
+      "exit_code": 0
+    },
+    {
+      "case": "post-import-disabled",
+      "event": "post-tool-use",
+      "mode": "observe",
+      "runs": 50,
+      "median_ms": 5.5024,
+      "p95_ms": 6.0605,
+      "max_ms": 45.8162,
+      "input_bytes": 297391,
+      "output_bytes": 0,
+      "exit_code": 0
+    }
+  ]
+}

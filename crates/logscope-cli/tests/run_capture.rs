@@ -314,11 +314,15 @@ fn windows_batch_files_and_scripts() {
 
     let (code, preview) = run(&["tool", "a\"&echo INJECTED", "%PATH%"]);
     assert_eq!(code, 3, "{preview}");
-    assert!(
-        preview.contains("1 events"),
+    // The output is shorter than a preview, so it is printed in full after the header.
+    let body: Vec<&str> = preview.lines().skip(1).collect();
+    assert_eq!(
+        body.len(),
+        1,
         "one output line, nothing injected: {preview}"
     );
-    assert!(preview.contains("%PATH%"), "no expansion: {preview}");
+    assert!(body[0].starts_with("tool says"), "{preview}");
+    assert!(body[0].contains("%PATH%"), "no expansion: {preview}");
 
     let (code, preview) = run(&["tool", "line\nbreak"]);
     assert_eq!(code, 125, "{preview}");
@@ -332,4 +336,122 @@ fn windows_batch_files_and_scripts() {
     let (code, preview) = run(&["deploy.ps1"]);
     assert_eq!(code, 126, "{preview}");
     assert!(preview.contains("pwsh -File"), "{preview}");
+}
+
+fn logscope_with_path(d: &Dirs, bin: &Path, args: &[&str]) -> Out {
+    let mut paths = vec![bin.to_path_buf()];
+    paths.extend(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    ));
+    let out = Command::new(env!("CARGO_BIN_EXE_logscope"))
+        .args(args)
+        .current_dir(&d.project)
+        .env("PATH", std::env::join_paths(paths).unwrap())
+        .env("CLAUDE_PROJECT_DIR", &d.project)
+        .env("LOGSCOPE_HOME", &d.home)
+        .env("LOGSCOPE_CONFIG", d.home.join("no-config.toml"))
+        .env("LOGSCOPE_PROFILES_DIR", d.home.join("no-profiles"))
+        .output()
+        .expect("run logscope");
+    Out {
+        code: out.status.code().expect("exit code"),
+        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+    }
+}
+
+/// A fake `cargo` printing 300 passing tests, one failure and Cargo's summary line.
+fn fake_cargo(bin: &Path) {
+    std::fs::create_dir_all(bin).unwrap();
+    if cfg!(windows) {
+        std::fs::write(
+            bin.join("cargo.cmd"),
+            "@echo off\r\nfor /L %%i in (1,1,300) do echo test m::t%%i ... ok\r\necho test m::broken ... FAILED\r\necho test result: FAILED. 300 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\r\nexit /b 101\r\n",
+        )
+        .unwrap();
+    } else {
+        let path = bin.join("cargo");
+        std::fs::write(
+            &path,
+            "#!/bin/sh\ni=1\nwhile [ $i -le 300 ]; do echo \"test m::t$i ... ok\"; i=$((i+1)); done\necho 'test m::broken ... FAILED'\necho 'test result: FAILED. 300 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s'\nexit 101\n",
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
+}
+
+/// M8.1: a short output is printed in full (never worse than a preview), a recognised test
+/// command gets an outcome line, and `stats` reports what was captured and printed.
+#[test]
+fn short_outputs_in_full_outcome_lines_and_stats() {
+    let d = dirs();
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        ("cmd", vec!["/C", "echo", "hello"])
+    } else {
+        ("sh", vec!["-c", "echo hello"])
+    };
+    let mut argv = vec!["run", "--", program];
+    argv.extend(&args);
+    let out = logscope(&d.project, &d.home, &argv);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    let lines: Vec<&str> = out.stdout.lines().collect();
+    assert!(
+        lines[0].starts_with("logscope capture cap_"),
+        "{}",
+        out.stdout
+    );
+    assert_eq!(lines[1..].join("\n").trim(), "hello", "{}", out.stdout);
+    assert!(!out.stdout.contains("next:"), "{}", out.stdout);
+
+    let bin = d.project.join("bin");
+    fake_cargo(&bin);
+    let out = logscope_with_path(&d, &bin, &["run", "--", "cargo", "test"]);
+    assert_eq!(out.code, 101, "{}", out.stdout);
+    assert!(
+        out.stdout
+            .contains("outcome: tests 300 passed, 1 failed; failing: m::broken"),
+        "{}",
+        out.stdout
+    );
+    assert!(out.stdout.contains("next:"), "a preview: {}", out.stdout);
+    let json = json_of(&logscope_with_path(
+        &d,
+        &bin,
+        &["run", "--json", "--", "cargo", "test"],
+    ));
+    assert_eq!(
+        json["outcome_summary"],
+        "tests 300 passed, 1 failed; failing: m::broken"
+    );
+
+    let stats = json_of(&logscope(&d.project, &d.home, &["stats", "--json"]));
+    assert_eq!(stats["captures"]["captures"], 3, "{stats}");
+    assert_eq!(stats["captures"]["measured_captures"], 3, "{stats}");
+    assert_eq!(stats["captures"]["full_outputs"], 1, "{stats}");
+    let cargo = stats["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["program"] == "cargo")
+        .unwrap();
+    assert_eq!(cargo["captures"], 2);
+    assert!(
+        cargo["printed_bytes"].as_u64().unwrap() < cargo["captured_bytes"].as_u64().unwrap(),
+        "{cargo}"
+    );
+    let text = logscope(&d.project, &d.home, &["stats", "--since", "1d"]);
+    assert_eq!(text.code, 0, "{}", text.stdout);
+    assert!(
+        text.stdout.contains("3 capture(s) in the last 1d"),
+        "{}",
+        text.stdout
+    );
+    assert!(
+        text.stdout.contains("cargo: 2 capture(s)"),
+        "{}",
+        text.stdout
+    );
 }

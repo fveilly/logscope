@@ -342,6 +342,10 @@ pub struct CommandResult {
     pub wrapper_exit_code: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrapper_preview_bytes: Option<usize>,
+    /// `logscope run -- <fixture>` (text, the form a wrapped Bash command prints): bytes
+    /// printed, to compare with the native stdout + stderr (M8.1, never worse).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wrapper_text_bytes: Option<usize>,
 }
 
 #[derive(Debug, Serialize)]
@@ -428,7 +432,16 @@ pub fn command_baseline(
         };
         let (mut wrapper_median_ms, mut wrapper_exit_code, mut wrapper_preview_bytes) =
             (None, None, None);
+        let mut wrapper_text_bytes = None;
         if let Some(l) = logscope {
+            let out = Command::new(l)
+                .args(["run", "--", fixture])
+                .args(&args)
+                .env("LOGSCOPE_HOME", &wrapper_home)
+                .env("LOGSCOPE_CONFIG", wrapper_home.join("no-config.toml"))
+                .stdin(Stdio::null())
+                .output()?;
+            wrapper_text_bytes = Some(out.stdout.len());
             let mut wrapper_samples = Vec::with_capacity(runs);
             for _ in 0..runs {
                 let start = Instant::now();
@@ -457,6 +470,7 @@ pub fn command_baseline(
             wrapper_median_ms,
             wrapper_exit_code,
             wrapper_preview_bytes,
+            wrapper_text_bytes,
         });
     }
     Ok(CommandReport {

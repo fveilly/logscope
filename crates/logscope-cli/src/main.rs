@@ -8,6 +8,7 @@
 
 mod analysis;
 mod hook;
+mod outcome;
 mod run;
 
 use std::io::Write as _;
@@ -52,6 +53,11 @@ enum Command {
     Run(Box<run::RunArgs>),
     /// Captures of the project: list, status, purge.
     Captures(run::CapturesArgs),
+    /// Persisted index cache: status, purge.
+    Cache(run::CacheArgs),
+    /// Bytes captured, printed and delivered by the wrapper, the hooks and the investigations
+    /// of the project (local registry only; estimates, not a bill).
+    Stats(run::StatsArgs),
     /// Claude Code hook handler (reads the event on stdin); inert unless
     /// `[capture] transparent_mode` is `observe` or `wrap`.
     Hook(hook::HookArgs),
@@ -196,6 +202,9 @@ fn run_hook(event: hook::HookEvent, registry: &FormatRegistry, cancel: &CancelTo
             "hook input unreadable or too large; nothing changed".into(),
         ));
     }
+    if hook::disabled_by_env() {
+        return ExitCode::SUCCESS;
+    }
     if let Err(e) = setup() {
         return fail(&e);
     }
@@ -228,6 +237,18 @@ fn main() -> ExitCode {
         _ => {}
     }
     if let Command::Hook(args) = &cli.command {
+        if args.event == hook::HookEvent::Explain {
+            if let Err(e) = setup() {
+                return report_error(&e, false);
+            }
+            return match hook::explain(&args.command) {
+                Ok(text) => print(&format!(
+                    "{text}
+"
+                )),
+                Err(e) => report_error(&e, false),
+            };
+        }
         return run_hook(args.event, &registry, &cancel);
     }
     if let Err(e) = setup() {
@@ -256,6 +277,8 @@ fn main() -> ExitCode {
                 | run::CapturesAction::Status { json, .. }
                 | run::CapturesAction::Purge { json, .. } => *json,
             },
+            Command::Cache(c) => c.action.json(),
+            Command::Stats(a) => a.json,
             Command::Version
             | Command::Mcp
             | Command::Run(_)
@@ -296,6 +319,8 @@ fn main() -> ExitCode {
             };
             (run::run_captures(args), json_output)
         }
+        Command::Cache(args) => (run::run_cache(args), args.action.json()),
+        Command::Stats(args) => (run::run_stats(args), args.json),
         Command::Overview(args) => (
             analysis::run_overview(args, &registry, &cancel),
             args.output.json,

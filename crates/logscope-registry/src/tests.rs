@@ -36,6 +36,7 @@ fn manifest(id: CaptureId) -> CaptureManifest {
         streams: vec![],
         completeness: CaptureCompleteness::Complete,
         format_hint: None,
+        printed: None,
     }
 }
 
@@ -319,4 +320,34 @@ fn seen_history_is_deduplicated() {
         Some("q1")
     );
     assert_eq!(registry.seen_in(&inv.id, "abababababab:5").unwrap(), None);
+}
+
+#[test]
+fn captures_since_and_ledger_totals_stay_in_the_project() {
+    let (_dir, mut registry) = open();
+    let a = registry.new_capture_id().unwrap();
+    let foreign = registry.new_capture_id().unwrap();
+    registry.record_capture(&manifest(a.clone()), "/p").unwrap();
+    registry
+        .record_capture(&manifest(foreign.clone()), "/q")
+        .unwrap();
+    assert_eq!(registry.captures_since("/p", 0).unwrap(), vec![a]);
+    assert!(registry.captures_since("/p", i64::MAX).unwrap().is_empty());
+
+    let inv = investigation(&mut registry, "/p", None);
+    let other = investigation(&mut registry, "/q", None);
+    registry.debit_budget(&inv.id, "c1", 10, 40).unwrap();
+    registry.debit_budget(&inv.id, "c2", 5, 20).unwrap();
+    registry.debit_budget(&other.id, "c1", 7, 28).unwrap();
+    let totals = registry.ledger_totals("/p", 0).unwrap();
+    assert_eq!(
+        totals,
+        vec![LedgerTotal {
+            investigation_id: inv.id,
+            calls: 2,
+            estimated_tokens: 15,
+            bytes: 60,
+        }]
+    );
+    assert!(registry.ledger_totals("/p", i64::MAX).unwrap().is_empty());
 }

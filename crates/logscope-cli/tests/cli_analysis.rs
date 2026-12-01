@@ -592,3 +592,30 @@ fn exit_codes_follow_the_spec() {
         "empty result is a success"
     );
 }
+
+#[test]
+fn index_cache_status_and_purge() {
+    let home = tempfile::tempdir().unwrap();
+    let file = fixture("logcat/threadtime.log");
+    assert_eq!(run(home.path(), &["overview", &file]).code, 0);
+    let status = json(&run(home.path(), &["cache", "status", "--json"]));
+    assert_eq!(status["usage"]["files"], 1, "{status}");
+    assert!(status["usage"]["bytes"].as_u64().unwrap() > 0);
+    // Recently used: kept by a one-day purge, removed by a purge of everything.
+    let kept = json(&run(
+        home.path(),
+        &["cache", "purge", "--older-than", "1d", "--json"],
+    ));
+    assert_eq!(kept["purged"]["removed"], 0);
+    let r = run(home.path(), &["cache", "purge", "--older-than", "0d"]);
+    assert!(r.stdout.contains("1 index file(s) removed"), "{}", r.stdout);
+    let status = json(&run(home.path(), &["cache", "status", "--json"]));
+    assert_eq!(status["usage"]["files"], 0);
+    // The next call rebuilds it.
+    let again = json(&run(home.path(), &["overview", &file, "--json"]));
+    assert_eq!(again["index"]["cache"]["status"], "miss");
+    assert_eq!(
+        run(home.path(), &["cache", "purge", "--older-than", "soon"]).code,
+        1
+    );
+}

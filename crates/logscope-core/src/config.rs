@@ -148,6 +148,26 @@ pub fn is_plain_word(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || "_@%+=:,./-".contains(c))
 }
 
+/// Persisted index files (spec section 6.3, ADR-0023). Index files are derived data: removing
+/// one only costs a rebuild.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct IndexConfig {
+    /// Total size of the index cache; beyond, the least recently used files are removed.
+    pub max_cache_bytes: u64,
+    /// Index files not used for this many days are removed (0: never).
+    pub retention_days: u64,
+}
+
+impl Default for IndexConfig {
+    fn default() -> Self {
+        Self {
+            max_cache_bytes: 8 << 30,
+            retention_days: 30,
+        }
+    }
+}
+
 /// Paths the MCP server may read besides the project (spec section 10.1).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -162,6 +182,7 @@ pub struct Config {
     pub budget: BudgetConfig,
     pub redaction: RedactionConfig,
     pub capture: CaptureConfig,
+    pub index: IndexConfig,
     pub access: AccessConfig,
 }
 
@@ -200,6 +221,9 @@ impl Config {
                     w.program
                 ));
             }
+        }
+        if self.index.max_cache_bytes < 64 << 20 {
+            return bad("index.max_cache_bytes must be at least 67108864".into());
         }
         if let Some(p) = self.access.allowed_roots.iter().find(|p| !p.is_absolute()) {
             return bad(format!(
@@ -359,9 +383,17 @@ mod tests {
         .unwrap();
         assert_eq!(c.capture.transparent_mode, TransparentMode::Wrap);
         assert_eq!(c.capture.wrap_candidates[0].args_prefix, ["logcat", "-d"]);
+        let c = parse(
+            "[index]\nmax_cache_bytes = 1073741824\nretention_days = 0\n",
+            "t",
+        )
+        .unwrap();
+        assert_eq!(c.index.max_cache_bytes, 1 << 30);
+        assert_eq!(c.index.retention_days, 0);
         for bad in [
             "[budget]\ncall_target_tokens = 99999\n",
             "[capture]\nmax_stream_bytes = 10\n",
+            "[index]\nmax_cache_bytes = 1000\n",
             "[capture]\ntimeout_secs = 0\n",
             "[budget]\ninvestigation_soft_tokens = 10\n",
             "[budgets]\n",

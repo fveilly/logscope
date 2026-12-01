@@ -175,6 +175,15 @@ pub struct CaptureRecord {
     pub created_at_ms: i64,
 }
 
+/// Budget debits of one investigation over a period.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LedgerTotal {
+    pub investigation_id: InvestigationId,
+    pub calls: u64,
+    pub estimated_tokens: u64,
+    pub bytes: u64,
+}
+
 /// Connection to the registry. One instance per process; opening several instances on the
 /// same file is safe (WAL + transactions).
 #[derive(Debug)]
@@ -541,6 +550,59 @@ impl Registry {
             .map_err(db_err)?;
         rows.map(|r| r.map_err(db_err).and_then(|s| s.parse()))
             .collect()
+    }
+
+    /// Captures of a project created at or after `since_ms` (Unix milliseconds), oldest
+    /// first.
+    pub fn captures_since(&self, project_root: &str, since_ms: i64) -> Result<Vec<CaptureId>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id FROM captures WHERE project_root = ?1 AND created_at_ms >= ?2
+                 ORDER BY created_at_ms, id",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map(params![project_root, since_ms], |row| {
+                row.get::<_, String>(0)
+            })
+            .map_err(db_err)?;
+        rows.map(|r| r.map_err(db_err).and_then(|s| s.parse()))
+            .collect()
+    }
+
+    /// Budget debits of the project's investigations recorded at or after `since_ms`, per
+    /// investigation (most recent investigation first).
+    pub fn ledger_totals(&self, project_root: &str, since_ms: i64) -> Result<Vec<LedgerTotal>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT l.investigation_id, COUNT(*), SUM(l.estimated_tokens), SUM(l.bytes)
+                 FROM budget_ledger l JOIN investigations i ON i.id = l.investigation_id
+                 WHERE i.project_root = ?1 AND l.created_at_ms >= ?2
+                 GROUP BY l.investigation_id ORDER BY MAX(l.created_at_ms) DESC",
+            )
+            .map_err(db_err)?;
+        let rows = stmt
+            .query_map(params![project_root, since_ms], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                    row.get::<_, i64>(3)?,
+                ))
+            })
+            .map_err(db_err)?;
+        rows.map(|r| {
+            let (id, calls, tokens, bytes) = r.map_err(db_err)?;
+            Ok(LedgerTotal {
+                investigation_id: id.parse()?,
+                calls: calls as u64,
+                estimated_tokens: tokens as u64,
+                bytes: bytes as u64,
+            })
+        })
+        .collect()
     }
 
     /// Deletes a capture record (its spool files are the caller's). Returns whether it

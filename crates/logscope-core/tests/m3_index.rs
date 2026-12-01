@@ -675,3 +675,49 @@ fn stale_cursor_invalid_queries_and_cancellation() {
     .unwrap_err();
     assert_eq!(err.code(), "CANCELLED");
 }
+
+/// M8 recovery: an unwritable cache falls back to an in-memory index, and a modified source
+/// gets a new index while references to the old one are refused. (An interrupted build is
+/// covered by the store's unit tests.)
+#[test]
+fn unwritable_cache_and_modified_sources() {
+    let registry = FormatRegistry::with_builtin();
+    let source = generated_logcat(20_000);
+    let dir = tempfile::tempdir().unwrap();
+    let options = OpenOptions {
+        cache: Some(IndexCache::new(dir.path().join("index"))),
+        ..OpenOptions::default()
+    };
+
+    // The cache directory cannot be created (a file is in the way): built in memory.
+    let blocked = OpenOptions {
+        cache: Some(IndexCache::new(dir.path().join("file").join("index"))),
+        ..OpenOptions::default()
+    };
+    std::fs::write(dir.path().join("file"), b"not a directory").unwrap();
+    let cancel = CancelToken::new();
+    let memory = open_index(source.path(), &registry, &blocked, &cancel).unwrap();
+    assert!(!memory.cache.stored);
+    assert!(memory.cache.store_error.is_some());
+    assert_eq!(memory.index.mapped_bytes(), 0);
+    let reference = open_index(source.path(), &registry, &OpenOptions::default(), &cancel).unwrap();
+    assert_eq!(memory.index, reference.index);
+
+    // A modified source is another snapshot: its own index, old references refused.
+    let first = open_index(source.path(), &registry, &options, &cancel).unwrap();
+    let old_ref = first.index.event(0).id().to_ref();
+    drop(first);
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(source.path())
+        .unwrap()
+        .write_all(b"11-20 23:59:59.999  1000  1000 E Late    : appended\n")
+        .unwrap();
+    let second = open_index(source.path(), &registry, &options, &cancel).unwrap();
+    assert_eq!(second.cache.lookup, Some(CacheLookup::Miss));
+    assert_eq!(second.index.len(), reference.index.len() + 1);
+    assert_eq!(
+        second.index.resolve(&old_ref).unwrap_err().code(),
+        "SOURCE_CHANGED"
+    );
+}

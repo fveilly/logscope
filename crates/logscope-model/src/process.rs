@@ -107,6 +107,17 @@ pub struct CaptureManifest {
     /// Format requested or hinted by the command (`adb logcat` -> logcat), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format_hint: Option<String>,
+    /// What the wrapper printed for the model (M8.1), once rendered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub printed: Option<Printed>,
+}
+
+/// Size of what the wrapper printed, and whether it was the output itself (smaller than its
+/// preview) rather than the preview.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Printed {
+    pub bytes: u64,
+    pub full_output: bool,
 }
 
 impl CaptureManifest {
@@ -155,6 +166,7 @@ mod tests {
                 missing_ranges: vec![ByteRange { start: 10, end: 20 }],
             },
             format_hint: None,
+            printed: None,
         }
     }
 

@@ -1130,15 +1130,34 @@ Order set by ADR-0010: the first three items come first.
 
 **Dependencies:** M3, M5; integration with M7. **Deliverable:** robust cache and 1–10 GiB performance.
 
-- [ ] Indexing/query benchmarks at 100 MiB, 1 GiB, 5 GiB and 10 GiB with varied distributions.
+- [x] Indexing/query benchmarks at 100 MiB, 1 GiB, 5 GiB and 10 GiB with varied distributions.
 - [x] Decide through an ADR between the existing text index, Tantivy or another approach; compare latency, RAM and disk.
-- [ ] Segmented storage for very large volumes and optimised on-disk formats, starting from the minimal persistent index of M3; quotas, purge and schema migration.
+- [x] Segmented storage for very large volumes and optimised on-disk formats, starting from the minimal persistent index of M3; quotas, purge and schema migration.
 - [ ] gzip/zstd file handling if prioritised; bounded spool and documented offsets.
 - [ ] Recovery tests after crashes, modified files, corrupted indexes and disk errors.
 
 **Acceptance:** section 15 targets measured on 1 GiB; 10 GiB either handled under documented limits or cleanly refused with a reason; cache reused without stale references; no unbounded RAM growth.
 
-*Status (first part, [ADR-0022](adr/0022-mapped-index-and-bounded-memory.md), [report](benchmarks/2026-12-01-m8-windows-index.md)): index files (layout v2) are verified in one streaming pass and mapped read-only; builds spill their columns every 1 M events; `anomalies` no longer keeps per-event data beyond a 32 M-event cap for sequences. Measured at 100 MiB, 1, 5 and 10 GiB on one synthetic distribution: private memory 65 MiB to build and 3-14 MiB for warm queries whatever the size (4.6 GiB before at 10 GiB), 470 MiB for `anomalies` at 10 GiB (8.6 GiB before); 10 GiB is handled. No text index: global search takes 1.2 s at 1 GiB. Old-layout files and temporary files of interrupted builds are swept; corruption, truncation, another snapshot's index and a held-open file are tested. Remaining: other distributions (long lines, JSONL), quotas and purge of the index cache, a cheaper warm verification, gzip/zstd, crash and disk-error injection tests, the Linux reference measurement.*
+*Status (first part, [ADR-0022](adr/0022-mapped-index-and-bounded-memory.md), [report](benchmarks/2026-12-01-m8-windows-index.md)): index files (layout v2) are verified in one streaming pass and mapped read-only; builds spill their columns every 1 M events; `anomalies` no longer keeps per-event data beyond a 32 M-event cap for sequences. Measured at 100 MiB, 1, 5 and 10 GiB on one synthetic distribution: private memory 65 MiB to build and 3-14 MiB for warm queries whatever the size (4.6 GiB before at 10 GiB), 470 MiB for `anomalies` at 10 GiB (8.6 GiB before); 10 GiB is handled. No text index: global search takes 1.2 s at 1 GiB. Old-layout files and temporary files of interrupted builds are swept; corruption, truncation, another snapshot's index and a held-open file are tested. Remaining: other distributions (long lines, JSONL), quotas and purge of the index cache, a cheaper warm verification, gzip/zstd, crash and disk-error injection tests, the Linux reference measurement.* *Part 2 ([ADR-0023](adr/0023-index-cache-quota-and-recovery.md)): `[index]` quota (8 GiB) and retention (30 days) of the index cache, least recently used first, never the file just written; `logscope cache status|purge`; JSON Lines (10 M events, 1.54 GiB) and long-line text (1.25 M events) measured with the same bounded memory; tested recovery: interrupted build, unwritable cache, modified source, corrupt or old-layout files. Remaining: crash and disk-error injection, a cheaper warm verification, gzip/zstd (needs a decompression dependency), the Linux reference measurement.*
+
+### M8.1 — Output economy and hook ergonomics
+
+**Dependencies:** M5.1, M6.1. **Deliverable:** the wrapper and the hooks never cost more tokens than the native command, savings are measured locally, and the hooks can be checked and switched off without editing files.
+
+These items come from a review of RTK (rtk-ai/rtk), a Rust proxy that compresses the shell output of coding agents. LogScope keeps its own constraints: allowlist and permission equivalence, no network, transparent mode off by default.
+
+- [x] Never worse: when the redacted output of both streams is smaller than the preview, `logscope run` and `wrap` print the output instead. The exit code, the capture and the capture ID are unchanged. Tested on empty, tiny and threshold-sized outputs. *Text mode only (JSON keeps the preview); one `logscope capture <id>: <outcome>` line stays; `observe` keeps the host's output.*
+- [ ] Outcome line for recognised test and build commands (`cargo test`, `cargo build`/`clippy`, `pytest`, `go test`, `jest`/`vitest`): pass and fail counts, the failing names or the first diagnostics grouped by file, read from the command's own summary lines. Unknown commands keep the generic preview; full parsing stays in M10e. *Cargo (`test`, `build`, `check`, `clippy`) done and checked on real output; the other runners need real output fixtures first.*
+- [x] `logscope stats [--since <age>] [--json]`: bytes captured, previewed and delivered (budget ledger), per program and per investigation. Estimated tokens are labelled as estimates; raw gains are separated from the realistic baseline of section 15.2.1. The capture manifest records the preview size. Local only, no telemetry.
+- [x] `logscope hook explain -- <command>`: a dry run of `PreToolUse` that prints whether the command would be wrapped, the rewritten form, or the reason it is not (not a candidate, pipeline or redirection, deny/ask rule, auto mode, unreadable settings). Writes nothing.
+- [x] `LOGSCOPE_HOOKS=off` environment switch honoured by every hook handler, for one session or one command, in addition to `[capture] transparent_mode`.
+- [x] Hook overhead measured per call (non-eligible command, wrapped command, `observe` import). Proposed target, not measured: p95 <= 50 ms for a non-eligible command. *7.5 ms on Windows; 67 ms to import a 290 KB output (`logscope-corpus bench-hooks`).*
+
+**Acceptance:** on the section 15.2.1 command set, no command delivers more bytes to the model through the wrapper or the hooks than natively, except the one `logscope capture` line that keeps the capture ID; the outcome line agrees with the native exit code; `stats` totals match the registry; `hook explain` agrees with the real hook on the M6.1 test matrix.
+
+*Status ([ADR-0024](adr/0024-output-economy-and-hook-ergonomics.md), [report](benchmarks/2026-12-01-m81-windows-output-economy.md)): on the M5.1 fixture commands, short outputs cost 66 to 68 bytes more than natively and long ones 99.3 % to 99.998 % less; exit codes are unchanged; `hook explain` is tested against the real hook's decisions (rewrite, pipeline, non-candidate, already wrapped, deny rule). Remaining: outcome lines for pytest, go test, jest and vitest.*
+
+Not taken from RTK: rewriting by default and command denylists (LogScope only wraps an allowlist, section 11.6); a recall store keyed by output hash (captures already have IDs, search and evidence); scanning past assistant transcripts for missed savings (section 11.5); filters, pipelines or an API proxy that send content to models (no network, section 1.3); opt-in telemetry; compression of non-log outputs such as `git status`, `ls` or diffs (pass-through by default, section 11.6).
 
 ### M9 — Multi-source and good/bad comparison
 
@@ -1163,10 +1182,10 @@ Order set by ADR-0010: the first three items come first.
 - [ ] M10d: import of locally serialised OpenTelemetry Logs JSON/OTLP, trace/span IDs.
 - [ ] M10e: Cargo/Rust, GCC/Clang, MSVC, Gradle, CMake/Ninja diagnostics and Cargo test, CTest, JUnit reports (priority according to the corpus); keep original messages and cause chains.
 - [ ] M10f: per-service Android dumpsys, FFmpeg progress and command profiles; keep unknown results as generic text. Git diffs/code/contractual JSON stay pass-through by default.
-- [ ] Backend-authoring documentation and generic declarative mapping; shared conformance tests.
+- [ ] Backend-authoring documentation and generic declarative mapping; shared conformance tests. A project-local mapping applies only after the user trusts it, pinned to the file's digest; any change needs a new trust.
 - [ ] For each backend, add at least one realistic capture or fixture, an incident and a fallback test.
 
-**Acceptance:** every new backend uses the same search, ranking, compression and provenance APIs without specific branches in the core; cross-platform tests and Android regressions pass. Sub-milestones can ship separately according to business priority.
+**Acceptance:** every new backend uses the same search, ranking, compression and provenance APIs without specific branches in the core; cross-platform tests and Android regressions pass. A command-output backend (M10e, M10f) ships only if its preview delivers at least 20 % fewer bytes than the raw output on its fixtures; otherwise the command stays generic text. Sub-milestones can ship separately according to business priority.
 
 ### M11 — Source code awareness
 
@@ -1228,6 +1247,7 @@ M0 -> M1 -> M2 -> M3 -> M3.5 [decision] -> M4 -> M5 --+
                    +-> M5.1 (in parallel with M3.5–M5) -+          |
                                                                    +-> M6.2 [0.2, Windows]
                    M3 + M5 -> M8          M6 -> M7 -> M11
+                 M5.1 + M6.1 -> M8.1
                                       M7 + M8 -> M9 -> M10
                                  M6 + M8 + M9 -> M12
                          M6 ... M12 ----------> M13 [1.0] -> M14 [optional]
@@ -1236,7 +1256,7 @@ M0 -> M1 -> M2 -> M3 -> M3.5 [decision] -> M4 -> M5 --+
 | Release | Scope |
 |---|---|
 | 0.1 MVP | M0–M6.1 on Linux: Android, text, JSONL, engine, explicit command capture, local plugin; opt-in Bash hooks if validated |
-| 0.2 | M6.2: Windows support; M7–M8: analytics and large volumes |
+| 0.2 | M6.2: Windows support; M7–M8: analytics and large volumes; M8.1: output economy |
 | 0.3 | M9–M10: multi-source, before/after comparison, extra log/build/test backends |
 | 0.4 | M11–M12: source code awareness and live collection |
 | 1.0 | M13: hardening, documented Linux and Windows support, distribution |

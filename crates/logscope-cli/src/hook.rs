@@ -29,16 +29,35 @@ pub const MAX_INPUT_BYTES: u64 = 64 << 20;
 /// Stable form of a wrapped command (spec section 11.5).
 pub const WRAP_PREFIX: &str = "logscope run -- ";
 
-#[derive(Debug, Clone, Copy, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum HookEvent {
     PreToolUse,
     PostToolUse,
     PostToolUseFailure,
+    /// Not a host event: `logscope hook explain -- <command>` prints what the hooks would do
+    /// with a Bash command. Writes nothing.
+    Explain,
 }
 
 #[derive(Debug, Args)]
 pub struct HookArgs {
     pub event: HookEvent,
+    /// The command to explain (`explain` only), after `--`.
+    #[arg(last = true)]
+    pub command: Vec<String>,
+}
+
+/// `LOGSCOPE_HOOKS=off` (or `0`) turns every hook handler off, whatever the configuration.
+pub fn disabled_by_env() -> bool {
+    std::env::var("LOGSCOPE_HOOKS").is_ok_and(|v| v.eq_ignore_ascii_case("off") || v.trim() == "0")
+}
+
+fn mode_name(mode: TransparentMode) -> &'static str {
+    match mode {
+        TransparentMode::Off => "off",
+        TransparentMode::Observe => "observe",
+        TransparentMode::Wrap => "wrap",
+    }
 }
 
 #[derive(Debug, Args)]
@@ -183,11 +202,63 @@ pub fn settings_rules(project: &Path, kinds: &[&str]) -> Result<Vec<String>> {
     Ok(rules)
 }
 
+/// Why a Bash command is not wrapped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotWrapped {
+    ModeNotWrap,
+    AlreadyWrapped,
+    NotSimple,
+    NotCandidate,
+    GuardRule(String),
+}
+
+impl std::fmt::Display for NotWrapped {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            NotWrapped::ModeNotWrap => write!(f, "transparent_mode is not `wrap`"),
+            NotWrapped::AlreadyWrapped => write!(f, "already a `logscope run` command"),
+            NotWrapped::NotSimple => write!(
+                f,
+                "not a simple command (pipeline, redirection, substitution, glob, variable, assignment, path or unsupported quoting)"
+            ),
+            NotWrapped::NotCandidate => {
+                write!(f, "no [[capture.wrap_candidates]] entry matches")
+            }
+            NotWrapped::GuardRule(rule) => write!(
+                f,
+                "the deny/ask rule `{rule}` could match it, and would not match the wrapped form"
+            ),
+        }
+    }
+}
+
+/// The wrapped form of a Bash command, or why it is not wrapped. `guard_rules` are the deny
+/// and ask rules: a command they could match is never wrapped, since the rewritten command
+/// would no longer match them.
+pub fn wrap_command(
+    command: &str,
+    cfg: &CaptureConfig,
+    guard_rules: &[String],
+) -> std::result::Result<String, NotWrapped> {
+    if cfg.transparent_mode != TransparentMode::Wrap {
+        return Err(NotWrapped::ModeNotWrap);
+    }
+    if is_wrapped(command) {
+        return Err(NotWrapped::AlreadyWrapped);
+    }
+    let words = parse_simple(command).ok_or(NotWrapped::NotSimple)?;
+    if !is_candidate(&words, cfg) {
+        return Err(NotWrapped::NotCandidate);
+    }
+    if let Some(rule) = guard_rules.iter().find(|r| rule_matches(r, command)) {
+        return Err(NotWrapped::GuardRule(rule.clone()));
+    }
+    Ok(format!("{WRAP_PREFIX}{}", command.trim()))
+}
+
 /// `PreToolUse` answer for `wrap` mode, or `None` to leave the call unchanged.
-/// `guard_rules` are the deny and ask rules: a command they could match is never wrapped,
-/// since the rewritten command would no longer match them.
 pub fn wrap_decision(input: &Value, cfg: &CaptureConfig, guard_rules: &[String]) -> Option<Value> {
-    if cfg.transparent_mode != TransparentMode::Wrap || input["tool_name"] != "Bash" {
+    if input["tool_name"] != "Bash" {
         return None;
     }
     // Auto mode may deny a call whose input a hook changed after its review.
@@ -199,15 +270,9 @@ pub fn wrap_decision(input: &Value, cfg: &CaptureConfig, guard_rules: &[String])
         return None;
     }
     let command = tool_input.get("command")?.as_str()?;
-    let words = parse_simple(command)?;
-    if !is_candidate(&words, cfg) || guard_rules.iter().any(|r| rule_matches(r, command)) {
-        return None;
-    }
+    let wrapped = wrap_command(command, cfg, guard_rules).ok()?;
     let mut updated = tool_input.clone();
-    updated.insert(
-        "command".into(),
-        json!(format!("{WRAP_PREFIX}{}", command.trim())),
-    );
+    updated.insert("command".into(), json!(wrapped));
     Some(json!({
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -282,9 +347,13 @@ fn post_tool_use(
     if !is_large(stdout, stderr, cfg) {
         return Ok(None);
     }
-    let (capture, preview) =
+    let (capture, preview, full_output) =
         crate::run::import_output(command, stdout, stderr, interrupted, formats, cancel)?;
     associate(session, &capture)?;
+    if full_output {
+        // The preview would not be shorter than the output: keep the host's (never worse).
+        return Ok(None);
+    }
     let mut updated = response.clone();
     updated["stdout"] = json!(preview);
     updated["stderr"] = json!("");
@@ -350,7 +419,59 @@ pub fn handle(
         }
         HookEvent::PostToolUse => post_tool_use(&input, cfg, formats, cancel),
         HookEvent::PostToolUseFailure => post_tool_use_failure(&input),
+        HookEvent::Explain => Ok(None),
     }
+}
+
+/// `logscope hook explain -- <command>`: what `pre-tool-use` and `post-tool-use` would do
+/// with this Bash command under the current configuration and settings. Writes nothing.
+pub fn explain(command: &[String]) -> Result<String> {
+    let cfg = &config::current().capture;
+    let command = command.join(" ");
+    let mut out = vec![format!(
+        "transparent_mode = {}",
+        mode_name(cfg.transparent_mode)
+    )];
+    if disabled_by_env() {
+        out.push("LOGSCOPE_HOOKS=off: every hook handler does nothing".into());
+    }
+    out.push(format!(
+        "command: `{}`",
+        logscope_core::render::redact(command.trim()).0
+    ));
+    let project = project_root_from_env()?;
+    let wrapped = match settings_rules(&project.canonical, &["deny", "ask"]) {
+        Err(e) => {
+            out.push(format!(
+                "pre-tool-use: not wrapped: the settings cannot be read ({e}); the hook fails and changes nothing"
+            ));
+            false
+        }
+        Ok(guard) => match wrap_command(&command, cfg, &guard) {
+            Ok(w) => {
+                out.push(format!(
+                    "pre-tool-use: rewritten to `{}`, except in auto permission mode or for a background command",
+                    logscope_core::render::redact(&w).0
+                ));
+                true
+            }
+            Err(reason) => {
+                out.push(format!("pre-tool-use: not wrapped: {reason}"));
+                false
+            }
+        },
+    };
+    out.push(if cfg.transparent_mode == TransparentMode::Off {
+        "post-tool-use: nothing (transparent_mode is off)".to_owned()
+    } else if wrapped {
+        "post-tool-use: records the host session of the wrapped command's capture".to_owned()
+    } else {
+        format!(
+            "post-tool-use: an output of at least {} bytes or {} lines is imported as a capture and replaced by its preview, unless the preview is not shorter",
+            cfg.thresholds.min_output_bytes, cfg.thresholds.min_output_lines
+        )
+    });
+    Ok(out.join("\n"))
 }
 
 /// `logscope config permissions`: the allow rules to add for wrapped commands, and the deny
@@ -360,12 +481,10 @@ pub fn permissions_report() -> Result<String> {
     let project = project_root_from_env()?;
     let allow = settings_rules(&project.canonical, &["allow"])?;
     let guard = settings_rules(&project.canonical, &["deny", "ask"])?;
-    let mode = match cfg.transparent_mode {
-        TransparentMode::Off => "off",
-        TransparentMode::Observe => "observe",
-        TransparentMode::Wrap => "wrap",
-    };
-    let mut out = vec![format!("transparent_mode = {mode}")];
+    let mut out = vec![format!(
+        "transparent_mode = {}",
+        mode_name(cfg.transparent_mode)
+    )];
     if cfg.wrap_candidates.is_empty() {
         out.push("no [[capture.wrap_candidates]]: wrap mode rewrites nothing".into());
     }

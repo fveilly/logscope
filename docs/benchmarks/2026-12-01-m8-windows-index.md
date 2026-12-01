@@ -36,6 +36,23 @@ The build now spills its columns every 1 M events (about 48 MiB) and assembles t
 
 At 10 GiB `anomalies` examines broken sequences on the first 32 M events of the examined components and says so in a warning (`MAX_SEQUENCE_EVENTS`); the other anomaly kinds cover every event.
 
+## Other distributions (part 2)
+
+Derived from the 1 GiB noise by [`scripts/derive-distributions.py`](scripts/derive-distributions.py): the same events as JSON Lines (1.54 GiB, 10.0 M events, `ts`/`level`/`component`/`pid`/`tid`/`msg`), and as plain text with eight messages per line (806 MiB, 1.25 M events of about 675 bytes, ISO 8601 header). Same script and binaries; raw data: [before](data/2026-12-01-m8-windows-distributions-before.json), [after](data/2026-12-01-m8-windows-distributions-after.json).
+
+| Command | Input | Time before | Time after | Private before | Private after | Working set after |
+|---|---|---:|---:|---:|---:|---:|
+| `overview` (cold build) | JSON Lines | 12.8 s | 13.0 s | 804 MiB | 66 MiB | 227 MiB |
+| `overview` | JSON Lines | 1.35 s | 1.31 s | 462 MiB | 3 MiB | 227 MiB |
+| `search -t "Request completed"` | JSON Lines | 1.54 s | 1.45 s | 465 MiB | 6 MiB | 191 MiB |
+| `anomalies` | JSON Lines | 6.3 s | 6.1 s | 858 MiB | 133 MiB | 379 MiB |
+| `overview` (cold build) | long lines | 1.41 s | 1.42 s | 105 MiB | 69 MiB | 67 MiB |
+| `overview` | long lines | 0.37 s | 0.36 s | 60 MiB | 3 MiB | 34 MiB |
+| `search -t "Request completed"` | long lines | 0.53 s | 0.52 s | 63 MiB | 6 MiB | 34 MiB |
+| `anomalies` | long lines | 1.70 s | 1.63 s | 198 MiB | 108 MiB | 136 MiB |
+
+JSON Lines parsing doubles the build time of the same events (13 s for 10 M events, within the 60 s per GiB target); the index has the same 48 bytes per event, so memory behaves as for logcat. Long lines have 8 times fewer events: index and memory scale with events, not bytes.
+
 ## Against the spec section 15.3 targets
 
 | Target | Result |

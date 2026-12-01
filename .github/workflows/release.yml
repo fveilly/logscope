@@ -63,7 +63,7 @@ jobs:
           mkdir -p "dist/${NAME}"
           cp "target/${{ matrix.target }}/release/logscope" "dist/${NAME}/"
           cp -r plugin "dist/${NAME}/plugin"
-          cp README.md "dist/${NAME}/"
+          cp README.md LICENSE "dist/${NAME}/"
           tar -C dist -czf "dist/${NAME}.tar.gz" "${NAME}"
           (cd dist && sha256sum "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256")
       - name: Package (Windows)
@@ -74,7 +74,7 @@ jobs:
           New-Item -ItemType Directory -Force $dir | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/logscope.exe" $dir
           Copy-Item -Recurse plugin "$dir/plugin"
-          Copy-Item README.md $dir
+          Copy-Item README.md, LICENSE $dir
           Compress-Archive -Path $dir -DestinationPath "dist/$env:NAME.zip"
           $hash = (Get-FileHash -Algorithm SHA256 "dist/$env:NAME.zip").Hash.ToLower()
           Set-Content -Encoding ascii -Path "dist/$env:NAME.zip.sha256" -Value "$hash  $env:NAME.zip"

@@ -949,7 +949,7 @@ Each milestone produces a testable increment and an observable result. The numbe
 
 **Dependencies:** none. **Deliverable:** Rust workspace, CI, initial corpus, ADRs.
 
-- [x] Initialise the git repository, the workspace and the crates (section 3.1); define the MSRV, the license (to be chosen by the owner) and conventions; full Linux CI and Windows build check.
+- [x] Initialise the git repository, the workspace and the crates (section 3.1); define the MSRV, the license (Apache-2.0, chosen when the repository was published) and conventions; full Linux CI and Windows build check.
 - [x] Choose the time library and freeze the `EventTime`/`PartialTime` representation in an ADR.
 - [x] Write ADRs on the source/parser/profile/index/client split, snapshot identity, limits and privacy policy.
 - [x] Build a deterministic log generator and a minimum corpus of 6 annotated incidents (including an unknown tag, an INFO-only cause and an inconclusive incident).
@@ -1268,7 +1268,7 @@ Definition of Done for every change: tests added or updated, no budget/provenanc
 | Topic | Proposal | When |
 |---|---|---|
 | Name | LogScope (name availability not checked) | M0 |
-| License and distribution | Local project first; license/marketplace to be chosen | M0 / M13 |
+| License and distribution | **License decided**: Apache-2.0 (`LICENSE`); marketplace to be chosen | M13 |
 | MVP formats | Logcat + text + JSONL | M0 |
 | Platforms | **Decided (v0.3)**: Linux first for the MVP, Windows in M6.2; portable code and Windows build in CI from M0 | — |
 | macOS | Not targeted; to be decided (best effort without CI, or supported platform) | M6.2 / M13 |

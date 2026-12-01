@@ -172,4 +172,4 @@ Linux release archives (x86_64, aarch64) are built by `.github/workflows/release
 
 ## License
 
-To be chosen by the project owner (spec section 18). No license is granted for now.
+Apache License 2.0: see [LICENSE](LICENSE).

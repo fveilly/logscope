@@ -8,7 +8,7 @@ edition = "2024"
 # MSRV required by rusqlite 0.43 (1.89) and rmcp 3.x (1.88). See docs/adr/0008-toolchain-msrv-dependencies.md.
 rust-version = "1.89"
 publish = false
-# License: to be chosen by the owner (spec section 18). No license is declared until then.
+license = "Apache-2.0"
 
 [workspace.dependencies]
 # Internal crates are declared here as they are first used by another crate.

@@ -20,7 +20,7 @@ use logscope_core::engine::rank::{DEFAULT_TOP_K, DEFAULT_WINDOW_MS, GroupBy, Ran
 use logscope_core::engine::search;
 use logscope_core::engine::views::{
     PageState, ROW_COLUMNS, compact_row, evidence_item, fit_search_page, hoist_common_attributes,
-    offset_value,
+    offset_value, remaining_summary,
 };
 use logscope_core::render::{
     Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len, json_page_reserving,
@@ -892,6 +892,7 @@ pub fn search_events(
     }
 
     let render = |mut items: Vec<Value>, page_state: &PageState| -> Page {
+        let remaining = remaining_summary(&opened.index, &outcome, items.len(), &mut redactions);
         let common = hoist_common_attributes(&mut items);
         let already_seen = items
             .iter()
@@ -920,6 +921,9 @@ pub fn search_events(
             json!({"matched": outcome.matched, "candidates": outcome.candidates, "already_seen": already_seen}),
         );
         e.insert("next_cursor".into(), json!(page_state.next_cursor));
+        if let Some(remaining) = remaining {
+            e.insert("remaining".into(), remaining);
+        }
         e.insert("complete".into(), json!(page_state.complete));
         e.insert(
             "warnings".into(),

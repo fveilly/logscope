@@ -381,6 +381,17 @@ fn output_never_exceeds_the_byte_cap_and_pages_continue() {
             r.stdout
         );
     }
+    // The footer says what the cursor would return.
+    let r = run(
+        home.path(),
+        &["search", &file, "-t", "stall", "--limit", "10"],
+    );
+    assert!(
+        r.stdout
+            .contains("remaining: 390 event(s); W 390; 1 component(s): Player 390; from "),
+        "{}",
+        r.stdout
+    );
     // A budget too small for a single result: nothing is skipped and a warning says why.
     let tiny = json(&run(
         home.path(),

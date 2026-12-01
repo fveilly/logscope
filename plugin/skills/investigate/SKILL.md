@@ -12,7 +12,7 @@ For verbose diagnostic commands (test suites, builds, `adb logcat -d`), run `log
 4. Reconstruct the sequence with `timeline` around the symptom event (and the top components' representative events as extra anchors): `compact` groups repetitions (`n`, last occurrence, intervals, varying numbers with min/max and first zero, error codes); `summary` gives profile metrics (first zero, extremes, trend, sign change, breaks, critical thresholds), state transitions (critical states marked), first errors and gaps. Use no severity filter at first, so causes logged at INFO are not missed.
 5. Look for causes not worded like the symptom: configuration changes, retries, timeouts, resource limits, restarts.
 6. `read_evidence` on the few events that matter (exact lines with context) before stating a fact; a group's count is not a quotation.
-7. Pages are bounded: follow `next_cursor` only when needed; prefer a narrower window or filter. Watch the budget fields and warnings; stop exploring when the evidence is sufficient. A `RESOURCE_LIMIT` asks for a narrower window, not a workaround.
+7. Pages are bounded: follow `next_cursor` only when needed; `remaining` says what it would return (exact counts per severity and component, first and last position), so a page left with only known warnings need not be fetched; prefer a narrower window or filter. Watch the budget fields and warnings; stop exploring when the evidence is sufficient. A `RESOURCE_LIMIT` asks for a narrower window, not a workaround.
 
 When done, `close_investigation` releases its resources; its id can still be resumed later with `open_investigation`.
 

@@ -180,6 +180,7 @@ fn investigation_round_trip_over_stdio() {
 
     // Complete, stable pagination through cursors.
     let mut seen = Vec::new();
+    let mut error_shown = false;
     let mut cursor: Option<String> = None;
     loop {
         let mut args = json!({"investigation_id": inv, "components": ["Pool"], "limit": 7, "include_seen": true});
@@ -189,6 +190,21 @@ fn investigation_round_trip_over_stdio() {
         let (page, len) = server.ok("search_events", args);
         assert!(len <= 6_000);
         seen.extend(ids(&page));
+        error_shown |= page["data"].as_array().unwrap().iter().any(|r| r[3] == "E");
+        // What the cursor would still return: exact counts per severity and component.
+        let left = 39 - seen.len();
+        if left == 0 {
+            assert!(page.get("remaining").is_none(), "{page}");
+        } else {
+            let remaining = &page["remaining"];
+            assert_eq!(remaining["events"], left, "{page}");
+            assert_eq!(remaining["components"], json!([["Pool", left]]));
+            assert_eq!(remaining["distinct_components"], 1);
+            let errors = u64::from(!error_shown);
+            assert_eq!(remaining["sev"]["E"].as_u64().unwrap_or(0), errors);
+            assert_eq!(remaining["sev"]["W"], left as u64 - errors, "{remaining}");
+            assert!(remaining["first"][1].is_string() && remaining["last"][0].is_number());
+        }
         match page["next_cursor"].as_str() {
             Some(c) => cursor = Some(c.to_owned()),
             None => break,
@@ -652,6 +668,12 @@ fn tight_call_budget_paginates_without_skipping() {
         let (page, len) = server.ok("search_events", args);
         assert!(len <= 1_500, "{len}");
         all.extend(ids(&page));
+        // Pages are cut by the budget, not the limit: the cut rows count as remaining.
+        let left = 200 - all.len();
+        assert_eq!(
+            page["remaining"]["events"].as_u64().unwrap_or(0),
+            left as u64
+        );
         match page["next_cursor"].as_str() {
             Some(c) => cursor = Some(c.to_owned()),
             None => break,

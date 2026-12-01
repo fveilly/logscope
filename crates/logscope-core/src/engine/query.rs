@@ -309,6 +309,34 @@ fn haystack<'a>(
     }
 }
 
+/// Column facts about matching events not on the page (what the cursor would return), so a
+/// caller can tell whether paging is worth it. Exact: every match is examined anyway.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Rest {
+    pub events: u64,
+    /// Count per severity code (`severity_code`).
+    pub severities: [u64; 7],
+    /// Count per component string id (`NONE_U32` for none).
+    pub components: std::collections::BTreeMap<u32, u64>,
+    /// First and last row in file order.
+    pub rows: Option<(usize, usize)>,
+}
+
+impl Rest {
+    pub fn add(&mut self, index: &EventIndex, row: usize) {
+        self.events += 1;
+        self.severities[usize::from(index.columns.severity[row]).min(6)] += 1;
+        *self
+            .components
+            .entry(index.columns.component[row])
+            .or_default() += 1;
+        self.rows = Some(match self.rows {
+            None => (row, row),
+            Some((a, b)) => (a.min(row), b.max(row)),
+        });
+    }
+}
+
 /// Result of a search: one page of rows plus exact counts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SearchOutcome {
@@ -322,6 +350,8 @@ pub struct SearchOutcome {
     pub candidates: u64,
     pub query_hash: String,
     pub next_cursor: Option<String>,
+    /// Matches after this page.
+    pub rest: Rest,
     pub warnings: Vec<String>,
 }
 
@@ -509,6 +539,7 @@ pub fn search(
     let mut matched = 0u64;
     let mut candidates = 0u64;
     let mut has_more = false;
+    let mut rest = Rest::default();
     let mut buffer = Vec::new();
     for row in 0..index.len() {
         if row % 65_536 == 0 {
@@ -560,6 +591,7 @@ pub fn search(
             rows.push(row);
         } else {
             has_more = true;
+            rest.add(index, row);
         }
     }
     if let Some(reader) = reader {
@@ -577,6 +609,9 @@ pub fn search(
         let start = after_key.map_or(0, |a| a.saturating_add(1));
         let positions: Vec<usize> = (start..order.len()).take(limit).collect();
         has_more = start.saturating_add(limit) < order.len();
+        for &row in order.iter().skip(start.saturating_add(limit)) {
+            rest.add(index, row);
+        }
         rows = positions.iter().map(|p| order[*p]).collect();
         positions
     } else {
@@ -592,6 +627,7 @@ pub fn search(
         candidates,
         query_hash,
         next_cursor,
+        rest,
         warnings,
     })
 }

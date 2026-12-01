@@ -12,6 +12,7 @@ use crate::engine::evidence::{ContextLine, Evidence};
 use crate::engine::query::{SearchOutcome, cursor_after};
 use crate::formats::FormatRegistry;
 use crate::render::{Page, Redactions, format_time, truncate};
+use crate::store::index::{EventIndex, NONE_U32, severity_from_code};
 
 /// Longest raw excerpt of one event in an evidence item.
 pub const MAX_EVIDENCE_RAW_BYTES: usize = 4_000;
@@ -461,6 +462,89 @@ pub fn fit_page(
     }
 }
 
+/// Most components named in a `remaining` summary.
+pub const REMAINING_COMPONENTS: usize = 5;
+const MAX_REMAINING_NAME_BYTES: usize = 80;
+
+/// Facts about the matching events a search page does not show, the first `shown` rows of
+/// `outcome` being shown: their count, the count per severity, the most frequent components
+/// with the number of distinct ones, and the first and last of them in file order as
+/// `[offset, time]`. Every figure is exact. `None` when nothing remains.
+pub fn remaining_summary(
+    index: &EventIndex,
+    outcome: &SearchOutcome,
+    shown: usize,
+    redactions: &mut Redactions,
+) -> Option<Value> {
+    let mut rest = outcome.rest.clone();
+    for &row in outcome.rows.iter().skip(shown) {
+        rest.add(index, row);
+    }
+    let (first, last) = rest.rows?;
+    let mut severities = serde_json::Map::new();
+    for (code, &n) in rest.severities.iter().enumerate() {
+        if n > 0 {
+            let key = severity_letter(severity_from_code(code as u8)).unwrap_or("none");
+            severities.insert(key.into(), json!(n));
+        }
+    }
+    let mut components: Vec<(u32, u64)> = rest.components.into_iter().collect();
+    let distinct = components.len();
+    components.sort_by_key(|&(id, n)| (std::cmp::Reverse(n), id));
+    let components: Vec<Value> = components
+        .into_iter()
+        .take(REMAINING_COMPONENTS)
+        .map(|(id, n)| {
+            let name = (id != NONE_U32).then(|| {
+                truncate(
+                    &redactions.clean(index.strings.get(id)),
+                    MAX_REMAINING_NAME_BYTES,
+                )
+                .0
+            });
+            json!([name, n])
+        })
+        .collect();
+    let bound = |row: usize| {
+        let view = index.event(row);
+        json!([offset_value(&view.id()), format_time(&view.time())])
+    };
+    Some(json!({
+        "events": rest.events,
+        "sev": severities,
+        "components": components,
+        "distinct_components": distinct,
+        "first": bound(first),
+        "last": bound(last),
+    }))
+}
+
+/// One-line text form of [`remaining_summary`].
+pub fn remaining_line(summary: &Value) -> String {
+    let sev: Vec<String> = summary["sev"]
+        .as_object()
+        .map(|m| m.iter().map(|(k, n)| format!("{k} {n}")).collect())
+        .unwrap_or_default();
+    let components: Vec<String> = summary["components"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|c| format!("{} {}", c[0].as_str().unwrap_or("-"), c[1]))
+                .collect()
+        })
+        .unwrap_or_default();
+    let time = |k: &str| summary[k][1].as_str().unwrap_or("-").to_owned();
+    format!(
+        "remaining: {} event(s); {}; {} component(s): {}; from {} to {}",
+        summary["events"],
+        sev.join(", "),
+        summary["distinct_components"],
+        components.join(", "),
+        time("first"),
+        time("last"),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -476,6 +560,7 @@ mod tests {
             candidates: rows as u64 + 10,
             query_hash: "0123456789abcdef".into(),
             next_cursor: Some(cursor_after("0123456789abcdef", rows - 1)),
+            rest: Default::default(),
             warnings: Vec::new(),
         }
     }

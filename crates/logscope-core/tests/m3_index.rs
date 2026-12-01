@@ -6,7 +6,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use logscope_core::engine::query::{
-    Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, SearchTarget, SortOrder,
+    Around, AttributeFilter, ComponentFilter, MatchMode, QuerySpec, Rest, SearchTarget, SortOrder,
     TermOperator,
 };
 use logscope_core::engine::{OpenOptions, open_index, search};
@@ -169,6 +169,19 @@ fn reference_matches(events: &[RefEvent], spec: &QuerySpec) -> Vec<(u64, u16)> {
         .collect()
 }
 
+/// The `rest` reported with each page describes exactly the rows of the pages after it.
+fn check_rests(opened: &logscope_core::engine::OpenedIndex, pages: &[(Vec<usize>, Rest)]) {
+    for (i, (_, rest)) in pages.iter().enumerate() {
+        let mut expected = Rest::default();
+        for (rows, _) in &pages[i + 1..] {
+            for &row in rows {
+                expected.add(&opened.index, row);
+            }
+        }
+        assert_eq!(rest, &expected, "rest of page {i}");
+    }
+}
+
 /// All pages of a query in the order returned.
 fn pages_in_any_order(
     opened: &logscope_core::engine::OpenedIndex,
@@ -177,6 +190,7 @@ fn pages_in_any_order(
     let cancel = CancelToken::new();
     let mut spec = spec.clone();
     let mut ids = Vec::new();
+    let mut pages = Vec::new();
     let matched;
     loop {
         let out = search(&opened.snapshot, &opened.index, &spec, &cancel).unwrap();
@@ -184,6 +198,7 @@ fn pages_in_any_order(
             let id: EventId = opened.index.event(*row).id();
             ids.push((id.byte_start, id.segment));
         }
+        pages.push((out.rows.clone(), out.rest.clone()));
         if let Some(c) = out.next_cursor {
             spec.cursor = Some(c);
             continue;
@@ -191,6 +206,7 @@ fn pages_in_any_order(
         matched = out.matched;
         break;
     }
+    check_rests(opened, &pages);
     (ids, matched)
 }
 
@@ -202,6 +218,7 @@ fn all_pages(
     let cancel = CancelToken::new();
     let mut spec = spec.clone();
     let mut ids = Vec::new();
+    let mut pages = Vec::new();
     let mut matched = None;
     loop {
         let out = search(&opened.snapshot, &opened.index, &spec, &cancel).unwrap();
@@ -214,11 +231,13 @@ fn all_pages(
             let id: EventId = opened.index.event(*row).id();
             ids.push((id.byte_start, id.segment));
         }
+        pages.push((out.rows.clone(), out.rest.clone()));
         match out.next_cursor {
             Some(c) => spec.cursor = Some(c),
             None => break,
         }
     }
+    check_rests(opened, &pages);
     assert!(
         ids.windows(2).all(|w| w[0] < w[1]),
         "pages must be ordered without duplicates"

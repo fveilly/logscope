@@ -15,7 +15,9 @@ use logscope_core::engine::query::{
     TermOperator,
 };
 use logscope_core::engine::rank::{GroupBy, RankSpec, rank};
-use logscope_core::engine::views::{PageState, evidence_item, fit_search_page, search_item};
+use logscope_core::engine::views::{
+    PageState, evidence_item, fit_search_page, remaining_line, remaining_summary, search_item,
+};
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index, search};
 use logscope_core::formats::{FormatRegistry, ParserConfig};
 use logscope_core::ingest::IngestOptions;
@@ -501,6 +503,7 @@ pub fn run_search(
 
     // The page shown may be cut by the byte cap; `fit_search_page` keeps the cursor exact.
     let render = |items: Vec<Value>, state: &PageState| -> Page {
+        let remaining = remaining_summary(&opened.index, &outcome, items.len(), &mut redactions);
         let mut warnings = warnings.clone();
         warnings.extend(state.warning.clone());
         let warnings = bounded_warnings(&warnings, &mut redactions);
@@ -517,6 +520,9 @@ pub fn run_search(
                 json!({"matched": outcome.matched, "candidates": outcome.candidates, "indexed": opened.index.len()}),
             );
             e.insert("next_cursor".into(), json!(cursor));
+            if let Some(remaining) = remaining {
+                e.insert("remaining".into(), remaining);
+            }
             e.insert("complete".into(), json!(complete));
             json_page(finish(e, &redactions, warnings), items, &limits)
         } else {
@@ -531,6 +537,9 @@ pub fn run_search(
             ];
             let lines: Vec<String> = items.iter().map(event_line).collect();
             let mut footer = Vec::new();
+            if let Some(remaining) = &remaining {
+                footer.push(remaining_line(remaining));
+            }
             if let Some(c) = &cursor {
                 footer.push(format!("next page: --cursor {c}"));
             }

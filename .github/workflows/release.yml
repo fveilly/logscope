@@ -43,7 +43,9 @@ jobs:
         if: matrix.linker
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+          # The C library headers are only recommended by the compiler package; the bundled
+          # SQLite (libsqlite3-sys) is compiled from C and needs them.
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
           echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=${{ matrix.linker }}" >> "$GITHUB_ENV"
       - name: Version
         run: |

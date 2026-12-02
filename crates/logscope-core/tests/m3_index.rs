@@ -423,6 +423,7 @@ fn index_matches_reference_scan_on_fixtures() {
         "syslog/iso.log",
         "chromium/chrome_debug.log",
         "ffmpeg/encode-progress.log",
+        "ffmpeg/progress-pipe.txt",
         "containers/docker-json.log",
         "containers/cri.log",
         "winevt/system.xml",

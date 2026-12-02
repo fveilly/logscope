@@ -30,6 +30,12 @@ pub enum Body {
     Json(serde_json::Value),
     /// Raw line (logcat buffer separators, for example).
     Raw(String),
+    /// Line of another format, with the time placeholders of `Clock::fill`. `component` is
+    /// what the format's backend reads as the component (empty when it has none).
+    Line { component: String, text: String },
+    /// Like `Line`, without a line terminator: the next record continues the same line
+    /// (the `<Event>` elements of a wevtutil export, for example).
+    Inline { component: String, text: String },
 }
 
 /// A record timestamped in milliseconds since the start of the incident.
@@ -58,6 +64,7 @@ impl Record {
                 .unwrap_or_default()
                 .to_owned(),
             Body::Raw(_) => String::new(),
+            Body::Line { component, .. } | Body::Inline { component, .. } => component.clone(),
         }
     }
 }
@@ -65,11 +72,11 @@ impl Record {
 /// Annotated evidence, located exactly in the generated file.
 #[derive(Debug, Clone, Serialize)]
 pub struct Evidence {
-    /// Line number (starting at 1).
+    /// Line number (starting at 1) of the record.
     pub line: u64,
-    /// Byte offset of the start of the line.
+    /// Byte offset of the start of the record: its line, or its element inside the line.
     pub byte_offset: u64,
-    /// Length of the line, without the `\n`.
+    /// Length of the record, without the `\n`.
     pub byte_len: u64,
     pub component: String,
     pub role: Role,

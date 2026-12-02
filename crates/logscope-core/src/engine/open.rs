@@ -47,7 +47,7 @@ pub struct OpenedIndex {
     pub load_ms: Option<u64>,
 }
 
-fn cache_key(snapshot: &Snapshot, options: &OpenOptions) -> CacheKey {
+fn cache_key(snapshot: &Snapshot, options: &OpenOptions, formats: &str) -> CacheKey {
     CacheKey::new(&CacheKeyInput {
         index_schema: INDEX_SCHEMA_VERSION,
         logscope_version: LOGSCOPE_VERSION,
@@ -56,6 +56,7 @@ fn cache_key(snapshot: &Snapshot, options: &OpenOptions) -> CacheKey {
         hint: options.ingest.hint,
         parser_config: &options.config,
         max_record_len: options.ingest.framing.max_record_len,
+        formats,
     })
 }
 
@@ -69,7 +70,7 @@ pub fn open_index(
     let started = Instant::now();
     let snapshot = Snapshot::from_file(path, cancel)?;
     let fingerprint_ms = started.elapsed().as_millis() as u64;
-    let key = cache_key(&snapshot, options);
+    let key = cache_key(&snapshot, options, &registry.fingerprint());
 
     let mut lookup = None;
     if let Some(cache) = &options.cache {

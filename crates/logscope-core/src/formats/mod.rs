@@ -10,6 +10,7 @@ pub mod ctest;
 pub mod diagnostics;
 pub mod docker;
 pub mod ffmpeg;
+pub mod ffmpeg_progress;
 pub mod header;
 pub mod hints;
 pub mod journald;
@@ -17,6 +18,7 @@ pub mod jsonl;
 pub mod junit;
 pub mod libtest;
 pub mod logcat;
+pub mod mapping;
 pub mod otlp;
 pub mod syslog;
 pub mod text;
@@ -192,7 +194,8 @@ impl FormatRegistry {
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
     /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file, Kubernetes CRI and Windows
     /// events (XML and JSON), OpenTelemetry logs (OTLP JSON), compiler diagnostics, test
-    /// reports (Rust test harness, CTest, JUnit XML) and Cargo/rustc JSON messages.
+    /// reports (Rust test harness, CTest, JUnit XML), Cargo/rustc JSON messages and FFmpeg's
+    /// `-progress` output.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -213,6 +216,7 @@ impl FormatRegistry {
             Arc::new(ctest::CtestBackend),
             Arc::new(junit::JunitBackend),
             Arc::new(cargo_json::CargoJsonBackend),
+            Arc::new(ffmpeg_progress::FfmpegProgressBackend),
         ] {
             registry
                 .register(backend)
@@ -238,6 +242,16 @@ impl FormatRegistry {
 
     pub fn ids(&self) -> Vec<&'static str> {
         self.backends.iter().map(|b| b.id()).collect()
+    }
+
+    /// Every backend as `id@version`: part of the index cache key, so that a mapping file
+    /// added, removed or changed (its version is its digest) never reuses a stale index.
+    pub fn fingerprint(&self) -> String {
+        self.backends
+            .iter()
+            .map(|b| format!("{}@{}", b.id(), b.version()))
+            .collect::<Vec<_>>()
+            .join(",")
     }
 
     /// Scores every backend; sorted by decreasing score, then by id.
@@ -428,7 +442,8 @@ mod tests {
                 "libtest",
                 "ctest",
                 "junit",
-                "cargo-json"
+                "cargo-json",
+                "ffmpeg-progress"
             ]
         );
     }

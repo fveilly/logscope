@@ -23,7 +23,7 @@ This document defines how LogScope measurements are produced and published (spec
 
 ### Known limits of the M0 corpus
 
-- Six synthetic incidents written by the author of the naive queries: an accepted design bias. Quality targets stay indicative until the conditions of spec section 15.1 are met (at least 25 incidents, at least 30 % from anonymised real captures, a separate validation set).
+- Synthetic incidents written by the author of the naive queries (six from M0; fifteen in M10 formats, [ADR-0039](adr/0039-m10-server-container-incidents.md) to [ADR-0042](adr/0042-m10-build-test-incidents.md)): an accepted design bias. Reports before M10 cover the first six. Quality targets stay indicative until the conditions of spec section 15.1 are met (at least 25 incidents, at least 30 % from anonymised real captures, a separate validation set).
 - The noise is stationary (no regime change); activity anomalies will be covered in M7.
 
 ## Baselines

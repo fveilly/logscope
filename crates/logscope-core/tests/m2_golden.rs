@@ -100,6 +100,7 @@ fn cases() -> Vec<Case> {
         case("syslog-iso", "syslog/iso.log"),
         case("chromium-debug", "chromium/chrome_debug.log"),
         case("ffmpeg-encode-progress", "ffmpeg/encode-progress.log"),
+        case("ffmpeg-progress-pipe", "ffmpeg/progress-pipe.txt"),
         case("docker-json", "containers/docker-json.log"),
         case("cri", "containers/cri.log"),
         case("winevt-xml", "winevt/system.xml"),

@@ -1,4 +1,6 @@
-//! The six annotated incidents of the initial corpus (spec M0 and section 15.1).
+//! The annotated incidents of the corpus (spec M0 and section 15.1): six Android and JSONL
+//! incidents from M0, then incidents in the M10 formats ([`servers`], [`media`],
+//! [`exports`], [`builds`]).
 //!
 //! Each incident combines deterministic background noise with injected events whose role
 //! (essential evidence, context, consequence, distractor) is annotated. The "naive" queries
@@ -11,6 +13,11 @@ use serde_json::json;
 use crate::model::{Body, Record, Role};
 use crate::noise::{JsonNoise, LogcatNoise, buffer_headers};
 use crate::render::Clock;
+
+mod builds;
+mod exports;
+mod media;
+mod servers;
 
 pub struct Incident {
     pub id: &'static str,
@@ -31,10 +38,11 @@ pub struct Incident {
 
 impl Incident {
     pub fn extension(&self) -> &'static str {
-        if self.format == "jsonl" {
-            "jsonl"
-        } else {
-            "log"
+        match self.format {
+            "jsonl" | "journald" | "winevt-json" | "otlp" | "cargo-json" => "jsonl",
+            "winevt" | "junit" => "xml",
+            "ffmpeg-progress" => "txt",
+            _ => "log",
         }
     }
 }
@@ -72,6 +80,40 @@ impl Script {
         self.0.push(Record {
             t_ms,
             body: Body::Json(value),
+            annotation: annotation.map(|(r, s)| (r, s.to_owned())),
+        });
+    }
+
+    fn line(
+        &mut self,
+        t_ms: u64,
+        component: &str,
+        text: impl Into<String>,
+        annotation: Option<(Role, &str)>,
+    ) {
+        self.0.push(Record {
+            t_ms,
+            body: Body::Line {
+                component: component.to_owned(),
+                text: text.into(),
+            },
+            annotation: annotation.map(|(r, s)| (r, s.to_owned())),
+        });
+    }
+
+    fn inline(
+        &mut self,
+        t_ms: u64,
+        component: &str,
+        text: impl Into<String>,
+        annotation: Option<(Role, &str)>,
+    ) {
+        self.0.push(Record {
+            t_ms,
+            body: Body::Inline {
+                component: component.to_owned(),
+                text: text.into(),
+            },
             annotation: annotation.map(|(r, s)| (r, s.to_owned())),
         });
     }
@@ -704,5 +746,20 @@ pub fn all() -> Vec<Incident> {
         hbbtv_info_only(),
         inconclusive_truncated(),
         jsonl_pool_exhaustion(),
+        servers::syslog_oom_kill(),
+        servers::journald_restart_loop(),
+        servers::docker_heap_crash(),
+        servers::cri_staging_dns(),
+        media::chromium_gpu_crash(),
+        media::ffmpeg_disk_full(),
+        media::ffmpeg_progress_live(),
+        exports::winevt_service_logon(),
+        exports::winevt_json_sql_log_full(),
+        exports::otlp_fraud_model(),
+        builds::gcc_missing_include(),
+        builds::libtest_port_in_use(),
+        builds::ctest_expired_cert(),
+        builds::junit_default_locale(),
+        builds::cargo_json_patch_break(),
     ]
 }

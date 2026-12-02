@@ -23,14 +23,19 @@ cargo build --release -p logscope-corpus
 ./target/release/logscope-corpus agentic-prompts      # writes bench-out/agentic/{prompts,workdir,runs}
 ```
 
-`workdir/` contains the six logs under neutral names (`logs/incident-01.log`...) and nothing else: the annotations and the corpus file names would give the answers away. Every run starts in that directory.
+`workdir/` contains the incident logs under neutral names (`logs/incident-01.log`...) and nothing else: the annotations and the corpus file names would give the answers away. Every run starts in that directory.
 
 ## Commands (Linux reference; same flags elsewhere)
 
 ```bash
 cd bench-out/agentic/workdir
 LS='mcp__plugin_logscope_logscope__open_investigation,mcp__plugin_logscope_logscope__rank_components,mcp__plugin_logscope_logscope__search_events,mcp__plugin_logscope_logscope__timeline,mcp__plugin_logscope_logscope__read_evidence'
-for i in i01-playback-freeze i02-drm-renewal i03-vendor-hdcp i04-hbbtv-info-only i05-inconclusive-truncated i06-jsonl-pool-exhaustion; do
+for i in i01-playback-freeze i02-drm-renewal i03-vendor-hdcp i04-hbbtv-info-only i05-inconclusive-truncated i06-jsonl-pool-exhaustion \
+         i07-syslog-oom-kill i08-journald-restart-loop i09-docker-heap-crash i10-cri-staging-dns \
+         i11-chromium-gpu-crash i12-ffmpeg-disk-full i13-ffmpeg-progress-live \
+         i14-winevt-service-logon i15-winevt-json-sql-log-full i16-otlp-fraud-model \
+         i17-gcc-missing-include i18-libtest-port-in-use i19-ctest-expired-cert \
+         i20-junit-default-locale i21-cargo-json-patch-break; do
   p="$(cat ../prompts/$i.md)"
   claude -p "$p" --output-format stream-json --verbose --max-turns 40 \
     --strict-mcp-config --allowedTools "Read,Grep,Glob,Bash" > ../runs/$i.native.jsonl

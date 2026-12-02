@@ -148,7 +148,7 @@ pub fn progress(s: &[u8]) -> Option<Vec<(&'static str, AttrValue<'static>)>> {
     let mut fields = Vec::new();
     let mut rest = text;
     while let Some(eq) = rest.find('=') {
-        // The key is the last word before `=` (the final report puts an `L` after fps).
+        // The key is the last word before `=`; the final report writes `L` before `size`.
         let key = rest[..eq].split_whitespace().last().unwrap_or("");
         let after = rest[eq + 1..].trim_start();
         let end = after.find(' ').unwrap_or(after.len());
@@ -160,10 +160,9 @@ pub fn progress(s: &[u8]) -> Option<Vec<(&'static str, AttrValue<'static>)>> {
                 .parse::<i64>()
                 .ok()
                 .map(|v| ("frame", AttrValue::Int(v))),
-            // The last report marks fps with a trailing `L`.
-            "fps" => num(value.trim_end_matches('L')).map(|v| ("fps", AttrValue::Float(v))),
+            "fps" => num(value).map(|v| ("fps", AttrValue::Float(v))),
             "q" => num(value).map(|v| ("q", AttrValue::Float(v))),
-            "size" => value
+            "size" | "Lsize" => value
                 .strip_suffix("KiB")
                 .or_else(|| value.strip_suffix("kB"))
                 .and_then(num)
@@ -216,7 +215,7 @@ impl FormatBackend for FfmpegBackend {
     }
 
     fn version(&self) -> &'static str {
-        "1"
+        "2"
     }
 
     fn probe(&self, sample: &[u8]) -> DetectionResult {
@@ -398,11 +397,18 @@ mod tests {
         assert_eq!(get("speed"), Some(AttrValue::Float(1.02)));
         assert_eq!(get("drop"), Some(AttrValue::Int(2)));
         assert_eq!(get("elapsed_s"), Some(AttrValue::Float(9.8)));
-        let last =
-            progress(b"frame=  250 fps= 25 L q=-1.0 size=N/A time=N/A bitrate=N/A speed=N/A")
-                .unwrap();
-        assert!(last.iter().all(|(k, _)| *k != "size_kib" && *k != "time_s"));
+        // The last report, as `print_report` writes it (`fftools/ffmpeg.c`, 7.1).
+        let last = progress(b"frame=  250 fps= 25 q=-1.0 Lsize=    3100KiB time=00:00:10.00 bitrate=2539.5kbits/s speed=1.01x    ").unwrap();
+        assert!(last.contains(&("size_kib", AttrValue::Float(3100.0))));
         assert!(last.contains(&("q", AttrValue::Float(-1.0))));
+        let unknown =
+            progress(b"frame=  250 fps= 25 q=-1.0 Lsize=N/A time=N/A bitrate=N/A speed=N/A")
+                .unwrap();
+        assert!(
+            unknown
+                .iter()
+                .all(|(k, _)| *k != "size_kib" && *k != "time_s")
+        );
         assert!(progress(b"frame rate is 25").is_none());
     }
 

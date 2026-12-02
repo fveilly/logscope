@@ -197,9 +197,20 @@ impl FormatBackend for JunitBackend {
         if suites == 0 || cases == 0 {
             return DetectionResult::new(0.0, "no testsuite/testcase element");
         }
+        // Text after the root element's end tag is not part of the report. Text inside it is
+        // character data of the document.
+        let root_end = [&b"</testsuites>"[..], b"</testsuite>"]
+            .iter()
+            .filter_map(|t| memchr::memmem::rfind(head, t).map(|p| p + t.len()))
+            .max()
+            .unwrap_or(head.len());
+        let after = head[root_end..]
+            .iter()
+            .filter(|b| !b.is_ascii_whitespace())
+            .count();
         DetectionResult::new(
-            0.98,
-            format!("{cases} <testcase> element(s) in a JUnit report"),
+            0.98 * root_end as f32 / (root_end + after) as f32,
+            format!("{cases} <testcase> element(s) in a JUnit report, {after} byte(s) after it"),
         )
     }
 

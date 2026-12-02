@@ -49,8 +49,11 @@ spikes/hooks/          hooks spike protocol
 | CTest | `ctest` | `N/M Test #k: name .... outcome  x sec` lines and the `% tests passed` summary | one event per test; failures, timeouts and exceptions are errors; `test.outcome`, `test.number`, `test.seconds` |
 | JUnit XML | `junit` | XML with `<testsuite>` and `<testcase>` elements (CTest, Surefire, Gradle, pytest) | one event per test case; failure and error elements are errors, their message and text (CDATA) in the message; suite timestamp as a partial time |
 | FFmpeg | `ffmpeg` | banner, `[name @ 0x...]` contexts, progress reports | each `\r` progress report is an event with `frame`, `fps`, `q`, `size_kib`, `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`; context as component; `[level]` and time prefixes when enabled |
+| FFmpeg `-progress` | `ffmpeg-progress` | `key=value` blocks ending in `progress=continue` or `progress=end` (`-progress pipe:1`) | one event per block with the same numeric fields as the `\r` reports and `progress`; an unfinished block is partial ([ADR-0036](docs/adr/0036-ffmpeg-progress-and-command-profiles.md)) |
 
-When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.
+When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`, `cargo test`, `gcc`, `gradle`, `ctest`, see [ADR-0036](docs/adr/0036-ffmpeg-progress-and-command-profiles.md)) only breaks ties.
+
+Other line formats can be declared in a TOML mapping file (one regular expression with named groups for time, severity, component, ids and message), read from the user's `formats/` directory, or from the project's `.logscope/formats/` once the user trusts each file with `logscope formats trust` (pinned to its digest); see [docs/backend-authoring.md](docs/backend-authoring.md) and [ADR-0037](docs/adr/0037-declarative-formats-trust-and-conformance.md).
 
 ## Usage
 
@@ -67,6 +70,10 @@ logscope search android.log -t buffer --sort relevance      # severe, rare, firs
 # Components ranked against symptoms, profiles and anchors; part of the top-k is exploratory.
 logscope rank android.log -t "freeze,no key" -p android.playback --anchor 9f2c41ab07d3:1048576
 logscope profiles
+
+# Formats: built-in ones and mapping files with their status; trust a reviewed project file.
+logscope formats
+logscope formats trust .logscope/formats/acme.toml
 
 # Time window around anchors: compact (repetitions grouped), raw, or summary (metrics,
 # state transitions, first errors, gaps).
@@ -144,7 +151,7 @@ name = "internal_host"
 pattern = '\b[a-z0-9-]+\.corp\.example\b'
 ```
 
-A project can add redaction rules in `.logscope/redaction.toml` (`[[rules]]`, same fields); they can only add masking. User profiles go in `profiles/` next to `config.toml` (or `LOGSCOPE_PROFILES_DIR`); see `crates/logscope-core/profiles/` for the format. A `[[metrics]]` entry may declare `critical_below`/`critical_above`, and a `[[transitions]]` entry a `critical` list of states.
+A project can add redaction rules in `.logscope/redaction.toml` (`[[rules]]`, same fields); they can only add masking. User mapping files go in `formats/` next to `config.toml` (or `LOGSCOPE_FORMATS_DIR`); project ones in `.logscope/formats/` are read only once trusted ([docs/backend-authoring.md](docs/backend-authoring.md)). User profiles go in `profiles/` next to `config.toml` (or `LOGSCOPE_PROFILES_DIR`); see `crates/logscope-core/profiles/` for the format. A `[[metrics]]` entry may declare `critical_below`/`critical_above`, and a `[[transitions]]` entry a `critical` list of states.
 
 ## Platforms
 

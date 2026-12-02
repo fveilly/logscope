@@ -10,7 +10,8 @@
 
 use std::sync::LazyLock;
 
-use logscope_model::Severity;
+use logscope_model::time::{ClockId, PartialTime, RolloverTracker};
+use logscope_model::{EventTime, Severity};
 use regex::Regex;
 
 /// Time read from a header.
@@ -187,7 +188,7 @@ fn leading_time(text: &str) -> Option<(HeaderTime, usize, Layout)> {
     None
 }
 
-fn severity_word(word: &str) -> Option<Severity> {
+pub(super) fn severity_word(word: &str) -> Option<Severity> {
     let w = word.trim_matches(|c: char| matches!(c, '[' | ']' | '(' | ')' | ',' | ':' | '<' | '>'));
     match w.to_ascii_lowercase().as_str() {
         "trace" | "finest" | "finer" | "verbose" => Some(Severity::Trace),
@@ -245,6 +246,41 @@ fn tokens(text: &str, offset: usize, limit: usize) -> Vec<(usize, usize, &str)> 
         }
     }
     out
+}
+
+/// Event time of a header time. A local time goes through `tracker` (rollover of the
+/// month, no year invented); the year it carries, if any, is returned for the `time.year`
+/// attribute.
+pub(super) fn event_time(
+    time: HeaderTime,
+    tracker: &mut RolloverTracker,
+) -> (EventTime, Option<i16>) {
+    match time {
+        HeaderTime::Absolute { unix_nanos } => (EventTime::Absolute { unix_nanos }, None),
+        HeaderTime::Local {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            second,
+            nanos,
+        } => {
+            let time = match PartialTime::from_date_time(
+                ClockId::SOURCE_WALL,
+                month,
+                day,
+                hour,
+                minute,
+                second,
+                nanos,
+            ) {
+                Ok(p) => EventTime::Partial(tracker.apply(p)),
+                Err(_) => EventTime::Unknown,
+            };
+            (time, year)
+        }
+    }
 }
 
 /// Recognises the header of one line. `None` when no timestamp layout matches.

@@ -39,6 +39,13 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0033](0033-test-report-backends.md) | Test report backends (M10e, part 2) | Accepted |
 | [0034](0034-cargo-json-cmake-ninja-javac.md) | Cargo JSON messages, CMake, Ninja and javac (M10e, part 3) | Accepted |
 | [0035](0035-gradle-kotlin-diagnostics.md) | Gradle and Kotlin diagnostics (M10e, part 4) | Accepted |
+| [0036](0036-ffmpeg-progress-and-command-profiles.md) | FFmpeg `-progress` output and command profiles (M10f, part 1) | Accepted |
+| [0037](0037-declarative-formats-trust-and-conformance.md) | Declarative line formats, trust of project mapping files, and conformance tests (M10) | Accepted |
+| [0038](0038-fallback-tests-and-document-coverage.md) | Fallback tests for every backend, and document coverage in probes (M10) | Accepted |
+| [0039](0039-m10-server-container-incidents.md) | Corpus incidents in syslog, journald, Docker and CRI formats (M10) | Accepted |
+| [0040](0040-m10-media-incidents.md) | Corpus incidents in Chromium and FFmpeg formats, and the last FFmpeg report (M10) | Accepted |
+| [0041](0041-m10-event-export-incidents.md) | Corpus incidents in Windows event and OpenTelemetry exports (M10) | Accepted |
+| [0042](0042-m10-build-test-incidents.md) | Corpus incidents in build and test formats, and padded CTest numbers (M10) | Accepted |
 
 ## Template
 

@@ -40,7 +40,7 @@ M10b covers two sources common in media investigations: the native log of Chrome
 - **Progress reports:** each one ends with `\r` (the last with `\n`).
   - Every report of a complete line becomes its own event, at its own byte offset inside the line, so the events still cover the whole line.
   - The component is `progress` and the severity info.
-  - Fields become attributes: `frame`, `fps` (the `L` of the last report removed), `q`, `size_kib` (`KiB`, or `kB` in older versions), `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`, `elapsed_s`; `N/A` values are left out.
+  - Fields become attributes: `frame`, `fps`, `q`, `size_kib` (`KiB`, or `kB` in older versions; `Lsize` in the last report, corrected in version 2 of the backend, see [ADR-0040](0040-m10-media-incidents.md)), `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`, `elapsed_s`; `N/A` values are left out.
   - Comparisons (ADR-0025) see them as numbers of a shared pattern: a speed that collapses or drops that appear show as value changes, while `frame`, `time_s` and `size_kib` only grow and are skipped as counters.
 - **Long or interrupted lines:** a line longer than the framing limit is kept as its segments, unsplit: they share the line's start offset, so their reports cannot be given offsets of their own. An unterminated last line (an interrupted encode) is split when it is at most 4 KiB.
 - **Other lines:** banner, input and output descriptions and every other line are text events.

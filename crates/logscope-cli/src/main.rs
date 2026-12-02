@@ -7,6 +7,7 @@
 //! wrapped command's code (spec section 11.4).
 
 mod analysis;
+mod formats;
 mod hook;
 mod outcome;
 mod run;
@@ -54,6 +55,9 @@ enum Command {
     Merge(Box<analysis::MergeArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
+    /// Formats: the built-in ones and the mapping files, with the trust of project mapping
+    /// files (`trust`, `untrust`).
+    Formats(formats::FormatsArgs),
     /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
     /// command's code (125/126/127: wrapper failure, not executable, not found).
     Run(Box<run::RunArgs>),
@@ -235,13 +239,13 @@ fn main() -> ExitCode {
             };
         }
     };
-    let registry = FormatRegistry::with_builtin();
     let cancel = CancelToken::new();
     match &cli.command {
         Command::Version => return print(&format!("logscope {VERSION}\n")),
         Command::Mcp => return run_mcp(),
         _ => {}
     }
+    let registry = formats::format_registry();
     if let Command::Hook(args) = &cli.command {
         if args.event == hook::HookEvent::Explain {
             if let Err(e) = setup() {
@@ -280,6 +284,7 @@ fn main() -> ExitCode {
             Command::Compare(a) => a.output.json,
             Command::Merge(a) => a.output.json,
             Command::Profiles(o) => o.json,
+            Command::Formats(a) => a.json,
             Command::Captures(c) => match &c.action {
                 run::CapturesAction::List { json, .. }
                 | run::CapturesAction::Status { json, .. }
@@ -319,6 +324,13 @@ fn main() -> ExitCode {
                 };
             }
         },
+        Command::Formats(args) => {
+            return match formats::run_formats(args) {
+                Ok(text) if text.ends_with('\n') => print(&text),
+                Ok(text) => print(&format!("{text}\n")),
+                Err(e) => report_error(&e, args.json),
+            };
+        }
         Command::Captures(args) => {
             let json_output = match &args.action {
                 run::CapturesAction::List { json, .. }

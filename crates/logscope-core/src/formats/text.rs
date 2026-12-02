@@ -8,12 +8,10 @@
 //! attached to the previous event (stack traces) without changing any byte (inner line
 //! terminators are kept).
 
-use logscope_model::time::{ClockId, PartialTime, RolloverTracker};
-use logscope_model::{
-    AttrValue, Error, EventTime, LineRange, ParseQuality, ParsedEvent, RawSpan, Result,
-};
+use logscope_model::time::RolloverTracker;
+use logscope_model::{AttrValue, Error, LineRange, ParseQuality, ParsedEvent, RawSpan, Result};
 
-use super::header::{HeaderTime, parse_header};
+use super::header::{event_time, parse_header};
 use super::{DetectionResult, EventParser, EventSink, FormatBackend, ParserConfig};
 use crate::ingest::InputRecord;
 
@@ -112,34 +110,11 @@ impl TextParser {
         };
         let mut attributes: Vec<(&str, AttrValue<'_>)> = Vec::new();
         if let Some(h) = &header {
-            event.time = match h.time {
-                HeaderTime::Absolute { unix_nanos } => EventTime::Absolute { unix_nanos },
-                HeaderTime::Local {
-                    year,
-                    month,
-                    day,
-                    hour,
-                    minute,
-                    second,
-                    nanos,
-                } => {
-                    if let Some(year) = year {
-                        attributes.push(("time.year", AttrValue::Int(i64::from(year))));
-                    }
-                    match PartialTime::from_date_time(
-                        ClockId::SOURCE_WALL,
-                        month,
-                        day,
-                        hour,
-                        minute,
-                        second,
-                        nanos,
-                    ) {
-                        Ok(p) => EventTime::Partial(self.tracker.apply(p)),
-                        Err(_) => EventTime::Unknown,
-                    }
-                }
-            };
+            let (time, year) = event_time(h.time, &mut self.tracker);
+            event.time = time;
+            if let Some(year) = year {
+                attributes.push(("time.year", AttrValue::Int(i64::from(year))));
+            }
             event.severity = h.severity;
             event.native_severity = h.native_severity;
             event.component = h.component;
@@ -210,7 +185,7 @@ impl EventParser for TextParser {
 mod tests {
     use super::*;
     use crate::ingest::{FramingOptions, frame};
-    use logscope_model::CancelToken;
+    use logscope_model::{CancelToken, EventTime};
     use std::path::Path;
 
     #[derive(Default)]

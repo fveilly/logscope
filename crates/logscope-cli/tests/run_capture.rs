@@ -739,3 +739,32 @@ fn gradle_preview_is_at_least_20_percent_smaller() {
         out.stdout
     );
 }
+
+/// M10 acceptance for FFmpeg's `-progress` output: a 40-report stream on stdout.
+#[test]
+fn ffmpeg_progress_preview_is_at_least_20_percent_smaller() {
+    let d = dirs();
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/ffmpeg/progress-pipe.txt");
+    let raw = std::fs::read(&fixture).unwrap();
+    let file = d.project.join("progress.txt");
+    std::fs::write(&file, &raw).unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        ("cmd", vec!["/C", "type", path.as_str()])
+    } else {
+        ("cat", vec![path.as_str()])
+    };
+    let mut argv = vec!["run", "--", program];
+    argv.extend(&args);
+    let out = logscope(&d.project, &d.home, &argv);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    assert!(out.stdout.contains("ffmpeg-progress"), "{}", out.stdout);
+    assert!(
+        out.stdout.len() * 10 <= raw.len() * 8,
+        "preview {} bytes for {} raw:\n{}",
+        out.stdout.len(),
+        raw.len(),
+        out.stdout
+    );
+}

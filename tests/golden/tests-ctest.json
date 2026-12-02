@@ -397,7 +397,7 @@
   "fixture": "tests/ctest.txt",
   "report": {
     "backend": "ctest",
-    "backend_version": "1",
+    "backend_version": "2",
     "candidates": [
       {
         "id": "ctest",
@@ -436,6 +436,11 @@
       },
       {
         "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg-progress",
         "score": "0.000",
         "variant": null
       },

@@ -7,6 +7,8 @@
 //! - `33% tests passed, 2 tests failed out of 3`: one event with the counts, an error when
 //!   any test failed.
 //!
+//! With ten tests or more, CTest pads the counts and the test number (` 1/12 Test  #1:`).
+//!
 //! `Start` lines, the project line and the lists after the summary are unparsed.
 
 use std::ops::Range;
@@ -28,7 +30,9 @@ fn result_line(line: &[u8]) -> Option<ResultLine> {
     if slash == 0 || !s[..slash].trim_start().bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let hash = s.find(" Test #")? + 7;
+    // `Test #2:`, or `Test  #2:` when the largest test number has more digits.
+    let rest = s[s.find(" Test ")? + 6..].trim_start_matches(' ');
+    let hash = s.len() - rest.strip_prefix('#')?.len();
     let colon = s[hash..].find(": ")? + hash;
     let number: i64 = s[hash..colon].parse().ok()?;
     let name_start = colon + 2;
@@ -77,7 +81,7 @@ impl FormatBackend for CtestBackend {
     }
 
     fn version(&self) -> &'static str {
-        "1"
+        "2"
     }
 
     fn probe(&self, sample: &[u8]) -> DetectionResult {
@@ -197,6 +201,9 @@ mod tests {
             summary_line(b"33% tests passed, 2 tests failed out of 3"),
             Some((2, 3))
         );
+        let l = b" 1/12 Test  #1: parser_unit ......................   Passed    0.01 sec";
+        let (n, name, _, _) = result_line(l).unwrap();
+        assert_eq!((n, &l[name]), (1, &b"parser_unit"[..]));
         assert!(result_line(b"    Start 1: unit_ok").is_none());
         assert!(result_line(b"Test project C:/x/build").is_none());
     }

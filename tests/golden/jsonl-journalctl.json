@@ -127,6 +127,11 @@
         "variant": null
       },
       {
+        "id": "ffmpeg-progress",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "junit",
         "score": "0.000",
         "variant": null

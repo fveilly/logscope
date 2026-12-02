@@ -107,7 +107,7 @@
     "candidates": [
       {
         "id": "otlp",
-        "score": "0.990",
+        "score": "0.979",
         "variant": null
       },
       {
@@ -152,6 +152,11 @@
       },
       {
         "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg-progress",
         "score": "0.000",
         "variant": null
       },

@@ -9,6 +9,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index};
+use logscope_core::formats::mapping::{TRUST_FILE, registry_with_mappings};
 use logscope_core::formats::{FormatRegistry, ParserConfig};
 use logscope_core::ingest::{IngestOptions, QuickKey};
 use logscope_core::profiles::{ProfileSet, default_profiles_dir};
@@ -291,10 +292,17 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 impl ServerState {
     pub fn new(config: Config) -> Self {
         let cache = IndexCache::new(config.state_dir.join("index"));
+        // Built-in formats, user mapping files and the project's trusted ones; the server
+        // reads the trust store, never writes it (ADR-0037).
+        let formats = registry_with_mappings(
+            config.roots.first().map(|r| r.canonical.as_path()),
+            Some(&config.state_dir.join(TRUST_FILE)),
+        )
+        .0;
         Self {
             profiles: ProfileSet::load(config.profiles_dir.as_deref()),
             config,
-            formats: FormatRegistry::with_builtin(),
+            formats,
             cache,
             registry: Mutex::new(None),
             sessions: Mutex::new(Vec::new()),

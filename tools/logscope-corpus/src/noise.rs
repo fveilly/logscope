@@ -1,4 +1,5 @@
-//! Realistic background noise: Android TV box (logcat threadtime) and HTTP service (JSONL).
+//! Realistic background noise: Android TV box (logcat threadtime), HTTP service (JSONL) and
+//! the line formats of the M10 incidents ([`LineNoise`]).
 //!
 //! The noise deliberately contains unrelated errors and warnings (Bluetooth, audio
 //! underruns, SSL), harmless unknown vendor tags and repetitions, so that a naive ranking
@@ -9,7 +10,7 @@ use serde_json::json;
 use crate::model::{Body, Record};
 use crate::rng::Rng;
 
-/// Logcat noise source. In templates: `#` = integer < 10000, `%` = 8 hex digits,
+/// Logcat noise source. In templates (see [`fill`]): `#` = integer < 10000, `%` = 8 hex digits,
 /// `@` = integer < 100.
 struct Source {
     pid: u32,
@@ -193,7 +194,8 @@ const SOURCES: &[Source] = &[
     },
 ];
 
-fn fill(template: &str, rng: &mut Rng) -> String {
+/// Fills a template: `#` = integer < 10000, `%` = 8 hex digits, `@` = integer < 100.
+pub fn fill(template: &str, rng: &mut Rng) -> String {
     let mut out = String::with_capacity(template.len() + 16);
     for c in template.chars() {
         match c {
@@ -344,6 +346,45 @@ impl JsonNoise {
                 return out;
             }
             out.push(record);
+        }
+    }
+}
+
+/// Noise of another line format: `make` returns the component and the line (with the time
+/// placeholders of `render::Clock::fill`), at an interval drawn in `gap_ms`.
+pub struct LineNoise<F> {
+    rng: Rng,
+    t_ms: u64,
+    gap_ms: (u64, u64),
+    make: F,
+}
+
+impl<F: FnMut(&mut Rng) -> (&'static str, String)> LineNoise<F> {
+    pub fn new(seed: u64, gap_ms: (u64, u64), make: F) -> Self {
+        Self {
+            rng: Rng::new(seed),
+            t_ms: 0,
+            gap_ms,
+            make,
+        }
+    }
+
+    /// Noise up to `end_ms` (excluded).
+    pub fn until(mut self, end_ms: u64) -> Vec<Record> {
+        let mut out = Vec::new();
+        loop {
+            self.t_ms += self.rng.range(self.gap_ms.0, self.gap_ms.1);
+            if self.t_ms >= end_ms {
+                return out;
+            }
+            let (component, text) = (self.make)(&mut self.rng);
+            out.push(Record::noise(
+                self.t_ms,
+                Body::Line {
+                    component: component.to_owned(),
+                    text,
+                },
+            ));
         }
     }
 }

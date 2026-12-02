@@ -182,9 +182,25 @@ impl FormatBackend for WinevtBackend {
             return DetectionResult::new(0.0, "no <Event> element of the Windows event schema");
         }
         let share = (with_ns.min(systems) as f32 / events as f32).min(1.0);
+        // Share of the sample inside `<Event>` elements, against non-blank bytes outside.
+        let (mut inside, mut outside, mut i) = (0, 0, 0);
+        let non_blank = |s: &[u8]| s.iter().filter(|b| !b.is_ascii_whitespace()).count();
+        while let Some(p) = memchr::memmem::find(&sample[i..], b"<Event ") {
+            let start = i + p;
+            let end = memchr::memmem::find(&sample[start..], END)
+                .map_or(sample.len(), |e| start + e + END.len());
+            outside += non_blank(&sample[i..start]);
+            inside += end - start;
+            i = end;
+        }
+        outside += non_blank(&sample[i..]);
+        let cover = inside as f32 / (inside + outside) as f32;
         DetectionResult::new(
-            0.98 * share,
-            format!("{events} <Event> element(s), {with_ns} with the Windows event namespace"),
+            0.98 * share * cover,
+            format!(
+                "{events} <Event> element(s), {with_ns} with the Windows event namespace, \
+                 {outside} byte(s) outside them"
+            ),
         )
     }
 
@@ -420,5 +436,8 @@ mod tests {
         assert!(WinevtBackend.probe(EVENT).score > 0.9);
         assert_eq!(WinevtBackend.probe(b"<Event><System/></Event>").score, 0.0);
         assert_eq!(WinevtBackend.probe(b"plain text\n").score, 0.0);
+        let mut quoted = b"plain text\n".repeat(EVENT.len() / 3);
+        quoted.extend_from_slice(EVENT);
+        assert!(WinevtBackend.probe(&quoted).score < 0.3);
     }
 }

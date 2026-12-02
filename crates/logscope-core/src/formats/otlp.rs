@@ -139,6 +139,73 @@ pub fn record_ranges(doc: &[u8]) -> Vec<(usize, usize)> {
 }
 
 /// Log records of a document with their resource and scope, in document order.
+/// Length of the JSON value starting at `s[0]`, if it ends in `s`.
+fn value_len(s: &[u8]) -> Option<usize> {
+    let (mut depth, mut in_string, mut escape) = (0usize, false, false);
+    for (i, b) in s.iter().enumerate() {
+        if in_string {
+            match (escape, b) {
+                (true, _) => escape = false,
+                (false, b'\\') => escape = true,
+                (false, b'"') => in_string = false,
+                _ => {}
+            }
+            continue;
+        }
+        match b {
+            b'"' => in_string = true,
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some(i + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Bytes of the sample inside OTLP documents, and other non-blank bytes. A complete document
+/// counts when it is valid JSON naming `resourceLogs`; one cut by the end of the sample when
+/// it names `resourceLogs`.
+fn coverage(sample: &[u8]) -> (usize, usize) {
+    let is_otlp = |d: &[u8]| memchr::memmem::find(d, b"\"resourceLogs\"").is_some();
+    let (mut inside, mut outside) = (0, 0);
+    let mut i = 0;
+    while i < sample.len() {
+        if sample[i].is_ascii_whitespace() {
+            i += 1;
+        } else if sample[i] != b'{' {
+            // Stray text, up to the next document or line end, as the parser cuts it.
+            let n = sample[i..]
+                .iter()
+                .position(|b| matches!(b, b'{' | b'\n'))
+                .unwrap_or(sample.len() - i);
+            outside += n;
+            i += n;
+        } else if let Some(n) = value_len(&sample[i..]) {
+            let doc = &sample[i..i + n];
+            if is_otlp(doc) && serde_json::from_slice::<Value>(doc).is_ok() {
+                inside += n;
+            } else {
+                outside += n;
+            }
+            i += n;
+        } else {
+            let rest = sample.len() - i;
+            if is_otlp(&sample[i..]) {
+                inside += rest;
+            } else {
+                outside += rest;
+            }
+            break;
+        }
+    }
+    (inside, outside)
+}
+
 fn records(doc: &Value) -> Vec<(&Value, &Value, &Map<String, Value>)> {
     let mut out = Vec::new();
     for rl in doc
@@ -192,9 +259,13 @@ impl FormatBackend for OtlpBackend {
         if docs == 0 || records == 0 {
             return DetectionResult::new(0.0, "no resourceLogs/logRecords");
         }
+        let (inside, outside) = coverage(sample);
         DetectionResult::new(
-            0.99,
-            format!("{docs} OTLP logs document(s), {records} logRecords array(s)"),
+            0.99 * inside as f32 / (inside + outside).max(1) as f32,
+            format!(
+                "{docs} OTLP logs document(s), {records} logRecords array(s), \
+                 {outside} byte(s) outside valid documents"
+            ),
         )
     }
 
@@ -510,6 +581,19 @@ mod tests {
         assert_eq!(r.len(), 2);
         assert_eq!(&doc[r[1].0..r[1].1], br#"{"a":[1,{"b":2}]}"#);
         assert!(record_ranges(br#"{"logRecords":null,"x":[{}]}"#).is_empty());
+    }
+
+    #[test]
+    fn coverage_counts_valid_documents_only() {
+        let doc = br#"{"resourceLogs":[{"scopeLogs":[{"logRecords":[]}]}]}"#;
+        assert_eq!(coverage(doc), (doc.len(), 0));
+        let mut mixed = doc.to_vec();
+        mixed.extend_from_slice(b"\nplain text\n");
+        assert_eq!(coverage(&mixed), (doc.len(), 10));
+        // Text inside a document makes it invalid; a cut document still counts.
+        let broken = br#"{"resourceLogs":[ plain text ]}"#;
+        assert_eq!(coverage(broken), (0, broken.len()));
+        assert_eq!(coverage(&doc[..20]), (20, 0));
     }
 
     #[test]

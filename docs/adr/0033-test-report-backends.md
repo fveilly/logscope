@@ -13,7 +13,7 @@ After builds, test runs are the commands `logscope run` captures most. Read as t
   - a `failures:` section with one `---- tests::broken stdout ----` block per failed test, holding `thread 'tests::broken' (44708) panicked at src\lib.rs:17:9:` and the panic message;
   - the list of failed names, then `test result: FAILED. 1 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s`.
 - **CTest 4.1:**
-  - `2/4 Test #2: integration_fail .................***Failed    0.02 sec`, with `Passed`, `***Failed`, `***Timeout` and `***Not Run (Disabled)` outcomes;
+  - `2/4 Test #2: integration_fail .................***Failed    0.02 sec`, with `Passed`, `***Failed`, `***Timeout` and `***Not Run (Disabled)` outcomes (with ten tests or more, CTest pads the number: ` 1/12 Test  #1:`, read since [ADR-0042](0042-m10-build-test-incidents.md));
   - `33% tests passed, 2 tests failed out of 3`, then lists of failed and skipped tests.
 - **JUnit XML (CTest `--output-junit`):**
   - pretty-printed with CRLF, attributes of `<testsuite>` on separate lines;

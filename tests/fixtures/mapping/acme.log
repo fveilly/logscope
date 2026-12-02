@@ -1,0 +1,9 @@
+acme-service 3.2.1 starting
+2026-12-02T10:00:00.120Z I app.Main[812:1] listening on :8080
+2026-12-02T10:00:01.004Z D net.Pool[812:7] req=r-1001 connection opened to db-1
+2026-12-02T10:00:01.950Z W net.Pool[812:7] req=r-1001 slow query: 920 ms
+2026-12-02T10:00:02.311Z E api.Orders[812:9] req=r-1002 order lookup failed: timeout after 5000 ms
+	at api.Orders.lookup(Orders.java:88)
+	at api.Router.dispatch(Router.java:41)
+2026-12-02T10:00:02.400Z I api.Orders[812:9] req=r-1002 retry scheduled
+2026-12-02T10:00:03.000Z X api.Orders[812:9] unknown level letter

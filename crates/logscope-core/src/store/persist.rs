@@ -43,6 +43,8 @@ pub struct CacheKeyInput<'a> {
     pub hint: Option<&'a str>,
     pub parser_config: &'a ParserConfig,
     pub max_record_len: usize,
+    /// [`crate::formats::FormatRegistry::fingerprint`].
+    pub formats: &'a str,
 }
 
 /// BLAKE3 digest of the key input.

@@ -9,6 +9,6 @@ Press [q] to stop, [?] for help
 [h264 @ 0x55d5c0a1b2c0] [warning] mmco: unref short failure
 frame=   50 fps= 25 q=28.0 size=     512KiB time=00:00:02.00 bitrate=2097.2kbits/s speed=   1x    frame=  100 fps= 24 q=28.0 size=    1024KiB time=00:00:04.00 bitrate=2097.2kbits/s speed=0.96x    frame=  150 fps= 12 q=28.0 size=    1536KiB time=00:00:06.00 bitrate=2097.2kbits/s dup=0 drop=3 speed=0.48x    
 [hevc @ 0x55d5c0a1b3d0] [error] Error while decoding frame
-frame=  500 fps= 20 L q=-1.0 size=    5120KiB time=00:00:20.00 bitrate=2097.2kbits/s speed= 0.8x elapsed=0:00:25.00    
+frame=  500 fps= 20 q=-1.0 Lsize=    5120KiB time=00:00:20.00 bitrate=2097.2kbits/s speed= 0.8x elapsed=0:00:25.00    
 video:5000KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.5%
 10:00:01.123 [AVIOContext @ 0x55d5c0a1b4e0] [info] Statistics: 524288 bytes read, 0 seeksframe=  600 fps= 20 q=28.0 size=    6144KiB time=00:00:24.00 bitrate=2097.2kbits/s speed=0.8x    

@@ -1,0 +1,1238 @@
+{
+  "case": "ffmpeg-progress-pipe",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "drop": 0,
+        "dup": 0,
+        "fps": 0.0,
+        "frame": 0,
+        "progress": "continue",
+        "q": 0.0,
+        "size_kib": 0.046875
+      },
+      "component": "progress",
+      "len": 159,
+      "lines": [
+        1,
+        12
+      ],
+      "message": "frame=0 drop_frames=0 progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "160",
+      "attributes": {
+        "bitrate_kbits": 2097.5,
+        "drop": 0,
+        "dup": 0,
+        "fps": 0.0,
+        "frame": 31,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 266.2861328125,
+        "speed": 2.04,
+        "time_s": 1.04
+      },
+      "component": "progress",
+      "len": 197,
+      "lines": [
+        13,
+        24
+      ],
+      "message": "frame=31 out_time=00:00:01.040000 drop_frames=0 speed=2.04x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "358",
+      "attributes": {
+        "bitrate_kbits": 2097.3,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.39,
+        "frame": 62,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 532.5263671875,
+        "speed": 2.06,
+        "time_s": 2.08
+      },
+      "component": "progress",
+      "len": 198,
+      "lines": [
+        25,
+        36
+      ],
+      "message": "frame=62 out_time=00:00:02.080000 drop_frames=0 speed=2.06x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "557",
+      "attributes": {
+        "bitrate_kbits": 2097.3,
+        "drop": 0,
+        "dup": 0,
+        "fps": 60.93,
+        "frame": 92,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 788.5263671875,
+        "speed": 2.04,
+        "time_s": 3.08
+      },
+      "component": "progress",
+      "len": 198,
+      "lines": [
+        37,
+        48
+      ],
+      "message": "frame=92 out_time=00:00:03.080000 drop_frames=0 speed=2.04x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "756",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.19,
+        "frame": 123,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 1054.7666015625,
+        "speed": 2.05,
+        "time_s": 4.12
+      },
+      "component": "progress",
+      "len": 200,
+      "lines": [
+        49,
+        60
+      ],
+      "message": "frame=123 out_time=00:00:04.120000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "957",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.35,
+        "frame": 154,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 1321.0068359375,
+        "speed": 2.06,
+        "time_s": 5.16
+      },
+      "component": "progress",
+      "len": 200,
+      "lines": [
+        61,
+        72
+      ],
+      "message": "frame=154 out_time=00:00:05.160000 drop_frames=0 speed=2.06x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1158",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.13,
+        "frame": 184,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 1577.0068359375,
+        "speed": 2.05,
+        "time_s": 6.16
+      },
+      "component": "progress",
+      "len": 200,
+      "lines": [
+        73,
+        84
+      ],
+      "message": "frame=184 out_time=00:00:06.160000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1359",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.54,
+        "frame": 216,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 1843.24609375,
+        "speed": 2.05,
+        "time_s": 7.2
+      },
+      "component": "progress",
+      "len": 200,
+      "lines": [
+        85,
+        96
+      ],
+      "message": "frame=216 out_time=00:00:07.200000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1560",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.6,
+        "frame": 247,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 2109.486328125,
+        "speed": 2.05,
+        "time_s": 8.24
+      },
+      "component": "progress",
+      "len": 200,
+      "lines": [
+        97,
+        108
+      ],
+      "message": "frame=247 out_time=00:00:08.240000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1761",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.42,
+        "frame": 277,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 2365.486328125,
+        "speed": 2.05,
+        "time_s": 9.24
+      },
+      "component": "progress",
+      "len": 200,
+      "lines": [
+        109,
+        120
+      ],
+      "message": "frame=277 out_time=00:00:09.240000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1962",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.48,
+        "frame": 308,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 2631.7265625,
+        "speed": 2.05,
+        "time_s": 10.28
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        121,
+        132
+      ],
+      "message": "frame=308 out_time=00:00:10.280000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2165",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 0,
+        "dup": 0,
+        "fps": 61.52,
+        "frame": 339,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 2897.966796875,
+        "speed": 2.05,
+        "time_s": 11.32
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        133,
+        144
+      ],
+      "message": "frame=339 out_time=00:00:11.320000 drop_frames=0 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2368",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.4,
+        "frame": 369,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 3153.966796875,
+        "speed": 2.05,
+        "time_s": 12.32
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        145,
+        156
+      ],
+      "message": "frame=369 out_time=00:00:12.320000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2571",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.44,
+        "frame": 400,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 3420.2060546875,
+        "speed": 2.05,
+        "time_s": 13.36
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        157,
+        168
+      ],
+      "message": "frame=400 out_time=00:00:13.360000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2774",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.63,
+        "frame": 432,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 3686.4462890625,
+        "speed": 2.05,
+        "time_s": 14.4
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        169,
+        180
+      ],
+      "message": "frame=432 out_time=00:00:14.400000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2977",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.52,
+        "frame": 462,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 3942.4462890625,
+        "speed": 2.05,
+        "time_s": 15.4
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        181,
+        192
+      ],
+      "message": "frame=462 out_time=00:00:15.400000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "3180",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.55,
+        "frame": 493,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 4208.6865234375,
+        "speed": 2.05,
+        "time_s": 16.44
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        193,
+        204
+      ],
+      "message": "frame=493 out_time=00:00:16.440000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "3383",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.57,
+        "frame": 524,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 4474.9267578125,
+        "speed": 2.05,
+        "time_s": 17.48
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        205,
+        216
+      ],
+      "message": "frame=524 out_time=00:00:17.480000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "3586",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.49,
+        "frame": 554,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 4730.9267578125,
+        "speed": 2.05,
+        "time_s": 18.48
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        217,
+        228
+      ],
+      "message": "frame=554 out_time=00:00:18.480000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "3789",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.51,
+        "frame": 585,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 4997.166015625,
+        "speed": 2.05,
+        "time_s": 19.52
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        229,
+        240
+      ],
+      "message": "frame=585 out_time=00:00:19.520000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "3992",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.54,
+        "frame": 616,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 5263.40625,
+        "speed": 2.05,
+        "time_s": 20.56
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        241,
+        252
+      ],
+      "message": "frame=616 out_time=00:00:20.560000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "4195",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.47,
+        "frame": 646,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 5519.40625,
+        "speed": 2.05,
+        "time_s": 21.56
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        253,
+        264
+      ],
+      "message": "frame=646 out_time=00:00:21.560000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "4398",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.58,
+        "frame": 678,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 5785.646484375,
+        "speed": 2.05,
+        "time_s": 22.6
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        265,
+        276
+      ],
+      "message": "frame=678 out_time=00:00:22.600000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "4601",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.6,
+        "frame": 709,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 6051.88671875,
+        "speed": 2.05,
+        "time_s": 23.64
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        277,
+        288
+      ],
+      "message": "frame=709 out_time=00:00:23.640000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "4804",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.53,
+        "frame": 739,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 6307.88671875,
+        "speed": 2.05,
+        "time_s": 24.64
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        289,
+        300
+      ],
+      "message": "frame=739 out_time=00:00:24.640000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5007",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.55,
+        "frame": 770,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 6574.1259765625,
+        "speed": 2.05,
+        "time_s": 25.68
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        301,
+        312
+      ],
+      "message": "frame=770 out_time=00:00:25.680000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5210",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.57,
+        "frame": 801,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 6840.3662109375,
+        "speed": 2.05,
+        "time_s": 26.72
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        313,
+        324
+      ],
+      "message": "frame=801 out_time=00:00:26.720000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5413",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.51,
+        "frame": 831,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 7096.3662109375,
+        "speed": 2.05,
+        "time_s": 27.72
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        325,
+        336
+      ],
+      "message": "frame=831 out_time=00:00:27.720000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5616",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.53,
+        "frame": 862,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 7362.6064453125,
+        "speed": 2.05,
+        "time_s": 28.76
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        337,
+        348
+      ],
+      "message": "frame=862 out_time=00:00:28.760000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5819",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.61,
+        "frame": 894,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 7628.8466796875,
+        "speed": 2.05,
+        "time_s": 29.8
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        349,
+        360
+      ],
+      "message": "frame=894 out_time=00:00:29.800000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "6022",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.56,
+        "frame": 924,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 7884.8466796875,
+        "speed": 2.05,
+        "time_s": 30.8
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        361,
+        372
+      ],
+      "message": "frame=924 out_time=00:00:30.800000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "6225",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.57,
+        "frame": 955,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 8151.0859375,
+        "speed": 2.05,
+        "time_s": 31.84
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        373,
+        384
+      ],
+      "message": "frame=955 out_time=00:00:31.840000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "6428",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.59,
+        "frame": 986,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 8417.326171875,
+        "speed": 2.05,
+        "time_s": 32.88
+      },
+      "component": "progress",
+      "len": 202,
+      "lines": [
+        385,
+        396
+      ],
+      "message": "frame=986 out_time=00:00:32.880000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "6631",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.54,
+        "frame": 1016,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 8673.326171875,
+        "speed": 2.05,
+        "time_s": 33.88
+      },
+      "component": "progress",
+      "len": 203,
+      "lines": [
+        397,
+        408
+      ],
+      "message": "frame=1016 out_time=00:00:33.880000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "6835",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.55,
+        "frame": 1047,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 8939.56640625,
+        "speed": 2.05,
+        "time_s": 34.92
+      },
+      "component": "progress",
+      "len": 203,
+      "lines": [
+        409,
+        420
+      ],
+      "message": "frame=1047 out_time=00:00:34.920000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "7039",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.56,
+        "frame": 1078,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 9205.806640625,
+        "speed": 2.05,
+        "time_s": 35.96
+      },
+      "component": "progress",
+      "len": 203,
+      "lines": [
+        421,
+        432
+      ],
+      "message": "frame=1078 out_time=00:00:35.960000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "7243",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.52,
+        "frame": 1108,
+        "progress": "continue",
+        "q": 29.0,
+        "size_kib": 9461.806640625,
+        "speed": 2.05,
+        "time_s": 36.96
+      },
+      "component": "progress",
+      "len": 203,
+      "lines": [
+        433,
+        444
+      ],
+      "message": "frame=1108 out_time=00:00:36.960000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "7447",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.59,
+        "frame": 1140,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 9728.046875,
+        "speed": 2.05,
+        "time_s": 38.0
+      },
+      "component": "progress",
+      "len": 203,
+      "lines": [
+        445,
+        456
+      ],
+      "message": "frame=1140 out_time=00:00:38.000000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "7651",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 61.6,
+        "frame": 1171,
+        "progress": "continue",
+        "q": 28.0,
+        "size_kib": 9994.2861328125,
+        "speed": 2.05,
+        "time_s": 39.04
+      },
+      "component": "progress",
+      "len": 204,
+      "lines": [
+        457,
+        468
+      ],
+      "message": "frame=1171 out_time=00:00:39.040000 drop_frames=2 speed=2.05x progress=continue",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "7856",
+      "attributes": {
+        "bitrate_kbits": 2097.2,
+        "drop": 2,
+        "dup": 0,
+        "fps": 62.05,
+        "frame": 1200,
+        "progress": "end",
+        "q": 28.0,
+        "size_kib": 10240.046875,
+        "speed": 2.07,
+        "time_s": 40.0
+      },
+      "component": "progress",
+      "len": 199,
+      "lines": [
+        469,
+        480
+      ],
+      "message": "frame=1200 out_time=00:00:40.000000 drop_frames=2 speed=2.07x progress=end",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "ffmpeg/progress-pipe.txt",
+  "report": {
+    "backend": "ffmpeg-progress",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "ffmpeg-progress",
+        "score": "0.950",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 40,
+    "framing": {
+      "bytes": 8056,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 480,
+      "records": 480,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 40,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

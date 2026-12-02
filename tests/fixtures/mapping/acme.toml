@@ -1,0 +1,12 @@
+# Example mapping file (ADR-0037): a hand-written service log format.
+schema_version = 1
+id = "acme"
+name = "Acme service log"
+line = '^(?P<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z) (?P<severity>[A-Z]) (?P<component>[\w.]+)\[(?P<pid>\d+):(?P<tid>\d+)\] (?:req=(?P<request>\S+) )?(?P<message>.*)$'
+unmatched = "continuation"
+
+[severity]
+E = "error"
+W = "warn"
+I = "info"
+D = "debug"

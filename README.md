@@ -111,6 +111,12 @@ logscope run --timeout 5m -- adb logcat -d -v threadtime
 # Android devices, read-only: one device's log buffers, with its properties as conditions.
 logscope adb devices
 logscope adb dump --serial emulator-5554 --condition build=1.3.0
+
+# Follow a device during a reproduction: rotating segments, markers, reconnection.
+logscope adb follow --serial emulator-5554 --max-size 512m
+logscope adb mark live_3f9c0a1b2c4d5e6f "tap play"
+logscope adb status live_3f9c0a1b2c4d5e6f
+logscope adb stop live_3f9c0a1b2c4d5e6f
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15
 logscope captures purge --older-than 7d

@@ -327,13 +327,18 @@ fn main() -> ExitCode {
         std::process::exit(code);
     }
     if let Command::Adb(adb::AdbArgs {
-        action: adb::AdbAction::Dump(args),
+        action: action @ (adb::AdbAction::Dump(_) | adb::AdbAction::Follow(_)),
     }) = &cli.command
     {
         cancel_on_signals(cancel.clone());
-        let (text, code) = match adb::run_dump(args, &registry, &cancel) {
+        let done = match action {
+            adb::AdbAction::Dump(args) => adb::run_dump(args, &registry, &cancel),
+            adb::AdbAction::Follow(args) => adb::run_follow(args, &cancel),
+            _ => unreachable!("matched above"),
+        };
+        let (text, code) = match done {
             Ok(done) => done,
-            Err(e) => return report_error(&e, args.json),
+            Err(e) => return report_error(&e, action.json()),
         };
         let mut out = std::io::stdout().lock();
         let _ = out.write_all(text.as_bytes());
@@ -374,7 +379,15 @@ fn main() -> ExitCode {
         Command::Stats(args) => (run::run_stats(args), args.json),
         Command::Adb(args) => match &args.action {
             adb::AdbAction::Devices { adb, json } => (adb::run_devices(adb, *json), *json),
-            adb::AdbAction::Dump(_) => unreachable!("handled above"),
+            adb::AdbAction::Dump(_) | adb::AdbAction::Follow(_) => {
+                unreachable!("handled above")
+            }
+            action => {
+                return match adb::run_session(action) {
+                    Ok(text) => print(&format!("{text}\n")),
+                    Err(e) => report_error(&e, action.json()),
+                };
+            }
         },
         Command::Overview(args) => (
             analysis::run_overview(args, &registry, &cancel),

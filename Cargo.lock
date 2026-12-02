@@ -842,8 +842,11 @@ dependencies = [
 name = "logscope-process"
 version = "0.0.1"
 dependencies = [
+ "getrandom",
  "libc",
  "logscope-model",
+ "serde",
+ "serde_json",
  "tempfile",
  "windows-sys",
 ]

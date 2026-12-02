@@ -18,6 +18,7 @@
 //! unescapable arguments).
 
 pub mod adb;
+pub mod live;
 #[cfg(windows)]
 mod windows;
 

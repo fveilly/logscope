@@ -52,6 +52,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0046](0046-source-view.md) | Source view in the CLI and MCP, the binary's revision, and no AST index yet (M11) | Accepted |
 | [0047](0047-rust-logging-statements.md) | Rust logging statements (M11) | Accepted |
 | [0048](0048-read-only-adb-source.md) | Read-only ADB source with explicit selection and capability detection (M12) | Accepted |
+| [0049](0049-live-adb-spool.md) | Live ADB sessions: segmented spool, rotation, markers, backpressure and reconnection (M12) | Accepted |
 
 ## Template
 

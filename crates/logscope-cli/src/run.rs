@@ -563,7 +563,9 @@ struct Prepared {
 /// Opens the registry, applies retention and records a new, unfinished capture.
 /// `KEY=VALUE` run conditions: plain keys of at most 40 characters, values redacted and
 /// truncated to 200 bytes, at most 20.
-fn parse_conditions(items: &[String]) -> Result<std::collections::BTreeMap<String, String>> {
+pub(crate) fn parse_conditions(
+    items: &[String],
+) -> Result<std::collections::BTreeMap<String, String>> {
     if items.len() > 20 {
         return Err(Error::InvalidQuery("at most 20 --condition".into()));
     }

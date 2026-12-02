@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TrySendError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError};
 use std::time::{Duration, Instant};
 
 use logscope_model::{CancelToken, Error, Result};
@@ -88,6 +88,8 @@ pub struct LiveOptions {
     /// Chunks of 64 KiB the queue between the reader and the writer holds.
     pub queue_chunks: usize,
     pub conditions: BTreeMap<String, String>,
+    /// Receives the path of each segment once sealed (incremental indexing).
+    pub sealed: Option<Sender<PathBuf>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -129,7 +131,10 @@ pub struct Gap {
     pub offset: u64,
     /// Bytes known to be missing (0 when unknown).
     pub bytes: u64,
+    /// When it happened; for `rotated`, the receive time of the deleted segment's first byte.
     pub at_ms: i64,
+    /// End of the gap: the reconnection, or the receive time of the deleted segment's last
+    /// byte.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until_ms: Option<i64>,
     pub detail: String,
@@ -250,6 +255,7 @@ struct Spool {
     last_time: Option<Vec<u8>>,
     last_lines: Vec<Vec<u8>>,
     replay: Option<Replay>,
+    sealed: Option<Sender<PathBuf>>,
 }
 
 impl Spool {
@@ -381,8 +387,8 @@ impl Spool {
                 kind: GapKind::Rotated,
                 offset: old.start,
                 bytes: old.bytes,
-                at_ms: now,
-                until_ms: None,
+                at_ms: old.first_received_ms,
+                until_ms: Some(old.last_received_ms),
                 detail: format!(
                     "{} deleted by the quota of {} bytes",
                     old.file, journal.max_bytes
@@ -399,6 +405,9 @@ impl Spool {
             file.sync_all()
                 .map_err(|e| Error::io(self.dir.join(&segment.file), e))?;
             segment.sealed = true;
+            if let Some(tx) = &self.sealed {
+                let _ = tx.send(self.dir.join(&segment.file));
+            }
         }
         Ok(())
     }
@@ -743,6 +752,7 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
             last_time: None,
             last_lines: Vec::new(),
             replay: None,
+            sealed: options.sealed.clone(),
         },
         started: Instant::now(),
         requests_offset: 0,
@@ -807,6 +817,148 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
     Ok(s.journal)
 }
 
+pub const SNAPSHOTS_DIR: &str = "snapshots";
+pub const SNAPSHOT_FILE: &str = "snapshot.json";
+
+/// A segment of a frozen snapshot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FrozenSegment {
+    pub file: String,
+    /// Stream position of its first byte.
+    pub start: u64,
+    pub bytes: u64,
+    pub first_received_ms: i64,
+    pub last_received_ms: i64,
+    /// The open segment, copied up to its last written line.
+    pub partial: bool,
+}
+
+/// A session frozen at one moment: its segments can no longer change or be rotated away.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Frozen {
+    pub schema_version: u32,
+    pub session: String,
+    /// `snap-0001`, ...
+    pub name: String,
+    pub serial: String,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub conditions: BTreeMap<String, String>,
+    pub created_ms: i64,
+    /// The session's state when frozen.
+    pub state: SessionState,
+    pub interrupted: bool,
+    /// Stream position up to which the snapshot reaches.
+    pub written: u64,
+    pub segments: Vec<FrozenSegment>,
+    /// Gaps before `written`, in stream order.
+    pub gaps: Vec<Gap>,
+    pub markers: Vec<Marker>,
+}
+
+/// Creates the next `snapshots/snap-NNNN` directory.
+fn next_snapshot_dir(session_dir: &Path) -> Result<(String, PathBuf)> {
+    let root = session_dir.join(SNAPSHOTS_DIR);
+    std::fs::create_dir_all(&root).map_err(|e| Error::io(&root, e))?;
+    let mut number = std::fs::read_dir(&root)
+        .map_err(|e| Error::io(&root, e))?
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            e.file_name()
+                .to_str()?
+                .strip_prefix("snap-")?
+                .parse::<u32>()
+                .ok()
+        })
+        .max()
+        .unwrap_or(0);
+    loop {
+        number += 1;
+        let name = format!("snap-{number:04}");
+        let dir = root.join(&name);
+        match std::fs::create_dir(&dir) {
+            Ok(()) => return Ok((name, dir)),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists && number < 9999 => {}
+            Err(e) => return Err(Error::io(&dir, e)),
+        }
+    }
+}
+
+/// Freezes a session as it is now, running or not: sealed segments are hard-linked (copied
+/// where links are refused) and the open segment is copied up to its last written line, so
+/// rotation cannot delete what is being analysed and nothing changes under a reader. A
+/// segment deleted by the quota meanwhile is recorded as a `rotated` gap.
+pub fn freeze(session_dir: &Path) -> Result<(Frozen, PathBuf)> {
+    let (journal, interrupted) = read_journal(session_dir)?;
+    let (name, dir) = next_snapshot_dir(session_dir)?;
+    let mut gaps = journal.gaps.clone();
+    let mut segments = Vec::new();
+    for segment in journal.segments.iter().filter(|s| s.bytes > 0) {
+        let from = session_dir.join(&segment.file);
+        let to = dir.join(&segment.file);
+        let done = if segment.sealed {
+            std::fs::hard_link(&from, &to).or_else(|_| std::fs::copy(&from, &to).map(|_| ()))
+        } else {
+            copy_prefix(&from, &to, segment.bytes)
+        };
+        match done {
+            Ok(()) => segments.push(FrozenSegment {
+                file: segment.file.clone(),
+                start: segment.start,
+                bytes: segment.bytes,
+                first_received_ms: segment.first_received_ms,
+                last_received_ms: segment.last_received_ms,
+                partial: !segment.sealed,
+            }),
+            Err(e) if e.kind() == ErrorKind::NotFound => gaps.push(Gap {
+                kind: GapKind::Rotated,
+                offset: segment.start,
+                bytes: segment.bytes,
+                at_ms: segment.first_received_ms,
+                until_ms: Some(segment.last_received_ms),
+                detail: format!("{} deleted by the quota while it was frozen", segment.file),
+            }),
+            Err(e) => return Err(Error::io(&from, e)),
+        }
+    }
+    gaps.sort_by_key(|g| g.offset);
+    let frozen = Frozen {
+        schema_version: JOURNAL_SCHEMA_VERSION,
+        session: journal.session.clone(),
+        name,
+        serial: journal.serial.clone(),
+        conditions: journal.conditions.clone(),
+        created_ms: now_unix_ms(),
+        state: journal.state,
+        interrupted,
+        written: journal.written,
+        segments,
+        gaps,
+        markers: journal.markers.clone(),
+    };
+    let text = serde_json::to_string_pretty(&frozen)
+        .map_err(|e| Error::Internal(format!("snapshot: {e}")))?;
+    let path = dir.join(SNAPSHOT_FILE);
+    std::fs::write(&path, text).map_err(|e| Error::io(&path, e))?;
+    Ok((frozen, dir))
+}
+
+/// Copies the first `len` bytes of `from`.
+fn copy_prefix(from: &Path, to: &Path, len: u64) -> std::io::Result<()> {
+    let mut source = File::open(from)?.take(len);
+    let mut target = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(to)?;
+    let copied = std::io::copy(&mut source, &mut target)?;
+    if copied != len {
+        return Err(std::io::Error::other(format!(
+            "{} holds {copied} bytes, the journal {len}",
+            from.display()
+        )));
+    }
+    target.sync_all()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -846,6 +998,7 @@ mod tests {
             last_time: None,
             last_lines: Vec::new(),
             replay: None,
+            sealed: None,
         }
     }
 
@@ -998,5 +1151,86 @@ mod tests {
         assert!(read_requests(dir.path(), &mut offset).is_empty());
         f.write_all(b"true}\n").unwrap();
         assert_eq!(read_requests(dir.path(), &mut offset)[0]["stop"], true);
+    }
+
+    #[test]
+    fn a_frozen_session_survives_rotation() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut j = journal(200, 1000);
+        let mut sp = spool(dir.path());
+        // One line per read: segments of four lines, the ninth in the open segment.
+        for i in 0..9 {
+            sp.push(&mut j, line(i).as_bytes(), 1).unwrap();
+        }
+        // The journal as the collector saves it: the open segment may grow after it.
+        let save = |j: &Journal| {
+            std::fs::write(
+                dir.path().join(JOURNAL_FILE),
+                serde_json::to_string(j).unwrap(),
+            )
+            .unwrap();
+        };
+        save(&j);
+        let open = j.segments.last().unwrap().clone();
+        assert!(!open.sealed);
+        sp.push(&mut j, line(9).as_bytes(), 2).unwrap();
+        let (frozen, snap) = freeze(dir.path()).unwrap();
+        assert_eq!(frozen.segments.len(), 3);
+        assert_eq!(frozen.name, "snap-0001");
+        let tail = frozen.segments.last().unwrap();
+        assert!(tail.partial);
+        assert_eq!(
+            std::fs::read(snap.join(&tail.file)).unwrap().len() as u64,
+            open.bytes,
+            "the tail is cut where the journal was saved"
+        );
+        let kept: Vec<(String, Vec<u8>)> = frozen
+            .segments
+            .iter()
+            .map(|s| (s.file.clone(), std::fs::read(snap.join(&s.file)).unwrap()))
+            .collect();
+        // Much more data: every frozen segment is rotated away from the session.
+        for i in 10..80 {
+            sp.push(&mut j, line(i).as_bytes(), 3).unwrap();
+        }
+        for (file, bytes) in &kept {
+            assert!(!dir.path().join(file).exists(), "{file} not rotated");
+            assert_eq!(&std::fs::read(snap.join(file)).unwrap(), bytes);
+        }
+        // A second snapshot after the rotation records the deleted segments as gaps.
+        save(&j);
+        let (second, _) = freeze(dir.path()).unwrap();
+        assert_eq!(second.name, "snap-0002");
+        assert!(
+            second
+                .gaps
+                .iter()
+                .any(|g| g.kind == GapKind::Rotated && g.offset == 0)
+        );
+        assert_eq!(
+            second.segments[0].start,
+            second
+                .gaps
+                .iter()
+                .filter(|g| g.kind == GapKind::Rotated)
+                .map(|g| g.bytes)
+                .sum::<u64>()
+        );
+    }
+
+    #[test]
+    fn sealed_segments_are_announced() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut j = journal(200, 1 << 20);
+        let mut sp = spool(dir.path());
+        let (tx, rx) = mpsc::channel();
+        sp.sealed = Some(tx);
+        let text: String = (0..20).map(line).collect();
+        sp.push(&mut j, text.as_bytes(), 1).unwrap();
+        sp.push(&mut j, line(20).as_bytes(), 1).unwrap();
+        sp.seal(&mut j).unwrap();
+        let announced: Vec<PathBuf> = rx.try_iter().collect();
+        assert_eq!(announced.len(), j.segments.len());
+        assert!(announced.iter().all(|p| p.exists()));
     }
 }

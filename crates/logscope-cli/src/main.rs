@@ -382,6 +382,14 @@ fn main() -> ExitCode {
             adb::AdbAction::Dump(_) | adb::AdbAction::Follow(_) => {
                 unreachable!("handled above")
             }
+            adb::AdbAction::Snapshot {
+                session,
+                json,
+                max_tokens,
+            } => (
+                adb::run_snapshot(session, *max_tokens, *json, &registry, &cancel),
+                *json,
+            ),
             action => {
                 return match adb::run_session(action) {
                     Ok(text) => print(&format!("{text}\n")),

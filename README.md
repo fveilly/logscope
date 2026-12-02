@@ -117,6 +117,11 @@ logscope adb follow --serial emulator-5554 --max-size 512m
 logscope adb mark live_3f9c0a1b2c4d5e6f "tap play"
 logscope adb status live_3f9c0a1b2c4d5e6f
 logscope adb stop live_3f9c0a1b2c4d5e6f
+
+# Freeze a session (running or not) and query its segments; gaps and markers included.
+logscope adb snapshot live_3f9c0a1b2c4d5e6f
+logscope search live_3f9c0a1b2c4d5e6f/snap-0001/seg-000004.log --term "dequeueOutputBuffer"
+logscope adb purge live_3f9c0a1b2c4d5e6f
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15
 logscope captures purge --older-than 7d

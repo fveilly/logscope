@@ -375,6 +375,50 @@ fn follow_rotates_segments_within_the_quota() {
     assert_eq!(&all[position as usize..], kept);
     assert!(!env.session_dir(&j).join("seg-000001.log").exists());
     assert_read_only(&env.adb_calls());
+
+    // M12 item 3: the snapshot lists the rotated ranges, then the segments, every one
+    // indexed while the session ran.
+    let session = j["session"].as_str().unwrap();
+    let (code, out) = env.logscope(&["adb", "snapshot", session, "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    let snap = json_of(&out);
+    assert_eq!(snap["snapshot"], "snap-0001");
+    assert_eq!(snap["missing_bytes"]["rotated"], position);
+    let data = snap["data"].as_array().unwrap();
+    let gaps = data.iter().take_while(|i| i["kind"] == "gap").count();
+    assert_eq!(gaps, j["gaps"].as_array().unwrap().len());
+    let frozen: Vec<&Value> = data[gaps..].iter().collect();
+    assert_eq!(frozen.len(), segments.len());
+    for item in &frozen {
+        assert_eq!(item["kind"], "segment");
+        assert_eq!(item["cache"]["status"], "hit", "{item}");
+        assert_eq!(item["partial"], false);
+    }
+    let events: u64 = frozen.iter().map(|i| i["events"].as_u64().unwrap()).sum();
+    assert_eq!(events as usize, kept.lines().count());
+    // A frozen segment is a source of the analysis commands, through the same index.
+    let last = frozen.last().unwrap()["source"].as_str().unwrap();
+    let (code, out) = env.logscope(&["search", last, "--term", "tick 799", "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    let found = json_of(&out);
+    assert_eq!(found["source"]["format"], "logcat");
+    assert_eq!(found["returned"], 1);
+    let (code, out) = env.logscope(
+        &[
+            "overview",
+            &format!("{session}/snap-1/seg-000004.log"),
+            "--json",
+        ],
+        &[],
+    );
+    assert_eq!(code, 1, "{out}");
+    assert_eq!(json_of(&out)["error"]["code"], "INVALID_QUERY");
+    // A stopped session can be purged.
+    let (code, out) = env.logscope(&["adb", "purge", session], &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!env.session_dir(&j).exists());
+    let (code, _) = env.logscope(&["adb", "status", session], &[]);
+    assert_eq!(code, 2);
 }
 
 #[test]
@@ -407,7 +451,26 @@ fn markers_and_stop_come_from_other_processes() {
     let (code, out) = env.logscope(&["adb", "mark", &session, "repro start"], &[]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("marker requested"));
-    std::thread::sleep(std::time::Duration::from_millis(500));
+    // The journal is saved every second: wait for one that holds the marker.
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    // A snapshot of the running session: the open segment is copied up to its last line,
+    // and the marker becomes an event id.
+    let (code, out) = env.logscope(&["adb", "snapshot", &session, "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    let snap = json_of(&out);
+    assert_eq!(snap["state"], "running");
+    let tail = snap["data"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(tail["partial"], true);
+    let marker = &tail["markers"][0];
+    assert_eq!(marker["label"], "repro start");
+    let event = marker["event"].as_str().unwrap();
+    let source = tail["source"].as_str().unwrap();
+    let (code, out) = env.logscope(&["evidence", source, "-e", event, "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("tick "), "{out}");
+    let (code, out) = env.logscope(&["adb", "purge", &session, "--json"], &[]);
+    assert_eq!(code, 10, "{out}");
+    assert_eq!(json_of(&out)["error"]["code"], "CONFLICT");
     let (code, _) = env.logscope(&["adb", "stop", &session], &[]);
     assert_eq!(code, 0);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
@@ -472,6 +535,31 @@ fn a_disconnected_device_is_followed_again_without_duplicates() {
     let expected =
         String::from("--------- beginning of main\n") + &(0..60).map(tick).collect::<String>();
     assert_eq!(env.kept(&j), expected);
+    // The snapshot places the disconnection inside the segment, after the 20th line.
+    let (code, out) = env.logscope(
+        &["adb", "snapshot", j["session"].as_str().unwrap(), "--json"],
+        &[],
+    );
+    assert_eq!(code, 0, "{out}");
+    let snap = json_of(&out);
+    assert_eq!(snap["disconnections"], 1);
+    let gap = snap["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["kind"] == "gap")
+        .unwrap()
+        .clone();
+    assert_eq!(gap["gap"], "disconnected");
+    let before =
+        "--------- beginning of main\n".len() + (0..20).map(tick).map(|t| t.len()).sum::<usize>();
+    assert_eq!(gap["inside"]["at_byte"], before);
+    assert!(
+        gap["inside"]["source"]
+            .as_str()
+            .unwrap()
+            .ends_with("/snap-0001/seg-000001.log")
+    );
     let calls = env.adb_calls();
     assert_read_only(&calls);
     assert_eq!(

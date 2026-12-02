@@ -1,0 +1,167 @@
+{
+  "case": "winevt-json",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "Id": 7000,
+        "LevelDisplayName": "Error",
+        "LogName": "System",
+        "MachineName": "WS-01",
+        "RecordId": 4242
+      },
+      "component": "Service Control Manager",
+      "len": 274,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "The Orders & Billing service failed to start.",
+      "native_severity": "2",
+      "pid": 812,
+      "quality": "full",
+      "severity": "error",
+      "tid": 4720,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168801123000000
+        }
+      }
+    },
+    {
+      "at": "275",
+      "attributes": {
+        "Id": 16,
+        "LevelDisplayName": "Information",
+        "LogName": "System",
+        "MachineName": "WS-01",
+        "RecordId": 4243
+      },
+      "component": "Microsoft-Windows-Kernel-General",
+      "len": 282,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "The access history in hive was cleared.",
+      "native_severity": "4",
+      "pid": 4,
+      "quality": "full",
+      "severity": "info",
+      "tid": 96,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168802500000000
+        }
+      }
+    },
+    {
+      "at": "558",
+      "attributes": {
+        "Id": 37,
+        "LevelDisplayName": "Information",
+        "LogName": "System",
+        "MachineName": "WS-01",
+        "RecordId": 4244
+      },
+      "component": "Microsoft-Windows-Time-Service",
+      "len": 281,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "<time.example.org> is now the time source",
+      "native_severity": "0",
+      "pid": 1576,
+      "quality": "full",
+      "severity": null,
+      "tid": 2210,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168803000000000
+        }
+      }
+    }
+  ],
+  "fixture": "winevt/events.jsonl",
+  "report": {
+    "backend": "winevt-json",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "winevt-json",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.750",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 3,
+    "framing": {
+      "bytes": 840,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 3,
+      "records": 3,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

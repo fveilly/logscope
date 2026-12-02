@@ -311,6 +311,16 @@
         "id": "logcat",
         "score": "0.000",
         "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
       }
     ],
     "events": 10,

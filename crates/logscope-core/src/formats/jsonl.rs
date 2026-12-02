@@ -49,6 +49,8 @@ enum SeverityScale {
     Names,
     /// Syslog priorities 0 (emergency) to 7 (debug), as numbers or digit strings (journald).
     Syslog,
+    /// Windows event levels: 1 critical, 2 error, 3 warning, 4 information, 5 verbose.
+    Windows,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +167,40 @@ impl Mapping {
     }
 }
 
+/// Parser of Windows events serialised one per line by PowerShell (`ConvertTo-Json
+/// -Compress`): `TimeCreated`, `Level` (Windows scale; the display name is localised),
+/// `ProviderName`, `Message`, `ProcessId`, `ThreadId`.
+pub(super) fn winevent_parser() -> Box<dyn EventParser> {
+    let names = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    Box::new(JsonlParser {
+        mapping: Mapping {
+            time: names(&["TimeCreated"]),
+            severity: names(&["Level"]),
+            component: names(&["ProviderName"]),
+            message: names(&["Message"]),
+            pid: names(&["ProcessId"]),
+            tid: names(&["ThreadId"]),
+            time_unit: TimeUnit::Millis,
+            severity_scale: SeverityScale::Windows,
+            skip: Vec::new(),
+            trim_newline: false,
+        },
+        tracker: RolloverTracker::default(),
+    })
+}
+
+/// True if a JSON object line is a Windows event (`ProviderName`, `TimeCreated` and `Id`).
+pub(super) fn is_winevent_entry(line: &[u8]) -> bool {
+    let trimmed = line.trim_ascii_start();
+    trimmed.first() == Some(&b'{')
+        && memchr::memmem::find(line, b"\"ProviderName\"").is_some()
+        && serde_json::from_slice::<Value>(line).is_ok_and(|v| {
+            v.get("ProviderName").is_some()
+                && v.get("TimeCreated").is_some()
+                && v.get("Id").is_some()
+        })
+}
+
 /// Parser of Docker json-file lines.
 pub(super) fn docker_parser() -> Box<dyn EventParser> {
     Box::new(JsonlParser {
@@ -254,6 +290,23 @@ pub fn syslog_severity_of(value: &Value) -> Option<Severity> {
     }
 }
 
+/// Canonical severity of a Windows event level (0, "log always", has none).
+pub fn windows_severity_of(value: &Value) -> Option<Severity> {
+    let level = match value {
+        Value::Number(n) => n.as_u64()?,
+        Value::String(s) => s.trim().parse().ok()?,
+        _ => return None,
+    };
+    match level {
+        1 => Some(Severity::Fatal),
+        2 => Some(Severity::Error),
+        3 => Some(Severity::Warn),
+        4 => Some(Severity::Info),
+        5 => Some(Severity::Debug),
+        _ => None,
+    }
+}
+
 /// Nanoseconds per unit; `Auto` infers the unit from the magnitude of the value.
 fn nanos_per_unit(magnitude: f64, unit: TimeUnit) -> i64 {
     match unit {
@@ -287,6 +340,18 @@ fn parse_time(
 ) -> Option<(EventTime, Option<i16>)> {
     match value {
         Value::String(s) => {
+            // `/Date(1796211446433)/`: milliseconds since the epoch, UTC (Windows PowerShell
+            // 5.1 `ConvertTo-Json`); an offset suffix (`+0100`) does not change the instant.
+            if let Some(inner) = s.strip_prefix("/Date(").and_then(|r| r.strip_suffix(")/")) {
+                let end = inner[1..].find(['+', '-']).map_or(inner.len(), |p| p + 1);
+                let ms: i64 = inner[..end].parse().ok()?;
+                return Some((
+                    EventTime::Absolute {
+                        unix_nanos: ms.checked_mul(1_000_000)?,
+                    },
+                    None,
+                ));
+            }
             // Digit strings are epochs (journald's __REALTIME_TIMESTAMP is microseconds).
             if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) {
                 let nanos = int_epoch_to_nanos(s.parse().ok()?, unit)?;
@@ -361,7 +426,7 @@ impl FormatBackend for JsonlBackend {
                 objects += 1;
                 if is_journal_entry(line) {
                     journal += 1;
-                } else if is_docker_entry(line) {
+                } else if is_docker_entry(line) || is_winevent_entry(line) {
                     docker += 1;
                 }
             }
@@ -369,8 +434,8 @@ impl FormatBackend for JsonlBackend {
         if total == 0 {
             return DetectionResult::new(0.0, "empty sample");
         }
-        // Journal and Docker entries are JSON objects too, but their own backends read them
-        // better.
+        // Journal, Docker and Windows event entries are JSON objects too, but their own
+        // backends read them better.
         let factor = if objects > 0 && (journal == objects || docker == objects) {
             0.75
         } else {
@@ -440,6 +505,7 @@ impl EventParser for JsonlParser {
             event.severity = match m.severity_scale {
                 SeverityScale::Names => severity_of(&object[key]),
                 SeverityScale::Syslog => syslog_severity_of(&object[key]),
+                SeverityScale::Windows => windows_severity_of(&object[key]),
             };
             event.native_severity = object[key].as_str().or(numeric_level.as_deref());
         }

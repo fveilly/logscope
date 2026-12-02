@@ -14,6 +14,7 @@ pub mod jsonl;
 pub mod logcat;
 pub mod syslog;
 pub mod text;
+pub mod winevt;
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -183,7 +184,8 @@ impl FormatRegistry {
     }
 
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
-    /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file and Kubernetes CRI.
+    /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file, Kubernetes CRI and Windows
+    /// events (XML and JSON).
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -196,6 +198,8 @@ impl FormatRegistry {
             Arc::new(ffmpeg::FfmpegBackend),
             Arc::new(docker::DockerBackend),
             Arc::new(cri::CriBackend),
+            Arc::new(winevt::WinevtBackend),
+            Arc::new(winevt::WinevtJsonBackend),
         ] {
             registry
                 .register(backend)
@@ -395,8 +399,17 @@ mod tests {
         assert_eq!(
             FormatRegistry::with_builtin().ids(),
             [
-                "text", "logcat", "jsonl", "journald", "syslog", "chromium", "ffmpeg", "docker",
-                "cri"
+                "text",
+                "logcat",
+                "jsonl",
+                "journald",
+                "syslog",
+                "chromium",
+                "ffmpeg",
+                "docker",
+                "cri",
+                "winevt",
+                "winevt-json"
             ]
         );
     }

@@ -1,0 +1,170 @@
+{
+  "case": "winevt-xml",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "data.param1": "Orders & Billing",
+        "data.param2": "%%1053",
+        "winevt.channel": "System",
+        "winevt.computer": "WS-01",
+        "winevt.event_id": 7000,
+        "winevt.record_id": 4242
+      },
+      "component": "Service Control Manager",
+      "len": 1059,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "The Orders & Billing service failed to start due to the following error: The service did not respond to the start or control request in a timely fashion.",
+      "native_severity": "Error",
+      "pid": 812,
+      "quality": "full",
+      "severity": "error",
+      "tid": 4720,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168801123456700
+        }
+      }
+    },
+    {
+      "at": "1059",
+      "attributes": {
+        "data.DirtyPages": "0",
+        "data.HiveName": "\\??\\C:\\ProgramData\\app\\hive.dat",
+        "data.HiveNameLength": "31",
+        "data.KeysUpdated": "12",
+        "winevt.channel": "System",
+        "winevt.computer": "WS-01",
+        "winevt.event_id": 16,
+        "winevt.record_id": 4243
+      },
+      "component": "Microsoft-Windows-Kernel-General",
+      "len": 730,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "HiveNameLength=31; HiveName=\\??\\C:\\ProgramData\\app\\hive.dat; KeysUpdated=12; DirtyPages=0",
+      "native_severity": "4",
+      "pid": 4,
+      "quality": "full",
+      "severity": "info",
+      "tid": 96,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168802500000000
+        }
+      }
+    },
+    {
+      "at": "1789",
+      "attributes": {
+        "winevt.channel": "System",
+        "winevt.computer": "WS-01",
+        "winevt.event_id": 37,
+        "winevt.record_id": 4244
+      },
+      "component": "Microsoft-Windows-Time-Service",
+      "len": 622,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "<time.example.org> is now the time source",
+      "native_severity": "0",
+      "pid": 1576,
+      "quality": "full",
+      "severity": null,
+      "tid": 2210,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168803000000000
+        }
+      }
+    }
+  ],
+  "fixture": "winevt/system.xml",
+  "report": {
+    "backend": "winevt",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "winevt",
+        "score": "0.980",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 3,
+    "framing": {
+      "bytes": 2411,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 1,
+      "records": 1,
+      "segmented_lines": 0,
+      "unterminated_last_line": true
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

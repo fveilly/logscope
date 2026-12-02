@@ -425,6 +425,8 @@ fn index_matches_reference_scan_on_fixtures() {
         "ffmpeg/encode-progress.log",
         "containers/docker-json.log",
         "containers/cri.log",
+        "winevt/system.xml",
+        "winevt/events.jsonl",
     ] {
         check_file(&fixtures.join(name), ParserConfig::default(), &[1, 7, 100]);
     }

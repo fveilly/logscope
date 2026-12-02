@@ -40,6 +40,8 @@ spikes/hooks/          hooks spike protocol
 | Chromium | `chromium` | `[...:SEVERITY:file:line] ` prefixes (`chrome_debug.log`, `--enable-logging`) | optional pid, tid, `MMDD/HHMMSS` local time and tick count; file base name as component ([ADR-0028](docs/adr/0028-chromium-and-ffmpeg-backends.md)) |
 | Docker | `docker` | JSON lines with `log`, `stream`, `time` (json-file driver) | UTC time, message without its line terminator, `stream` attribute ([ADR-0029](docs/adr/0029-container-log-backends.md)) |
 | Kubernetes CRI | `cri` | `<RFC 3339> <stdout/stderr> <P/F> <content>` (containerd, CRI-O) | partial (`P`) lines joined into one event; `stream` and extra tags as attributes |
+| Windows events (XML) | `winevt` | `<Event>` elements of the event schema (`wevtutil qe <log> /f:xml` or `/f:RenderedXml`) | one event per element even when the export is a single line; `Level`, provider, event id, channel, computer, `EventData`; rendered message when present ([ADR-0030](docs/adr/0030-windows-event-log-backends.md)) |
+| Windows events (JSON) | `winevt-json` | JSON lines with `ProviderName`, `TimeCreated`, `Id` (`Get-WinEvent \| ForEach-Object { $_ \| ConvertTo-Json -Compress }`) | `/Date(ms)/` or RFC 3339 times, `Level` on the Windows scale |
 | FFmpeg | `ffmpeg` | banner, `[name @ 0x...]` contexts, progress reports | each `\r` progress report is an event with `frame`, `fps`, `q`, `size_kib`, `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`; context as component; `[level]` and time prefixes when enabled |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.

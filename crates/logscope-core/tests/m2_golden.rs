@@ -102,6 +102,8 @@ fn cases() -> Vec<Case> {
         case("ffmpeg-encode-progress", "ffmpeg/encode-progress.log"),
         case("docker-json", "containers/docker-json.log"),
         case("cri", "containers/cri.log"),
+        case("winevt-xml", "winevt/system.xml"),
+        case("winevt-json", "winevt/events.jsonl"),
         case("command-cargo-test", "commands/cargo-test-fail.txt"),
         case("command-ffmpeg-stderr", "commands/ffmpeg-stderr.txt"),
         case("command-adb-logcat-no-hint", "commands/adb-logcat-d.log"),

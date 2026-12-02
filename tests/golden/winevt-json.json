@@ -134,6 +134,11 @@
         "variant": null
       },
       {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "syslog",
         "score": "0.000",
         "variant": null

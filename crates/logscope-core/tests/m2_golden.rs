@@ -104,6 +104,8 @@ fn cases() -> Vec<Case> {
         case("cri", "containers/cri.log"),
         case("winevt-xml", "winevt/system.xml"),
         case("winevt-json", "winevt/events.jsonl"),
+        case("otlp-collector", "otlp/collector.jsonl"),
+        case("otlp-pretty", "otlp/pretty.json"),
         case("command-cargo-test", "commands/cargo-test-fail.txt"),
         case("command-ffmpeg-stderr", "commands/ffmpeg-stderr.txt"),
         case("command-adb-logcat-no-hint", "commands/adb-logcat-d.log"),

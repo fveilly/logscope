@@ -427,6 +427,8 @@ fn index_matches_reference_scan_on_fixtures() {
         "containers/cri.log",
         "winevt/system.xml",
         "winevt/events.jsonl",
+        "otlp/collector.jsonl",
+        "otlp/pretty.json",
     ] {
         check_file(&fixtures.join(name), ParserConfig::default(), &[1, 7, 100]);
     }

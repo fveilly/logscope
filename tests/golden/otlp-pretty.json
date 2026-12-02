@@ -1,0 +1,141 @@
+{
+  "case": "otlp-pretty",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "int.attribute": 10,
+        "resource.service.name": "my.service",
+        "span_id": "eee19b7ec3c1b174",
+        "string.attribute": "some string",
+        "trace_id": "5b8efff798038103d269b633813fc60c"
+      },
+      "component": "my.library",
+      "len": 1009,
+      "lines": [
+        1,
+        26
+      ],
+      "message": "Example log record",
+      "native_severity": "Information",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1544712660300000000
+        }
+      }
+    },
+    {
+      "at": "1009",
+      "attributes": {
+        "resource.service.name": "my.service"
+      },
+      "component": "my.library",
+      "len": 217,
+      "lines": [
+        26,
+        37
+      ],
+      "message": "Second record",
+      "native_severity": "21",
+      "pid": null,
+      "quality": "full",
+      "severity": "fatal",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1544712661300000000
+        }
+      }
+    }
+  ],
+  "fixture": "otlp/pretty.json",
+  "report": {
+    "backend": "otlp",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "otlp",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.052",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 2,
+    "framing": {
+      "bytes": 1227,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 37,
+      "records": 37,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 2,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

@@ -42,6 +42,7 @@ spikes/hooks/          hooks spike protocol
 | Kubernetes CRI | `cri` | `<RFC 3339> <stdout/stderr> <P/F> <content>` (containerd, CRI-O) | partial (`P`) lines joined into one event; `stream` and extra tags as attributes |
 | Windows events (XML) | `winevt` | `<Event>` elements of the event schema (`wevtutil qe <log> /f:xml` or `/f:RenderedXml`) | one event per element even when the export is a single line; `Level`, provider, event id, channel, computer, `EventData`; rendered message when present ([ADR-0030](docs/adr/0030-windows-event-log-backends.md)) |
 | Windows events (JSON) | `winevt-json` | JSON lines with `ProviderName`, `TimeCreated`, `Id` (`Get-WinEvent \| ForEach-Object { $_ \| ConvertTo-Json -Compress }`) | `/Date(ms)/` or RFC 3339 times, `Level` on the Windows scale |
+| OpenTelemetry logs | `otlp` | OTLP JSON documents (`resourceLogs`/`logRecords`): Collector file exporter lines or pretty-printed files | one event per log record; `severityNumber`, body, scope or `service.name` as component, `trace_id`/`span_id` attributes ([ADR-0031](docs/adr/0031-opentelemetry-logs-backend.md)) |
 | FFmpeg | `ffmpeg` | banner, `[name @ 0x...]` contexts, progress reports | each `\r` progress report is an event with `frame`, `fps`, `q`, `size_kib`, `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`; context as component; `[level]` and time prefixes when enabled |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.

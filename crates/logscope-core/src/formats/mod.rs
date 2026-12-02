@@ -12,6 +12,7 @@ pub mod hints;
 pub mod journald;
 pub mod jsonl;
 pub mod logcat;
+pub mod otlp;
 pub mod syslog;
 pub mod text;
 pub mod winevt;
@@ -185,7 +186,7 @@ impl FormatRegistry {
 
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
     /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file, Kubernetes CRI and Windows
-    /// events (XML and JSON).
+    /// events (XML and JSON) and OpenTelemetry logs (OTLP JSON).
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -200,6 +201,7 @@ impl FormatRegistry {
             Arc::new(cri::CriBackend),
             Arc::new(winevt::WinevtBackend),
             Arc::new(winevt::WinevtJsonBackend),
+            Arc::new(otlp::OtlpBackend),
         ] {
             registry
                 .register(backend)
@@ -409,7 +411,8 @@ mod tests {
                 "docker",
                 "cri",
                 "winevt",
-                "winevt-json"
+                "winevt-json",
+                "otlp"
             ]
         );
     }

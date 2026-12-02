@@ -1,0 +1,189 @@
+{
+  "case": "otlp-collector",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "order.id": "o-77",
+        "resource.process.pid": 4242,
+        "resource.service.name": "orders-api",
+        "span_id": "eee19b7ec3c1b174",
+        "thread.id": 31,
+        "trace_flags": 1,
+        "trace_id": "5b8efff798038103d269b633813fc60c"
+      },
+      "component": "com.example.orders.Checkout",
+      "len": 591,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "checkout started",
+      "native_severity": "INFO",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "info",
+      "tid": 31,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168801123456789
+        }
+      }
+    },
+    {
+      "at": "591",
+      "attributes": {
+        "resource.process.pid": 4242,
+        "resource.service.name": "orders-api",
+        "span_id": "0a1b2c3d4e5f6071",
+        "trace_id": "5b8efff798038103d269b633813fc60c"
+      },
+      "component": "com.example.orders.Checkout",
+      "len": 226,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "payment declined: \"logRecords\" quoted",
+      "native_severity": "ERROR",
+      "pid": 4242,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168802000000000
+        }
+      }
+    },
+    {
+      "at": "818",
+      "attributes": {
+        "amount": 42.5,
+        "event_name": "payment.rejected",
+        "resource.service.name": "payments",
+        "retry": false,
+        "trace_id": "5b8efff798038103d269b633813fc60c"
+      },
+      "component": "payments",
+      "len": 507,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "{\"values\":[{\"key\":\"reason\",\"value\":{\"stringValue\":\"card expired\"}}]}",
+      "native_severity": "13",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168802100000000
+        }
+      }
+    },
+    {
+      "at": "1326",
+      "component": null,
+      "len": 15,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "not otlp at all",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "otlp/collector.jsonl",
+  "report": {
+    "backend": "otlp",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "otlp",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.647",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 4,
+    "framing": {
+      "bytes": 1342,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 3,
+      "records": 3,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

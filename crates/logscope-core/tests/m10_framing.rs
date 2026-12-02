@@ -1,5 +1,6 @@
-//! M10c: a Windows event export is one line (wevtutil writes no line break); the framing cuts
-//! a long line into segments, and the parser must give the same events whatever the cut.
+//! M10c and M10d: a Windows event export is one line (wevtutil writes no line break) and an
+//! OTLP batch is one line with many records; the framing cuts a long line into segments, and
+//! the parsers must give the same events whatever the cut.
 
 use std::path::PathBuf;
 
@@ -26,6 +27,7 @@ impl EventSink for Spans {
 
 fn events(
     path: &PathBuf,
+    format: &str,
     max_record_len: usize,
     chunk_size: usize,
 ) -> Vec<(u64, u32, u16, String)> {
@@ -35,7 +37,7 @@ fn events(
     ingest(
         &snapshot,
         &FormatRegistry::with_builtin(),
-        Some("winevt"),
+        Some(format),
         &ParserConfig::default(),
         IngestOptions {
             framing: FramingOptions {
@@ -55,7 +57,7 @@ fn events(
 fn windows_events_survive_any_segmentation() {
     let path =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/winevt/system.xml");
-    let whole = events(&path, 64 * 1024, 64 * 1024);
+    let whole = events(&path, "winevt", 64 * 1024, 64 * 1024);
     assert_eq!(whole.len(), 3);
     let total: u64 = whole.iter().map(|e| u64::from(e.1)).sum();
     assert_eq!(
@@ -65,9 +67,26 @@ fn windows_events_survive_any_segmentation() {
     );
     for (max, chunk) in [(97, 64), (500, 7), (1, 1)] {
         assert_eq!(
-            events(&path, max, chunk),
+            events(&path, "winevt", max, chunk),
             whole,
             "max_record_len {max}, chunk {chunk}"
         );
+    }
+}
+
+#[test]
+fn otlp_records_survive_any_segmentation() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/otlp");
+    for (name, records) in [("collector.jsonl", 4), ("pretty.json", 2)] {
+        let path = fixtures.join(name);
+        let whole = events(&path, "otlp", 64 * 1024, 64 * 1024);
+        assert_eq!(whole.len(), records, "{name}");
+        for (max, chunk) in [(97, 64), (500, 7), (1, 1)] {
+            assert_eq!(
+                events(&path, "otlp", max, chunk),
+                whole,
+                "{name}: max_record_len {max}, chunk {chunk}"
+            );
+        }
     }
 }

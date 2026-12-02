@@ -1,0 +1,5 @@
+t.cpp
+t.cpp(3,16): error C2065: 'missing' : identificateur non déclaré
+t.cpp(5,18): error C2660: 'f' : la fonction ne prend pas 2 arguments
+t.cpp(1,5): note: voir la déclaration de 'f'
+t.cpp(5,18): note: lors de la tentative de mise en correspondance de la liste des arguments '(int, int)'

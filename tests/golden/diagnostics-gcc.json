@@ -1,0 +1,218 @@
+{
+  "case": "diagnostics-gcc",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "diag.code": "-Wformat=",
+        "diag.column": 18,
+        "diag.file": "../../src/demo.c",
+        "diag.line": 25,
+        "diag.tool": "gcc"
+      },
+      "component": "../../src/demo.c",
+      "len": 346,
+      "lines": [
+        1,
+        7
+      ],
+      "message": "format '%i' expects argument of type 'int', but argument 2 has type 'const char *' [-Wformat=]\n   25 |   printf(\"hello %i\", msg);\n      |                 ~^   ~~~\n      |                  |   |\n      |                  int const char *\n      |                 %s",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "347",
+      "attributes": {
+        "diag.column": 10,
+        "diag.file": "lib.h",
+        "diag.line": 7,
+        "diag.tool": "gcc"
+      },
+      "component": "lib.h",
+      "len": 151,
+      "lines": [
+        8,
+        11
+      ],
+      "message": "missing.h: No such file or directory\n    7 | #include \"missing.h\"\n      |          ^~~~~~~~~~~",
+      "native_severity": "fatal error",
+      "pid": null,
+      "quality": "full",
+      "severity": "fatal",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "499",
+      "component": null,
+      "len": 23,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "compilation terminated.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "523",
+      "attributes": {
+        "diag.column": 5,
+        "diag.file": "test.c",
+        "diag.line": 29,
+        "diag.tool": "gcc"
+      },
+      "component": "test.c",
+      "len": 165,
+      "lines": [
+        13,
+        14
+      ],
+      "message": "passing NULL as argument 1 to 'PyList_Append' which requires a non-NULL parameter\ntest.c:25:10: note: (1) when 'PyList_New' fails, returning NULL",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "689",
+      "attributes": {
+        "diag.code": "-Wextra-tokens",
+        "diag.column": 8,
+        "diag.file": "test.c",
+        "diag.line": 28,
+        "diag.tool": "gcc"
+      },
+      "component": "test.c",
+      "len": 135,
+      "lines": [
+        15,
+        18
+      ],
+      "message": "extra tokens at end of #endif directive [-Wextra-tokens]\n    28 | #endif bad\n       |        ^\n       |        //",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "825",
+      "component": null,
+      "len": 36,
+      "lines": [
+        19,
+        19
+      ],
+      "message": "make: *** [Makefile:12: all] Error 1",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/gcc.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 6,
+    "framing": {
+      "bytes": 862,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 19,
+      "records": 19,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 4,
+      "partial": 0,
+      "unparsed": 2
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

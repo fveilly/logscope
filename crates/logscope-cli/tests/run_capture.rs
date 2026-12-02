@@ -592,3 +592,41 @@ fn conditions_and_incomplete_captures_in_comparisons() {
     );
     assert_eq!(bad.code, 125, "{}", bad.stdout);
 }
+
+/// M10 acceptance: a command-output backend makes the preview at least 20 % smaller than
+/// the raw output. A Cargo build with 40 errors, read as compiler diagnostics.
+#[test]
+fn diagnostics_preview_is_at_least_20_percent_smaller() {
+    let d = dirs();
+    let mut build = String::from("   Compiling demo v0.1.0 (/work/demo)\n");
+    for i in 0..40 {
+        build.push_str(&format!(
+            "error[E0425]: cannot find value `c{i}` in this scope\n --> src/lib.rs:{}:9\n  |\n{} |     a + c{i}\n  |         ^^ not found in this scope\n  |\nhelp: a local variable with a similar name exists\n  |\n{} -     a + c{i}\n{} +     a + a\n  |\n\n",
+            i + 3,
+            i + 3,
+            i + 3,
+            i + 3
+        ));
+    }
+    build.push_str("error: could not compile `demo` (lib) due to 40 previous errors\n");
+    let file = d.project.join("build.txt");
+    std::fs::write(&file, &build).unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        ("cmd", vec!["/C", "type", path.as_str()])
+    } else {
+        ("cat", vec![path.as_str()])
+    };
+    let mut argv = vec!["run", "--format", "diagnostics", "--", program];
+    argv.extend(&args);
+    let out = logscope(&d.project, &d.home, &argv);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    assert!(out.stdout.contains("diagnostics"), "{}", out.stdout);
+    assert!(out.stdout.contains("cannot find value"), "{}", out.stdout);
+    assert!(
+        out.stdout.len() * 10 <= build.len() * 8,
+        "preview {} bytes for {} raw",
+        out.stdout.len(),
+        build.len()
+    );
+}

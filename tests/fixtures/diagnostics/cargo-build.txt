@@ -1,0 +1,24 @@
+   Compiling demo v0.1.0 (C:\work\demo)
+error[E0425]: cannot find value `c` in this scope
+ --> src\lib.rs:3:9
+  |
+3 |     a + c
+  |         ^ not found in this scope
+  |
+help: a local variable with a similar name exists
+  |
+3 -     a + c
+3 +     a + a
+  |
+
+error[E0308]: mismatched types
+ --> src\lib.rs:7:18
+  |
+7 |     let x: i32 = "no";
+  |            ---   ^^^^ expected `i32`, found `&str`
+  |            |
+  |            expected due to this
+
+Some errors have detailed explanations: E0308, E0425.
+For more information about an error, try `rustc --explain E0308`.
+error: could not compile `demo` (lib) due to 2 previous errors

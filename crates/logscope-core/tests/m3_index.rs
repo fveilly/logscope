@@ -429,6 +429,9 @@ fn index_matches_reference_scan_on_fixtures() {
         "winevt/events.jsonl",
         "otlp/collector.jsonl",
         "otlp/pretty.json",
+        "diagnostics/cargo-build.txt",
+        "diagnostics/gcc.txt",
+        "diagnostics/msvc.txt",
     ] {
         check_file(&fixtures.join(name), ParserConfig::default(), &[1, 7, 100]);
     }

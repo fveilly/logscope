@@ -222,6 +222,11 @@
         "variant": null
       },
       {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "docker",
         "score": "0.000",
         "variant": null

@@ -1,0 +1,158 @@
+{
+  "case": "diagnostics-msvc",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 5,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "t.cpp",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "7",
+      "attributes": {
+        "diag.code": "C2065",
+        "diag.column": 16,
+        "diag.file": "t.cpp",
+        "diag.line": 3,
+        "diag.tool": "msvc"
+      },
+      "component": "t.cpp",
+      "len": 67,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "'missing' : identificateur non déclaré",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "76",
+      "attributes": {
+        "diag.code": "C2660",
+        "diag.column": 18,
+        "diag.file": "t.cpp",
+        "diag.line": 5,
+        "diag.tool": "msvc"
+      },
+      "component": "t.cpp",
+      "len": 222,
+      "lines": [
+        3,
+        5
+      ],
+      "message": "'f' : la fonction ne prend pas 2 arguments\r\nt.cpp(1,5): note: voir la déclaration de 'f'\r\nt.cpp(5,18): note: lors de la tentative de mise en correspondance de la liste des arguments '(int, int)'",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/msvc.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 3,
+    "framing": {
+      "bytes": 300,
+      "crlf_lines": 5,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 2,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

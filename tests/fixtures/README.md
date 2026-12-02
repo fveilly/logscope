@@ -15,6 +15,7 @@ Small, hand-written inputs for the format backends (M2). Each one is ingested by
 - `containers/`: Docker json-file lines (nanoseconds, CRLF inside `log`, a line without terminator, JSON inside `log`) and CRI lines (the design proposal's example with a partial entry, a numeric offset, extra tags, an empty entry, a foreign line and a partial entry left open).
 - `winevt/`: a wevtutil export on one line without line break (a rendered event with an escaped message, an event with `EventData` only, a level 0 event with unnamed data) and the same events as PowerShell JSON lines (`/Date(ms)/`, with an offset, and RFC 3339). Synthetic: the structure of real exports, none of their content.
 - `otlp/`: Collector file exporter lines (a batch of two records with trace context, a key name inside a message, a zero time with an observed time, a map body, an event name, a foreign line) and a pretty-printed document modelled on the specification's example.
+- `diagnostics/`: a real Cargo build with two rustc errors (path replaced), a real MSVC compile in French (UTF-8, non-breaking spaces, notes) and GCC/Clang output built from their manuals' examples (context lines, gutters, a fatal error, a note, `make` lines).
 - `commands/`: outputs of commands Claude typically runs (`cargo test`, `adb logcat -d`,
   FFmpeg stderr), including a capture that needs the command hint to be read as logcat.
 - `ambiguous/`: inputs that must fall back to generic text (including a few syslog lines in

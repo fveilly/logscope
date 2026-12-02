@@ -1,0 +1,241 @@
+{
+  "case": "diagnostics-cargo",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 39,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "   Compiling demo v0.1.0 (C:\\work\\demo)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "40",
+      "attributes": {
+        "diag.code": "E0425",
+        "diag.column": 9,
+        "diag.file": "src\\lib.rs",
+        "diag.line": 3,
+        "diag.tool": "rustc"
+      },
+      "component": "src\\lib.rs",
+      "len": 215,
+      "lines": [
+        2,
+        12
+      ],
+      "message": "cannot find value `c` in this scope\n --> src\\lib.rs:3:9\n  |\n3 |     a + c\n  |         ^ not found in this scope\n  |\nhelp: a local variable with a similar name exists\n  |\n3 -     a + c\n3 +     a + a\n  |",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "256",
+      "component": null,
+      "len": 0,
+      "lines": [
+        13,
+        13
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "257",
+      "attributes": {
+        "diag.code": "E0308",
+        "diag.column": 18,
+        "diag.file": "src\\lib.rs",
+        "diag.line": 7,
+        "diag.tool": "rustc"
+      },
+      "component": "src\\lib.rs",
+      "len": 190,
+      "lines": [
+        14,
+        20
+      ],
+      "message": "mismatched types\n --> src\\lib.rs:7:18\n  |\n7 |     let x: i32 = \"no\";\n  |            ---   ^^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "448",
+      "component": null,
+      "len": 0,
+      "lines": [
+        21,
+        21
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "449",
+      "component": null,
+      "len": 53,
+      "lines": [
+        22,
+        22
+      ],
+      "message": "Some errors have detailed explanations: E0308, E0425.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "503",
+      "component": null,
+      "len": 65,
+      "lines": [
+        23,
+        23
+      ],
+      "message": "For more information about an error, try `rustc --explain E0308`.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "569",
+      "attributes": {
+        "diag.tool": "rustc"
+      },
+      "component": null,
+      "len": 62,
+      "lines": [
+        24,
+        24
+      ],
+      "message": "could not compile `demo` (lib) due to 2 previous errors",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/cargo-build.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 8,
+    "framing": {
+      "bytes": 632,
+      "crlf_lines": 0,
+      "empty_lines": 2,
+      "invalid_utf8_records": 0,
+      "lines": 24,
+      "records": 24,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 5
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

@@ -35,6 +35,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0029](0029-container-log-backends.md) | Docker and Kubernetes CRI container logs (M10c, part 1) | Accepted |
 | [0030](0030-windows-event-log-backends.md) | Windows event log exports (M10c, part 2) | Accepted |
 | [0031](0031-opentelemetry-logs-backend.md) | OpenTelemetry logs (OTLP JSON) backend (M10d) | Accepted |
+| [0032](0032-compiler-diagnostics-backend.md) | Compiler diagnostics backend (M10e, part 1) | Accepted |
 
 ## Template
 

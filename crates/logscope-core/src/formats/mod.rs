@@ -5,6 +5,7 @@
 
 pub mod chromium;
 pub mod cri;
+pub mod diagnostics;
 pub mod docker;
 pub mod ffmpeg;
 pub mod header;
@@ -186,7 +187,7 @@ impl FormatRegistry {
 
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
     /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file, Kubernetes CRI and Windows
-    /// events (XML and JSON) and OpenTelemetry logs (OTLP JSON).
+    /// events (XML and JSON), OpenTelemetry logs (OTLP JSON) and compiler diagnostics.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -202,6 +203,7 @@ impl FormatRegistry {
             Arc::new(winevt::WinevtBackend),
             Arc::new(winevt::WinevtJsonBackend),
             Arc::new(otlp::OtlpBackend),
+            Arc::new(diagnostics::DiagnosticsBackend),
         ] {
             registry
                 .register(backend)
@@ -412,7 +414,8 @@ mod tests {
                 "cri",
                 "winevt",
                 "winevt-json",
-                "otlp"
+                "otlp",
+                "diagnostics"
             ]
         );
     }

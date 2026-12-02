@@ -1,0 +1,508 @@
+{
+  "case": "tests-ctest",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 31,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Test project C:/work/demo/build",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "32",
+      "component": null,
+      "len": 20,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "    Start 1: unit_ok",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "53",
+      "attributes": {
+        "test.number": 1,
+        "test.outcome": "Passed",
+        "test.seconds": 0.02
+      },
+      "component": "unit_ok",
+      "len": 68,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "unit_ok Passed (0.02 sec)",
+      "native_severity": "Passed",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "122",
+      "component": null,
+      "len": 29,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "    Start 2: integration_fail",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "152",
+      "attributes": {
+        "test.number": 2,
+        "test.outcome": "Failed",
+        "test.seconds": 0.02
+      },
+      "component": "integration_fail",
+      "len": 68,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "integration_fail Failed (0.02 sec)",
+      "native_severity": "Failed",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "221",
+      "component": null,
+      "len": 25,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "    Start 3: slow_timeout",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "247",
+      "attributes": {
+        "test.number": 3,
+        "test.outcome": "Timeout",
+        "test.seconds": 1.02
+      },
+      "component": "slow_timeout",
+      "len": 68,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "slow_timeout Timeout (1.02 sec)",
+      "native_severity": "Timeout",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "316",
+      "component": null,
+      "len": 25,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "    Start 4: disabled_one",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "342",
+      "attributes": {
+        "test.number": 4,
+        "test.outcome": "Not Run (Disabled)",
+        "test.seconds": 0.0
+      },
+      "component": "disabled_one",
+      "len": 79,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "disabled_one Not Run (Disabled) (0 sec)",
+      "native_severity": "Not Run (Disabled)",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "422",
+      "component": null,
+      "len": 0,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "423",
+      "attributes": {
+        "tests.failed": 2,
+        "tests.total": 3
+      },
+      "component": null,
+      "len": 41,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "33% tests passed, 2 tests failed out of 3",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "465",
+      "component": null,
+      "len": 0,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "466",
+      "component": null,
+      "len": 35,
+      "lines": [
+        13,
+        13
+      ],
+      "message": "Total Test time (real) =   1.06 sec",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "502",
+      "component": null,
+      "len": 0,
+      "lines": [
+        14,
+        14
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "503",
+      "component": null,
+      "len": 32,
+      "lines": [
+        15,
+        15
+      ],
+      "message": "The following tests did not run:",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "536",
+      "component": null,
+      "len": 30,
+      "lines": [
+        16,
+        16
+      ],
+      "message": "\t  4 - disabled_one (Disabled)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "567",
+      "component": null,
+      "len": 0,
+      "lines": [
+        17,
+        17
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "568",
+      "component": null,
+      "len": 27,
+      "lines": [
+        18,
+        18
+      ],
+      "message": "The following tests FAILED:",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "596",
+      "component": null,
+      "len": 32,
+      "lines": [
+        19,
+        19
+      ],
+      "message": "\t  2 - integration_fail (Failed)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "629",
+      "component": null,
+      "len": 29,
+      "lines": [
+        20,
+        20
+      ],
+      "message": "\t  3 - slow_timeout (Timeout)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "659",
+      "component": null,
+      "len": 26,
+      "lines": [
+        21,
+        21
+      ],
+      "message": "Errors while running CTest",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "686",
+      "component": null,
+      "len": 81,
+      "lines": [
+        22,
+        22
+      ],
+      "message": "Output from these tests are in: C:/work/demo/build/Testing/Temporary/LastTest.log",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "768",
+      "component": null,
+      "len": 78,
+      "lines": [
+        23,
+        23
+      ],
+      "message": "Use \"--rerun-failed --output-on-failure\" to re-run the failed cases verbosely.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "tests/ctest.txt",
+  "report": {
+    "backend": "ctest",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "ctest",
+        "score": "0.711",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 23,
+    "framing": {
+      "bytes": 847,
+      "crlf_lines": 0,
+      "empty_lines": 4,
+      "invalid_utf8_records": 0,
+      "lines": 23,
+      "records": 23,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 0,
+      "unparsed": 18
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

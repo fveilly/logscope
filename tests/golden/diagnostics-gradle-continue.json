@@ -1,0 +1,479 @@
+{
+  "case": "diagnostics-gradle-continue",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 0,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2",
+      "attributes": {
+        "diag.code": ":a:compileJava",
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 28,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Task :a:compileJava FAILED",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "32",
+      "attributes": {
+        "diag.file": "C:\\work\\gm\\a\\src\\main\\java\\a\\A.java",
+        "diag.line": 4,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gm\\a\\src\\main\\java\\a\\A.java",
+      "len": 170,
+      "lines": [
+        3,
+        7
+      ],
+      "message": "cannot find symbol\n    int f() { return missing(); }\n                     ^\n  symbol:   method missing()\n  location: class A",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "204",
+      "component": null,
+      "len": 7,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "1 error",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "213",
+      "component": null,
+      "len": 0,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "215",
+      "component": null,
+      "len": 36,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "> Task :a:processResources NO-SOURCE",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "253",
+      "component": null,
+      "len": 40,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "> Task :a:processTestResources NO-SOURCE",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "295",
+      "component": null,
+      "len": 0,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "297",
+      "attributes": {
+        "diag.code": ":b:compileJava",
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 28,
+      "lines": [
+        13,
+        13
+      ],
+      "message": "Task :b:compileJava FAILED",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "327",
+      "attributes": {
+        "diag.file": "C:\\work\\gm\\b\\src\\main\\java\\b\\B.java",
+        "diag.line": 4,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gm\\b\\src\\main\\java\\b\\B.java",
+      "len": 154,
+      "lines": [
+        14,
+        16
+      ],
+      "message": "incompatible types: String cannot be converted to int\n    void g() { int x = \"s\"; }\n                       ^",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "483",
+      "component": null,
+      "len": 7,
+      "lines": [
+        17,
+        17
+      ],
+      "message": "1 error",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "492",
+      "component": null,
+      "len": 0,
+      "lines": [
+        18,
+        18
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "494",
+      "component": null,
+      "len": 36,
+      "lines": [
+        19,
+        19
+      ],
+      "message": "> Task :b:processResources NO-SOURCE",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "532",
+      "component": null,
+      "len": 40,
+      "lines": [
+        20,
+        20
+      ],
+      "message": "> Task :b:processTestResources NO-SOURCE",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "574",
+      "component": null,
+      "len": 0,
+      "lines": [
+        21,
+        21
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "576",
+      "component": null,
+      "len": 108,
+      "lines": [
+        22,
+        22
+      ],
+      "message": "[Incubating] Problems report is available at: file:///C:/work/gm/build/reports/problems/problems-report.html",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "686",
+      "component": null,
+      "len": 0,
+      "lines": [
+        23,
+        23
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "688",
+      "attributes": {
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 43,
+      "lines": [
+        24,
+        25
+      ],
+      "message": "Build completed with 2 failures.",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "733",
+      "attributes": {
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 670,
+      "lines": [
+        26,
+        42
+      ],
+      "message": "Execution failed for task ':a:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').\r\n> Compilation failed; see the compiler output below.\r\n  C:\\work\\gm\\a\\src\\main\\java\\a\\A.java:4: error: cannot find symbol\n      int f() { return missing(); }\n                       ^\n    symbol:   method missing()\n    location: class A\r\n  1 error",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1405",
+      "attributes": {
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 673,
+      "lines": [
+        43,
+        58
+      ],
+      "message": "Execution failed for task ':b:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').\r\n> Compilation failed; see the compiler output below.\r\n  C:\\work\\gm\\b\\src\\main\\java\\b\\B.java:4: error: incompatible types: String cannot be converted to int\n      void g() { int x = \"s\"; }\n                         ^\r\n  1 error",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2080",
+      "component": null,
+      "len": 30,
+      "lines": [
+        59,
+        59
+      ],
+      "message": "2 actionable tasks: 2 executed",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/gradle-continue.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 21,
+    "framing": {
+      "bytes": 2112,
+      "crlf_lines": 47,
+      "empty_lines": 11,
+      "invalid_utf8_records": 0,
+      "lines": 59,
+      "records": 59,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 7,
+      "partial": 0,
+      "unparsed": 14
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

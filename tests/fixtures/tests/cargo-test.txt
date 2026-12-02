@@ -1,0 +1,33 @@
+   Compiling demo v0.1.0 (C:\work\demo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s
+     Running unittests src\lib.rs (target\debug\deps\demo-4fc1dbce30852d1b.exe)
+
+running 4 tests
+test tests::slow ... ignored
+test tests::ok ... ok
+test tests::panics ... FAILED
+test tests::broken ... FAILED
+
+failures:
+
+---- tests::panics stdout ----
+
+thread 'tests::panics' (44448) panicked at src\lib.rs:23:18:
+index out of bounds: the len is 0 but the index is 3
+
+---- tests::broken stdout ----
+
+thread 'tests::broken' (44708) panicked at src\lib.rs:17:9:
+assertion `left == right` failed
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::broken
+    tests::panics
+
+test result: FAILED. 1 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

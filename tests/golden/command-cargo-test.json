@@ -12,56 +12,65 @@
       "message": "running 3 tests",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "unparsed",
       "severity": null,
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "16",
-      "component": null,
+      "attributes": {
+        "test.outcome": "passed"
+      },
+      "component": "parser::tests::parses_threadtime",
       "len": 44,
       "lines": [
         2,
         2
       ],
-      "message": "test parser::tests::parses_threadtime ... ok",
-      "native_severity": null,
+      "message": "parser::tests::parses_threadtime ... ok",
+      "native_severity": "ok",
       "pid": null,
-      "quality": "fallback",
-      "severity": null,
+      "quality": "full",
+      "severity": "info",
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "61",
-      "component": null,
+      "attributes": {
+        "test.outcome": "failed"
+      },
+      "component": "parser::tests::keeps_invalid_utf8",
       "len": 49,
       "lines": [
         3,
         3
       ],
-      "message": "test parser::tests::keeps_invalid_utf8 ... FAILED",
-      "native_severity": null,
+      "message": "parser::tests::keeps_invalid_utf8 ... FAILED",
+      "native_severity": "FAILED",
       "pid": null,
-      "quality": "fallback",
-      "severity": null,
+      "quality": "full",
+      "severity": "error",
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "111",
-      "component": null,
+      "attributes": {
+        "test.outcome": "passed"
+      },
+      "component": "store::tests::offsets_are_stable",
       "len": 44,
       "lines": [
         4,
         4
       ],
-      "message": "test store::tests::offsets_are_stable ... ok",
-      "native_severity": null,
+      "message": "store::tests::offsets_are_stable ... ok",
+      "native_severity": "ok",
       "pid": null,
-      "quality": "fallback",
-      "severity": null,
+      "quality": "full",
+      "severity": "info",
       "tid": null,
       "time": "Unknown"
     },
@@ -76,7 +85,7 @@
       "message": "",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "unparsed",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -92,7 +101,7 @@
       "message": "failures:",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "unparsed",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -108,120 +117,53 @@
       "message": "",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "unparsed",
       "severity": null,
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "168",
-      "component": null,
-      "len": 50,
+      "attributes": {
+        "test.outcome": "failed",
+        "test.panic_column": 9,
+        "test.panic_file": "src/parser.rs",
+        "test.panic_line": 42
+      },
+      "component": "parser::tests::keeps_invalid_utf8",
+      "len": 181,
       "lines": [
         8,
-        8
-      ],
-      "message": "---- parser::tests::keeps_invalid_utf8 stdout ----",
-      "native_severity": null,
-      "pid": null,
-      "quality": "fallback",
-      "severity": null,
-      "tid": null,
-      "time": "Unknown"
-    },
-    {
-      "at": "219",
-      "component": null,
-      "len": 74,
-      "lines": [
-        9,
-        9
-      ],
-      "message": "thread 'parser::tests::keeps_invalid_utf8' panicked at src/parser.rs:42:9:",
-      "native_severity": null,
-      "pid": null,
-      "quality": "fallback",
-      "severity": null,
-      "tid": null,
-      "time": "Unknown"
-    },
-    {
-      "at": "294",
-      "component": null,
-      "len": 32,
-      "lines": [
-        10,
-        10
-      ],
-      "message": "assertion `left == right` failed",
-      "native_severity": null,
-      "pid": null,
-      "quality": "fallback",
-      "severity": null,
-      "tid": null,
-      "time": "Unknown"
-    },
-    {
-      "at": "327",
-      "component": null,
-      "len": 10,
-      "lines": [
-        11,
-        11
-      ],
-      "message": "  left: 17",
-      "native_severity": null,
-      "pid": null,
-      "quality": "fallback",
-      "severity": null,
-      "tid": null,
-      "time": "Unknown"
-    },
-    {
-      "at": "338",
-      "component": null,
-      "len": 10,
-      "lines": [
-        12,
-        12
-      ],
-      "message": " right: 18",
-      "native_severity": null,
-      "pid": null,
-      "quality": "fallback",
-      "severity": null,
-      "tid": null,
-      "time": "Unknown"
-    },
-    {
-      "at": "349",
-      "component": null,
-      "len": 0,
-      "lines": [
-        13,
         13
       ],
-      "message": "",
+      "message": "parser::tests::keeps_invalid_utf8: thread 'parser::tests::keeps_invalid_utf8' panicked at src/parser.rs:42:9:\nassertion `left == right` failed\n  left: 17\n right: 18",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
-      "severity": null,
+      "quality": "full",
+      "severity": "error",
       "tid": null,
       "time": "Unknown"
     },
     {
       "at": "350",
+      "attributes": {
+        "tests.failed": 1,
+        "tests.filtered_out": 0,
+        "tests.ignored": 0,
+        "tests.measured": 0,
+        "tests.passed": 2
+      },
       "component": null,
       "len": 78,
       "lines": [
         14,
         14
       ],
-      "message": "test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",
-      "native_severity": null,
+      "message": "FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",
+      "native_severity": "FAILED",
       "pid": null,
-      "quality": "fallback",
-      "severity": null,
+      "quality": "full",
+      "severity": "error",
       "tid": null,
       "time": "Unknown"
     },
@@ -236,7 +178,7 @@
       "message": "error: test failed, to rerun pass `--lib`",
       "native_severity": null,
       "pid": null,
-      "quality": "fallback",
+      "quality": "unparsed",
       "severity": null,
       "tid": null,
       "time": "Unknown"
@@ -244,12 +186,22 @@
   ],
   "fixture": "commands/cargo-test-fail.txt",
   "report": {
-    "backend": "text",
-    "backend_version": "2",
+    "backend": "libtest",
+    "backend_version": "1",
     "candidates": [
+      {
+        "id": "libtest",
+        "score": "0.900",
+        "variant": null
+      },
       {
         "id": "text",
         "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
         "variant": null
       },
       {
@@ -259,6 +211,11 @@
       },
       {
         "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
         "score": "0.000",
         "variant": null
       },
@@ -288,6 +245,11 @@
         "variant": null
       },
       {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "logcat",
         "score": "0.000",
         "variant": null
@@ -313,7 +275,7 @@
         "variant": null
       }
     ],
-    "events": 15,
+    "events": 10,
     "framing": {
       "bytes": 471,
       "crlf_lines": 0,
@@ -325,12 +287,12 @@
       "unterminated_last_line": false
     },
     "quality": {
-      "fallback": 15,
-      "full": 0,
+      "fallback": 0,
+      "full": 5,
       "partial": 0,
-      "unparsed": 0
+      "unparsed": 5
     },
-    "selection_mode": "fallback",
-    "warning": true
+    "selection_mode": "detected",
+    "warning": false
   }
 }

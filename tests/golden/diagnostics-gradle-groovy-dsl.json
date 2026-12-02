@@ -1,0 +1,153 @@
+{
+  "case": "diagnostics-gradle-groovy-dsl",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 0,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2",
+      "attributes": {
+        "diag.file": "C:\\work\\gs\\build.gradle",
+        "diag.line": 6,
+        "diag.tool": "gradle"
+      },
+      "component": "C:\\work\\gs\\build.gradle",
+      "len": 597,
+      "lines": [
+        2,
+        17
+      ],
+      "message": "A problem occurred evaluating root project 'gs'.\r\n> Could not find method lib() for arguments [demo] on object of type org.gradle.api.internal.artifacts.dsl.dependencies.DefaultDependencyHandler.",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/gradle-groovy-dsl.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 2,
+    "framing": {
+      "bytes": 601,
+      "crlf_lines": 17,
+      "empty_lines": 5,
+      "invalid_utf8_records": 0,
+      "lines": 17,
+      "records": 17,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 1,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

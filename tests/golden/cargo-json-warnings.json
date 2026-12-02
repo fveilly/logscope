@@ -1,0 +1,264 @@
+{
+  "case": "cargo-json-warnings",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "cargo.package": "util",
+        "cargo.target": "util",
+        "diag.code": "dead_code",
+        "diag.column": 4,
+        "diag.file": "util\\src\\lib.rs",
+        "diag.line": 5,
+        "diag.tool": "rustc"
+      },
+      "component": "util\\src\\lib.rs",
+      "len": 1124,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "warning: function `helper` is never used\n --> util\\src\\lib.rs:5:4\n  |\n5 | fn helper() {}\n  |    ^^^^^^\n  |\n  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1125",
+      "attributes": {
+        "cargo.package": "util",
+        "cargo.target": "util"
+      },
+      "component": "util",
+      "len": 651,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "compiled util (lib)",
+      "native_severity": "compiler-artifact",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1777",
+      "attributes": {
+        "cargo.package": "app",
+        "cargo.target": "build-script-build"
+      },
+      "component": "build-script-build",
+      "len": 644,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "compiled build-script-build (custom-build)",
+      "native_severity": "compiler-artifact",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2422",
+      "attributes": {
+        "cargo.package": "app"
+      },
+      "component": "app",
+      "len": 219,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "build script of app executed",
+      "native_severity": "build-script-executed",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2642",
+      "attributes": {
+        "cargo.package": "app",
+        "cargo.target": "app",
+        "diag.code": "unused_variables",
+        "diag.column": 9,
+        "diag.file": "src\\main.rs",
+        "diag.line": 2,
+        "diag.tool": "rustc"
+      },
+      "component": "src\\main.rs",
+      "len": 1650,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "warning: unused variable: `count`\n --> src\\main.rs:2:9\n  |\n2 |     let count = 3;\n  |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_count`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "4293",
+      "attributes": {
+        "cargo.package": "app",
+        "cargo.target": "app"
+      },
+      "component": "app",
+      "len": 559,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "compiled app (bin)",
+      "native_severity": "compiler-artifact",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "4853",
+      "attributes": {
+        "cargo.success": true
+      },
+      "component": null,
+      "len": 42,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "build finished",
+      "native_severity": "build-finished",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "cargo-json/build-warnings.jsonl",
+  "report": {
+    "backend": "cargo-json",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "cargo-json",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.750",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 7,
+    "framing": {
+      "bytes": 4896,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 7,
+      "records": 7,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 7,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

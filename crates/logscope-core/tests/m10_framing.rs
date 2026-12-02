@@ -1,6 +1,7 @@
-//! M10c and M10d: a Windows event export is one line (wevtutil writes no line break) and an
-//! OTLP batch is one line with many records; the framing cuts a long line into segments, and
-//! the parsers must give the same events whatever the cut.
+//! M10c, M10d and M10e: a Windows event export is one line (wevtutil writes no line break), an
+//! OTLP batch is one line with many records, a JUnit report is one document and a Cargo
+//! message is a long line; the framing cuts a long line into segments, and the parsers must
+//! give the same events whatever the cut.
 
 use std::path::PathBuf;
 
@@ -84,6 +85,28 @@ fn otlp_records_survive_any_segmentation() {
         for (max, chunk) in [(97, 64), (500, 7), (1, 1)] {
             assert_eq!(
                 events(&path, "otlp", max, chunk),
+                whole,
+                "{name}: max_record_len {max}, chunk {chunk}"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_reports_and_cargo_messages_survive_any_segmentation() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    for (name, format, cases) in [
+        ("tests/junit-ctest.xml", "junit", 4),
+        ("tests/junit-suites.xml", "junit", 5),
+        ("cargo-json/build-errors.jsonl", "cargo-json", 5),
+        ("cargo-json/build-warnings.jsonl", "cargo-json", 7),
+    ] {
+        let path = fixtures.join(name);
+        let whole = events(&path, format, 64 * 1024, 64 * 1024);
+        assert_eq!(whole.len(), cases, "{name}");
+        for (max, chunk) in [(97, 64), (500, 7), (1, 1)] {
+            assert_eq!(
+                events(&path, format, max, chunk),
                 whole,
                 "{name}: max_record_len {max}, chunk {chunk}"
             );

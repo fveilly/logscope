@@ -1,0 +1,564 @@
+{
+  "case": "diagnostics-gradle-java",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 0,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2",
+      "component": null,
+      "len": 24,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Welcome to Gradle 9.9.3!",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "28",
+      "component": null,
+      "len": 0,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "30",
+      "component": null,
+      "len": 40,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "Here are the highlights of this release:",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "72",
+      "component": null,
+      "len": 54,
+      "lines": [
+        5,
+        5
+      ],
+      "message": " - Performance improvements for Kotlin DSL compilation",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "127",
+      "component": null,
+      "len": 53,
+      "lines": [
+        6,
+        6
+      ],
+      "message": " - Test filtering for non-method JUnit Platform tests",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "181",
+      "component": null,
+      "len": 40,
+      "lines": [
+        7,
+        7
+      ],
+      "message": " - Wrapper settings preserved on upgrade",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "222",
+      "component": null,
+      "len": 40,
+      "lines": [
+        8,
+        8
+      ],
+      "message": " - Predefined groups in the Problems API",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "264",
+      "component": null,
+      "len": 0,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "266",
+      "component": null,
+      "len": 69,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "For more details see https://docs.gradle.org/9.9.3/release-notes.html",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "337",
+      "component": null,
+      "len": 0,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "339",
+      "component": null,
+      "len": 59,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "Starting a Gradle Daemon (subsequent builds will be faster)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "400",
+      "component": null,
+      "len": 0,
+      "lines": [
+        13,
+        13
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "402",
+      "attributes": {
+        "diag.code": ":app:compileJava",
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 30,
+      "lines": [
+        14,
+        14
+      ],
+      "message": "Task :app:compileJava FAILED",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "434",
+      "attributes": {
+        "diag.file": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+        "diag.line": 10,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+      "len": 190,
+      "lines": [
+        15,
+        19
+      ],
+      "message": "cannot find symbol\n        int count = undefinedCount;\n                    ^\n  symbol:   variable undefinedCount\n  location: class Main",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "626",
+      "attributes": {
+        "diag.file": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+        "diag.line": 11,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+      "len": 152,
+      "lines": [
+        20,
+        22
+      ],
+      "message": "incompatible types: int cannot be converted to String\n        String s = 42;\n                   ^",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "780",
+      "attributes": {
+        "diag.file": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+        "diag.line": 8,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+      "len": 262,
+      "lines": [
+        23,
+        28
+      ],
+      "message": "[rawtypes] found raw type: List\n        List raw = new ArrayList();\n        ^\n  missing type arguments for generic class List<E>\n  where E is a type-variable:\n    E extends Object declared in interface List",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1044",
+      "attributes": {
+        "diag.file": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+        "diag.line": 8,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+      "len": 288,
+      "lines": [
+        29,
+        34
+      ],
+      "message": "[rawtypes] found raw type: ArrayList\n        List raw = new ArrayList();\n                       ^\n  missing type arguments for generic class ArrayList<E>\n  where E is a type-variable:\n    E extends Object declared in class ArrayList",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1334",
+      "attributes": {
+        "diag.file": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+        "diag.line": 9,
+        "diag.tool": "javac"
+      },
+      "component": "C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java",
+      "len": 242,
+      "lines": [
+        35,
+        39
+      ],
+      "message": "[unchecked] unchecked call to add(E) as a member of the raw type List\n        raw.add(\"x\");\n               ^\n  where E is a type-variable:\n    E extends Object declared in interface List",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1578",
+      "component": null,
+      "len": 8,
+      "lines": [
+        40,
+        40
+      ],
+      "message": "2 errors",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1588",
+      "component": null,
+      "len": 10,
+      "lines": [
+        41,
+        41
+      ],
+      "message": "3 warnings",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1600",
+      "component": null,
+      "len": 0,
+      "lines": [
+        42,
+        42
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1602",
+      "component": null,
+      "len": 108,
+      "lines": [
+        43,
+        43
+      ],
+      "message": "[Incubating] Problems report is available at: file:///C:/work/gj/build/reports/problems/problems-report.html",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1712",
+      "component": null,
+      "len": 0,
+      "lines": [
+        44,
+        44
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1714",
+      "attributes": {
+        "diag.tool": "gradle"
+      },
+      "component": null,
+      "len": 1635,
+      "lines": [
+        45,
+        82
+      ],
+      "message": "Execution failed for task ':app:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').\r\n> Compilation failed; see the compiler output below.\r\n  C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java:10: error: cannot find symbol\n          int count = undefinedCount;\n                      ^\n    symbol:   variable undefinedCount\n    location: class Main\r\n  C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java:11: error: incompatible types: int cannot be converted to String\n          String s = 42;\n                     ^\r\n  C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java:8: warning: [rawtypes] found raw type: List\n          List raw = new ArrayList();\n          ^\n    missing type arguments for generic class List<E>\n    where E is a type-variable:\n      E extends Object declared in interface List\r\n  C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java:8: warning: [rawtypes] found raw type: ArrayList\n          List raw = new ArrayList();\n                         ^\n    missing type arguments for generic class ArrayList<E>\n    where E is a type-variable:\n      E extends Object declared in class ArrayList\r\n  C:\\work\\gj\\app\\src\\main\\java\\demo\\Main.java:9: warning: [unchecked] unchecked call to add(E) as a member of the raw type List\n          raw.add(\"x\");\n                 ^\n    where E is a type-variable:\n      E extends Object declared in interface List\r\n  2 errors\r\n  3 warnings",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "3351",
+      "component": null,
+      "len": 29,
+      "lines": [
+        83,
+        83
+      ],
+      "message": "1 actionable task: 1 executed",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/gradle-java.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 26,
+    "framing": {
+      "bytes": 3382,
+      "crlf_lines": 40,
+      "empty_lines": 10,
+      "invalid_utf8_records": 0,
+      "lines": 83,
+      "records": 83,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 7,
+      "partial": 0,
+      "unparsed": 19
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

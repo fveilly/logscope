@@ -1,0 +1,59 @@
+
+> Task :a:compileJava FAILED
+C:\work\gm\a\src\main\java\a\A.java:4: error: cannot find symbol
+    int f() { return missing(); }
+                     ^
+  symbol:   method missing()
+  location: class A
+1 error
+
+> Task :a:processResources NO-SOURCE
+> Task :a:processTestResources NO-SOURCE
+
+> Task :b:compileJava FAILED
+C:\work\gm\b\src\main\java\b\B.java:4: error: incompatible types: String cannot be converted to int
+    void g() { int x = "s"; }
+                       ^
+1 error
+
+> Task :b:processResources NO-SOURCE
+> Task :b:processTestResources NO-SOURCE
+
+[Incubating] Problems report is available at: file:///C:/work/gm/build/reports/problems/problems-report.html
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':a:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  C:\work\gm\a\src\main\java\a\A.java:4: error: cannot find symbol
+      int f() { return missing(); }
+                       ^
+    symbol:   method missing()
+    location: class A
+  1 error
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':b:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  C:\work\gm\b\src\main\java\b\B.java:4: error: incompatible types: String cannot be converted to int
+      void g() { int x = "s"; }
+                         ^
+  1 error
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+==============================================================================
+
+BUILD FAILED in 752ms
+2 actionable tasks: 2 executed

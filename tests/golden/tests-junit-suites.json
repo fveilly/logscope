@@ -1,0 +1,273 @@
+{
+  "case": "tests-junit-suites",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "test.name": "parsesHeader",
+        "test.outcome": "passed",
+        "test.seconds": 0.004,
+        "test.suite": "com.example.ParserTest",
+        "time.year": 2026
+      },
+      "component": "com.example.ParserTest",
+      "len": 425,
+      "lines": [
+        1,
+        7
+      ],
+      "message": "parsesHeader",
+      "native_severity": "passed",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29063704000000000
+        }
+      }
+    },
+    {
+      "at": "425",
+      "attributes": {
+        "test.file": "src/test/java/com/example/ParserTest.java",
+        "test.line": 42,
+        "test.name": "rejectsEmpty",
+        "test.outcome": "failure",
+        "test.seconds": 0.031,
+        "test.suite": "com.example.ParserTest",
+        "time.year": 2026
+      },
+      "component": "com.example.ParserTest",
+      "len": 497,
+      "lines": [
+        7,
+        13
+      ],
+      "message": "rejectsEmpty: expected: <3> but was: <2>\norg.opentest4j.AssertionFailedError: expected: <3> but was: <2>\n\tat com.example.ParserTest.rejectsEmpty(ParserTest.java:42)",
+      "native_severity": "failure",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29063704000000000
+        }
+      }
+    },
+    {
+      "at": "922",
+      "attributes": {
+        "test.name": "slowPath",
+        "test.outcome": "skipped",
+        "test.seconds": 0.0,
+        "test.suite": "com.example.ParserTest",
+        "time.year": 2026
+      },
+      "component": "com.example.ParserTest",
+      "len": 173,
+      "lines": [
+        13,
+        17
+      ],
+      "message": "slowPath: not on CI",
+      "native_severity": "skipped",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29063704000000000
+        }
+      }
+    },
+    {
+      "at": "1095",
+      "attributes": {
+        "test.name": "opensFile",
+        "test.outcome": "passed",
+        "test.seconds": 0.12,
+        "test.suite": "com.example.StoreTest",
+        "time.year": 2026
+      },
+      "component": "com.example.StoreTest",
+      "len": 229,
+      "lines": [
+        17,
+        20
+      ],
+      "message": "opensFile",
+      "native_severity": "passed",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29063705000000000
+        }
+      }
+    },
+    {
+      "at": "1324",
+      "attributes": {
+        "test.name": "survivesCrash",
+        "test.outcome": "error",
+        "test.seconds": 0.08,
+        "test.suite": "com.example.StoreTest",
+        "time.year": 2026
+      },
+      "component": "com.example.StoreTest",
+      "len": 291,
+      "lines": [
+        20,
+        26
+      ],
+      "message": "survivesCrash: java.io.IOException: disk full\njava.io.IOException: disk full\n\tat com.example.Store.flush(Store.java:88)",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29063705000000000
+        }
+      }
+    }
+  ],
+  "fixture": "tests/junit-suites.xml",
+  "report": {
+    "backend": "junit",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "junit",
+        "score": "0.980",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 1616,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 26,
+      "records": 26,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

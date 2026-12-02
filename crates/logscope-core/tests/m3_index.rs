@@ -432,6 +432,19 @@ fn index_matches_reference_scan_on_fixtures() {
         "diagnostics/cargo-build.txt",
         "diagnostics/gcc.txt",
         "diagnostics/msvc.txt",
+        "diagnostics/cmake-error.txt",
+        "diagnostics/ninja-msvc.txt",
+        "diagnostics/javac.txt",
+        "diagnostics/gradle-java.txt",
+        "diagnostics/gradle-continue.txt",
+        "diagnostics/gradle-groovy-dsl.txt",
+        "diagnostics/gradle-kotlin-dsl.txt",
+        "cargo-json/build-errors.jsonl",
+        "cargo-json/build-warnings.jsonl",
+        "tests/cargo-test.txt",
+        "tests/ctest.txt",
+        "tests/junit-ctest.xml",
+        "tests/junit-suites.xml",
     ] {
         check_file(&fixtures.join(name), ParserConfig::default(), &[1, 7, 100]);
     }

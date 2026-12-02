@@ -1,0 +1,240 @@
+{
+  "case": "tests-junit-ctest",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "test.name": "unit_ok",
+        "test.outcome": "passed",
+        "test.seconds": 0.0175847,
+        "test.suite": "(empty)",
+        "time.year": 2026
+      },
+      "component": "unit_ok",
+      "len": 332,
+      "lines": [
+        1,
+        15
+      ],
+      "message": "unit_ok",
+      "native_severity": "passed",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29081019000000000
+        }
+      }
+    },
+    {
+      "at": "332",
+      "attributes": {
+        "test.name": "integration_fail",
+        "test.outcome": "failure",
+        "test.seconds": 0.0160902,
+        "test.suite": "(empty)",
+        "time.year": 2026
+      },
+      "component": "integration_fail",
+      "len": 188,
+      "lines": [
+        15,
+        20
+      ],
+      "message": "integration_fail: Failed",
+      "native_severity": "failure",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29081019000000000
+        }
+      }
+    },
+    {
+      "at": "520",
+      "attributes": {
+        "test.name": "slow_timeout",
+        "test.outcome": "failure",
+        "test.seconds": 1.01343,
+        "test.suite": "(empty)",
+        "time.year": 2026
+      },
+      "component": "slow_timeout",
+      "len": 179,
+      "lines": [
+        20,
+        25
+      ],
+      "message": "slow_timeout: Timeout",
+      "native_severity": "failure",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29081019000000000
+        }
+      }
+    },
+    {
+      "at": "699",
+      "attributes": {
+        "test.name": "disabled_one",
+        "test.outcome": "skipped",
+        "test.seconds": 0.0,
+        "test.suite": "(empty)",
+        "time.year": 2026
+      },
+      "component": "disabled_one",
+      "len": 167,
+      "lines": [
+        25,
+        30
+      ],
+      "message": "disabled_one",
+      "native_severity": "skipped",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 29081019000000000
+        }
+      }
+    }
+  ],
+  "fixture": "tests/junit-ctest.xml",
+  "report": {
+    "backend": "junit",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "junit",
+        "score": "0.980",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 4,
+    "framing": {
+      "bytes": 868,
+      "crlf_lines": 30,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 30,
+      "records": 30,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 4,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

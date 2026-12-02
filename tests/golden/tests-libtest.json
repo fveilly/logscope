@@ -1,0 +1,484 @@
+{
+  "case": "tests-libtest",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 39,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "   Compiling demo v0.1.0 (C:\\work\\demo)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "40",
+      "component": null,
+      "len": 72,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.36s",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "113",
+      "component": null,
+      "len": 79,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "     Running unittests src\\lib.rs (target\\debug\\deps\\demo-4fc1dbce30852d1b.exe)",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "193",
+      "component": null,
+      "len": 0,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "194",
+      "component": null,
+      "len": 15,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "running 4 tests",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "210",
+      "attributes": {
+        "test.outcome": "ignored"
+      },
+      "component": "tests::slow",
+      "len": 28,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "tests::slow ... ignored",
+      "native_severity": "ignored",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "239",
+      "attributes": {
+        "test.outcome": "passed"
+      },
+      "component": "tests::ok",
+      "len": 21,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "tests::ok ... ok",
+      "native_severity": "ok",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "261",
+      "attributes": {
+        "test.outcome": "failed"
+      },
+      "component": "tests::panics",
+      "len": 29,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "tests::panics ... FAILED",
+      "native_severity": "FAILED",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "291",
+      "attributes": {
+        "test.outcome": "failed"
+      },
+      "component": "tests::broken",
+      "len": 29,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "tests::broken ... FAILED",
+      "native_severity": "FAILED",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "321",
+      "component": null,
+      "len": 0,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "322",
+      "component": null,
+      "len": 9,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "failures:",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "332",
+      "component": null,
+      "len": 0,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "333",
+      "attributes": {
+        "test.outcome": "failed",
+        "test.panic_column": 18,
+        "test.panic_file": "src\\lib.rs",
+        "test.panic_line": 23
+      },
+      "component": "tests::panics",
+      "len": 146,
+      "lines": [
+        13,
+        17
+      ],
+      "message": "tests::panics: thread 'tests::panics' (44448) panicked at src\\lib.rs:23:18:\nindex out of bounds: the len is 0 but the index is 3",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "480",
+      "attributes": {
+        "test.outcome": "failed",
+        "test.panic_column": 9,
+        "test.panic_file": "src\\lib.rs",
+        "test.panic_line": 17
+      },
+      "component": "tests::broken",
+      "len": 224,
+      "lines": [
+        18,
+        26
+      ],
+      "message": "tests::broken: thread 'tests::broken' (44708) panicked at src\\lib.rs:17:9:\nassertion `left == right` failed\n  left: 2\n right: 3\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "705",
+      "component": null,
+      "len": 9,
+      "lines": [
+        27,
+        27
+      ],
+      "message": "failures:",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "715",
+      "component": null,
+      "len": 17,
+      "lines": [
+        28,
+        28
+      ],
+      "message": "    tests::broken",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "733",
+      "component": null,
+      "len": 17,
+      "lines": [
+        29,
+        29
+      ],
+      "message": "    tests::panics",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "751",
+      "component": null,
+      "len": 0,
+      "lines": [
+        30,
+        30
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "752",
+      "attributes": {
+        "tests.failed": 2,
+        "tests.filtered_out": 0,
+        "tests.ignored": 1,
+        "tests.measured": 0,
+        "tests.passed": 1,
+        "tests.seconds": 0.0
+      },
+      "component": null,
+      "len": 97,
+      "lines": [
+        31,
+        31
+      ],
+      "message": "FAILED. 1 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "native_severity": "FAILED",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "850",
+      "component": null,
+      "len": 0,
+      "lines": [
+        32,
+        32
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "851",
+      "component": null,
+      "len": 41,
+      "lines": [
+        33,
+        33
+      ],
+      "message": "error: test failed, to rerun pass `--lib`",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "tests/cargo-test.txt",
+  "report": {
+    "backend": "libtest",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "libtest",
+        "score": "0.763",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 21,
+    "framing": {
+      "bytes": 893,
+      "crlf_lines": 0,
+      "empty_lines": 10,
+      "invalid_utf8_records": 0,
+      "lines": 33,
+      "records": 33,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 7,
+      "partial": 0,
+      "unparsed": 14
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

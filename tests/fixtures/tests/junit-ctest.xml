@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="4"
+	failures="2"
+	disabled="1"
+	skipped="0"
+	hostname=""
+	time="1"
+	timestamp="2026-12-02T14:03:39"
+	>
+	<testcase name="unit_ok" classname="unit_ok" time="0.0175847" status="run">
+		<properties/>
+		<system-out>all good
+</system-out>
+	</testcase>
+	<testcase name="integration_fail" classname="integration_fail" time="0.0160902" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="slow_timeout" classname="slow_timeout" time="1.01343" status="fail">
+		<failure message="Timeout"/>
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="disabled_one" classname="disabled_one" time="0" status="disabled">
+		<properties/>
+		<system-out>Disabled</system-out>
+	</testcase>
+</testsuite>

@@ -1,0 +1,206 @@
+{
+  "case": "diagnostics-javac",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "diag.file": "Main.java",
+        "diag.line": 7,
+        "diag.tool": "javac"
+      },
+      "component": "Main.java",
+      "len": 141,
+      "lines": [
+        1,
+        5
+      ],
+      "message": "cannot find symbol\r\n        int n = missing + 1;\r\n                ^\r\n  symbol:   variable missing\r\n  location: class Main",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "143",
+      "attributes": {
+        "diag.file": "Main.java",
+        "diag.line": 8,
+        "diag.tool": "javac"
+      },
+      "component": "Main.java",
+      "len": 119,
+      "lines": [
+        6,
+        8
+      ],
+      "message": "incompatible types: int cannot be converted to String\r\n        String s = 42;\r\n                   ^",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "264",
+      "component": null,
+      "len": 52,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "Note: Main.java uses unchecked or unsafe operations.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "318",
+      "component": null,
+      "len": 50,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "Note: Recompile with -Xlint:unchecked for details.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "370",
+      "component": null,
+      "len": 8,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "2 errors",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/javac.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 380,
+      "crlf_lines": 11,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 11,
+      "records": 11,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 2,
+      "partial": 0,
+      "unparsed": 3
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

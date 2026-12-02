@@ -1,0 +1,6 @@
+[1/4] Building CXX object CMakeFiles\core.dir\core.cpp.obj
+FAILED: CMakeFiles/core.dir/core.cpp.obj 
+C:\PROGRA~1\MICROS~1\18\COMMUN~1\VC\Tools\MSVC\1450~1.357\bin\Hostx64\x64\cl.exe  /nologo /TP   /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -MDd /showIncludes /FoCMakeFiles\core.dir\core.cpp.obj /FdCMakeFiles\core.dir\ /FS -c C:\work\nj\core.cpp
+C:\work\nj\core.cpp(3): error C2065: 'missing' : identificateur non déclaré
+[2/4] Building CXX object CMakeFiles\app.dir\main.cpp.obj
+ninja: build stopped: subcommand failed.

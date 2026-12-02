@@ -1,0 +1,28 @@
+-- The CXX compiler identification is MSVC 19.50.35717.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.50.35717/bin/Hostx64/x64/cl.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+CMake Warning at CMakeLists.txt:7 (message):
+  BAD_CONFIG is deprecated, use STRICT instead
+
+
+CMake Error at CMakeLists.txt:8 (find_package):
+  By not providing "FindNotAPackage.cmake" in CMAKE_MODULE_PATH this project
+  has asked CMake to find a package configuration file provided by
+  "NotAPackage", but CMake did not find one.
+
+  Could not find a package configuration file provided by "NotAPackage" with
+  any of the following names:
+
+    NotAPackageConfig.cmake
+    notapackage-config.cmake
+
+  Add the installation prefix of "NotAPackage" to CMAKE_PREFIX_PATH or set
+  "NotAPackage_DIR" to a directory containing one of the above files.  If
+  "NotAPackage" provides a separate development package or SDK, be sure it
+  has been installed.
+
+
+-- Configuring incomplete, errors occurred!

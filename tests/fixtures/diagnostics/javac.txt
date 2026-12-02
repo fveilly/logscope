@@ -1,0 +1,11 @@
+Main.java:7: error: cannot find symbol
+        int n = missing + 1;
+                ^
+  symbol:   variable missing
+  location: class Main
+Main.java:8: error: incompatible types: int cannot be converted to String
+        String s = 42;
+                   ^
+Note: Main.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+2 errors

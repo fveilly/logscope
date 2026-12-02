@@ -1,0 +1,227 @@
+{
+  "case": "cargo-json-errors",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "cargo.package": "demo",
+        "cargo.target": "demo",
+        "diag.code": "E0425",
+        "diag.column": 9,
+        "diag.file": "src\\lib.rs",
+        "diag.line": 3,
+        "diag.tool": "rustc"
+      },
+      "component": "src\\lib.rs",
+      "len": 2575,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "error[E0425]: cannot find value `c` in this scope\n --> src\\lib.rs:3:9\n  |\n3 |     a + c\n  |         ^ not found in this scope\n  |\nhelp: a local variable with a similar name exists\n  |\n3 -     a + c\n3 +     a + a\n  |",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "2576",
+      "attributes": {
+        "cargo.package": "demo",
+        "cargo.target": "demo",
+        "diag.code": "E0308",
+        "diag.column": 5,
+        "diag.file": "src\\lib.rs",
+        "diag.line": 7,
+        "diag.tool": "rustc"
+      },
+      "component": "src\\lib.rs",
+      "len": 2618,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "error[E0308]: mismatched types\n --> src\\lib.rs:7:5\n  |\n6 | pub fn label(n: i32) -> String {\n  |                         ------ expected `String` because of return type\n7 |     n\n  |     ^ expected `String`, found `i32`\n  |\nhelp: try using a conversion method\n  |\n7 |     n.to_string()\n  |      ++++++++++++",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5195",
+      "attributes": {
+        "cargo.package": "demo",
+        "cargo.target": "demo",
+        "diag.tool": "rustc"
+      },
+      "component": null,
+      "len": 517,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "Some errors have detailed explanations: E0308, E0425.",
+      "native_severity": "failure-note",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "5713",
+      "attributes": {
+        "cargo.package": "demo",
+        "cargo.target": "demo",
+        "diag.tool": "rustc"
+      },
+      "component": null,
+      "len": 541,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "For more information about an error, try `rustc --explain E0308`.",
+      "native_severity": "failure-note",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "6255",
+      "attributes": {
+        "cargo.success": false
+      },
+      "component": null,
+      "len": 43,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "build failed",
+      "native_severity": "build-finished",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "cargo-json/build-errors.jsonl",
+  "report": {
+    "backend": "cargo-json",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "cargo-json",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.750",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 6299,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

@@ -1,0 +1,23 @@
+Test project C:/work/demo/build
+    Start 1: unit_ok
+1/4 Test #1: unit_ok ..........................   Passed    0.02 sec
+    Start 2: integration_fail
+2/4 Test #2: integration_fail .................***Failed    0.02 sec
+    Start 3: slow_timeout
+3/4 Test #3: slow_timeout .....................***Timeout   1.02 sec
+    Start 4: disabled_one
+4/4 Test #4: disabled_one .....................***Not Run (Disabled)   0.00 sec
+
+33% tests passed, 2 tests failed out of 3
+
+Total Test time (real) =   1.06 sec
+
+The following tests did not run:
+	  4 - disabled_one (Disabled)
+
+The following tests FAILED:
+	  2 - integration_fail (Failed)
+	  3 - slow_timeout (Timeout)
+Errors while running CTest
+Output from these tests are in: C:/work/demo/build/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

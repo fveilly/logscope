@@ -1,0 +1,208 @@
+{
+  "case": "diagnostics-ninja-msvc",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 58,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "[1/4] Building CXX object CMakeFiles\\core.dir\\core.cpp.obj",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "60",
+      "attributes": {
+        "diag.tool": "ninja"
+      },
+      "component": null,
+      "len": 287,
+      "lines": [
+        2,
+        3
+      ],
+      "message": "CMakeFiles/core.dir/core.cpp.obj \nC:\\PROGRA~1\\MICROS~1\\18\\COMMUN~1\\VC\\Tools\\MSVC\\1450~1.357\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP   /DWIN32 /D_WINDOWS /EHsc /Zi /Ob0 /Od /RTC1 -MDd /showIncludes /FoCMakeFiles\\core.dir\\core.cpp.obj /FdCMakeFiles\\core.dir\\ /FS -c C:\\work\\nj\\core.cpp",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "348",
+      "attributes": {
+        "diag.code": "C2065",
+        "diag.file": "C:\\work\\nj\\core.cpp",
+        "diag.line": 3,
+        "diag.tool": "msvc"
+      },
+      "component": "C:\\work\\nj\\core.cpp",
+      "len": 78,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "'missing' : identificateur non déclaré",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "428",
+      "component": null,
+      "len": 57,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "[2/4] Building CXX object CMakeFiles\\app.dir\\main.cpp.obj",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "487",
+      "attributes": {
+        "diag.tool": "ninja"
+      },
+      "component": null,
+      "len": 40,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "build stopped: subcommand failed.",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/ninja-msvc.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 529,
+      "crlf_lines": 4,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 6,
+      "records": 6,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 3,
+      "partial": 0,
+      "unparsed": 2
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

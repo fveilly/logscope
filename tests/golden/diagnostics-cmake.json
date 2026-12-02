@@ -1,0 +1,272 @@
+{
+  "case": "diagnostics-cmake",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 56,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "-- The CXX compiler identification is MSVC 19.50.35717.0",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "57",
+      "component": null,
+      "len": 34,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "-- Detecting CXX compiler ABI info",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "92",
+      "component": null,
+      "len": 41,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "-- Detecting CXX compiler ABI info - done",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "134",
+      "component": null,
+      "len": 147,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "-- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.50.35717/bin/Hostx64/x64/cl.exe - skipped",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "282",
+      "component": null,
+      "len": 33,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "-- Detecting CXX compile features",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "316",
+      "component": null,
+      "len": 40,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "-- Detecting CXX compile features - done",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "357",
+      "attributes": {
+        "diag.code": "message",
+        "diag.file": "CMakeLists.txt",
+        "diag.line": 7,
+        "diag.tool": "cmake"
+      },
+      "component": "CMakeLists.txt",
+      "len": 93,
+      "lines": [
+        7,
+        10
+      ],
+      "message": "CMake Warning at CMakeLists.txt:7 (message):\n  BAD_CONFIG is deprecated, use STRICT instead",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "451",
+      "attributes": {
+        "diag.code": "find_package",
+        "diag.file": "CMakeLists.txt",
+        "diag.line": 8,
+        "diag.tool": "cmake"
+      },
+      "component": "CMakeLists.txt",
+      "len": 651,
+      "lines": [
+        11,
+        27
+      ],
+      "message": "CMake Error at CMakeLists.txt:8 (find_package):\n  By not providing \"FindNotAPackage.cmake\" in CMAKE_MODULE_PATH this project\n  has asked CMake to find a package configuration file provided by\n  \"NotAPackage\", but CMake did not find one.\n\n  Could not find a package configuration file provided by \"NotAPackage\" with\n  any of the following names:\n\n    NotAPackageConfig.cmake\n    notapackage-config.cmake\n\n  Add the installation prefix of \"NotAPackage\" to CMAKE_PREFIX_PATH or set\n  \"NotAPackage_DIR\" to a directory containing one of the above files.  If\n  \"NotAPackage\" provides a separate development package or SDK, be sure it\n  has been installed.",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "full",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "1103",
+      "component": null,
+      "len": 43,
+      "lines": [
+        28,
+        28
+      ],
+      "message": "-- Configuring incomplete, errors occurred!",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "diagnostics/cmake-error.txt",
+  "report": {
+    "backend": "diagnostics",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "diagnostics",
+        "score": "0.900",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 9,
+    "framing": {
+      "bytes": 1147,
+      "crlf_lines": 0,
+      "empty_lines": 7,
+      "invalid_utf8_records": 0,
+      "lines": 28,
+      "records": 28,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 2,
+      "partial": 0,
+      "unparsed": 7
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

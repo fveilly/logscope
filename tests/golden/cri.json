@@ -155,7 +155,17 @@
         "variant": null
       },
       {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
         "score": "0.000",
         "variant": null
       },
@@ -181,6 +191,16 @@
       },
       {
         "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
         "score": "0.000",
         "variant": null
       },

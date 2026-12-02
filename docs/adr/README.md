@@ -36,6 +36,9 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0030](0030-windows-event-log-backends.md) | Windows event log exports (M10c, part 2) | Accepted |
 | [0031](0031-opentelemetry-logs-backend.md) | OpenTelemetry logs (OTLP JSON) backend (M10d) | Accepted |
 | [0032](0032-compiler-diagnostics-backend.md) | Compiler diagnostics backend (M10e, part 1) | Accepted |
+| [0033](0033-test-report-backends.md) | Test report backends (M10e, part 2) | Accepted |
+| [0034](0034-cargo-json-cmake-ninja-javac.md) | Cargo JSON messages, CMake, Ninja and javac (M10e, part 3) | Accepted |
+| [0035](0035-gradle-kotlin-diagnostics.md) | Gradle and Kotlin diagnostics (M10e, part 4) | Accepted |
 
 ## Template
 

@@ -3,8 +3,10 @@
 //! Adding a format means implementing [`FormatBackend`] and registering it in a
 //! [`FormatRegistry`]; no service (ranking, queries, MCP) changes.
 
+pub mod cargo_json;
 pub mod chromium;
 pub mod cri;
+pub mod ctest;
 pub mod diagnostics;
 pub mod docker;
 pub mod ffmpeg;
@@ -12,6 +14,8 @@ pub mod header;
 pub mod hints;
 pub mod journald;
 pub mod jsonl;
+pub mod junit;
+pub mod libtest;
 pub mod logcat;
 pub mod otlp;
 pub mod syslog;
@@ -187,7 +191,8 @@ impl FormatRegistry {
 
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
     /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file, Kubernetes CRI and Windows
-    /// events (XML and JSON), OpenTelemetry logs (OTLP JSON) and compiler diagnostics.
+    /// events (XML and JSON), OpenTelemetry logs (OTLP JSON), compiler diagnostics, test
+    /// reports (Rust test harness, CTest, JUnit XML) and Cargo/rustc JSON messages.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -204,6 +209,10 @@ impl FormatRegistry {
             Arc::new(winevt::WinevtJsonBackend),
             Arc::new(otlp::OtlpBackend),
             Arc::new(diagnostics::DiagnosticsBackend),
+            Arc::new(libtest::LibtestBackend),
+            Arc::new(ctest::CtestBackend),
+            Arc::new(junit::JunitBackend),
+            Arc::new(cargo_json::CargoJsonBackend),
         ] {
             registry
                 .register(backend)
@@ -415,7 +424,11 @@ mod tests {
                 "winevt",
                 "winevt-json",
                 "otlp",
-                "diagnostics"
+                "diagnostics",
+                "libtest",
+                "ctest",
+                "junit",
+                "cargo-json"
             ]
         );
     }
@@ -471,6 +484,31 @@ mod tests {
         assert_eq!(s.mode, SelectionMode::Explicit);
         let err = r.select(b"x", Some("nope")).unwrap_err();
         assert_eq!(err.code(), "UNSUPPORTED_FORMAT");
+    }
+
+    #[test]
+    fn specialised_json_lines_beat_generic_jsonl() {
+        let r = FormatRegistry::with_builtin();
+        let otlp = concat!(
+            r#"{"resourceLogs":[{"scopeLogs":[{"logRecords":[{"body":{"stringValue":"a"}}]}]}]}"#,
+            "\n",
+            r#"{"resourceLogs":[{"scopeLogs":[{"logRecords":[{"body":{"stringValue":"b"}}]}]}]}"#,
+            "\n"
+        );
+        assert_eq!(
+            r.select(otlp.as_bytes(), None).unwrap().backend.id(),
+            "otlp"
+        );
+        let cargo = concat!(
+            r#"{"reason":"compiler-message","message":{"level":"warning","message":"m","spans":[]}}"#,
+            "\n",
+            r#"{"reason":"build-finished","success":true}"#,
+            "\n"
+        );
+        assert_eq!(
+            r.select(cargo.as_bytes(), None).unwrap().backend.id(),
+            "cargo-json"
+        );
     }
 
     #[test]

@@ -630,3 +630,112 @@ fn diagnostics_preview_is_at_least_20_percent_smaller() {
         build.len()
     );
 }
+
+/// M10 acceptance for test reports: `cargo test` output with 200 passing tests and two
+/// failures, read with the Rust test harness backend.
+#[test]
+fn test_report_preview_is_at_least_20_percent_smaller() {
+    let d = dirs();
+    let mut report = String::from("\nrunning 202 tests\n");
+    for i in 0..200 {
+        report.push_str(&format!("test store::tests::case_{i:03} ... ok\n"));
+    }
+    report.push_str("test store::tests::broken ... FAILED\ntest store::tests::panics ... FAILED\n\nfailures:\n\n");
+    for name in ["broken", "panics"] {
+        report.push_str(&format!(
+            "---- store::tests::{name} stdout ----\n\nthread 'store::tests::{name}' (4242) panicked at src/store.rs:17:9:\nassertion `left == right` failed\n  left: 2\n right: 3\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
+        ));
+    }
+    report.push_str("\nfailures:\n    store::tests::broken\n    store::tests::panics\n\ntest result: FAILED. 200 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n");
+    let file = d.project.join("test.txt");
+    std::fs::write(&file, &report).unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        ("cmd", vec!["/C", "type", path.as_str()])
+    } else {
+        ("cat", vec![path.as_str()])
+    };
+    let mut argv = vec!["run", "--format", "libtest", "--", program];
+    argv.extend(&args);
+    let out = logscope(&d.project, &d.home, &argv);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    assert!(out.stdout.contains("libtest"), "{}", out.stdout);
+    assert!(
+        out.stdout.contains("store::tests::broken"),
+        "{}",
+        out.stdout
+    );
+    assert!(
+        out.stdout.len() * 10 <= report.len() * 8,
+        "preview {} bytes for {} raw:\n{}",
+        out.stdout.len(),
+        report.len(),
+        out.stdout
+    );
+}
+
+/// M10 acceptance for Cargo JSON messages: the real `cargo build --message-format=json`
+/// fixture with two errors.
+#[test]
+fn cargo_json_preview_is_at_least_20_percent_smaller() {
+    let d = dirs();
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/cargo-json/build-errors.jsonl");
+    let raw = std::fs::read(&fixture).unwrap();
+    let file = d.project.join("build.jsonl");
+    std::fs::write(&file, &raw).unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        ("cmd", vec!["/C", "type", path.as_str()])
+    } else {
+        ("cat", vec![path.as_str()])
+    };
+    let mut argv = vec!["run", "--", program];
+    argv.extend(&args);
+    let out = logscope(&d.project, &d.home, &argv);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    assert!(out.stdout.contains("cargo-json"), "{}", out.stdout);
+    assert!(out.stdout.contains("E0425"), "{}", out.stdout);
+    assert!(
+        out.stdout.len() * 10 <= raw.len() * 8,
+        "preview {} bytes for {} raw:\n{}",
+        out.stdout.len(),
+        raw.len(),
+        out.stdout
+    );
+}
+
+/// M10 acceptance for Gradle: the real `gradle build --continue` fixture with two failed
+/// compile tasks and their failure report.
+#[test]
+fn gradle_preview_is_at_least_20_percent_smaller() {
+    let d = dirs();
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures/diagnostics/gradle-continue.txt");
+    let raw = std::fs::read(&fixture).unwrap();
+    let file = d.project.join("gradle.txt");
+    std::fs::write(&file, &raw).unwrap();
+    let path = file.to_string_lossy().into_owned();
+    let (program, args): (&str, Vec<&str>) = if cfg!(windows) {
+        ("cmd", vec!["/C", "type", path.as_str()])
+    } else {
+        ("cat", vec![path.as_str()])
+    };
+    let mut argv = vec!["run", "--", program];
+    argv.extend(&args);
+    let out = logscope(&d.project, &d.home, &argv);
+    assert_eq!(out.code, 0, "{}", out.stdout);
+    assert!(out.stdout.contains("diagnostics"), "{}", out.stdout);
+    assert!(
+        out.stdout.contains("Task :a:compileJava FAILED"),
+        "{}",
+        out.stdout
+    );
+    assert!(
+        out.stdout.len() * 10 <= raw.len() * 8,
+        "preview {} bytes for {} raw:\n{}",
+        out.stdout.len(),
+        raw.len(),
+        out.stdout
+    );
+}

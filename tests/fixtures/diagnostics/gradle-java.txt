@@ -1,0 +1,83 @@
+
+Welcome to Gradle 9.9.3!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.3/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Task :app:compileJava FAILED
+C:\work\gj\app\src\main\java\demo\Main.java:10: error: cannot find symbol
+        int count = undefinedCount;
+                    ^
+  symbol:   variable undefinedCount
+  location: class Main
+C:\work\gj\app\src\main\java\demo\Main.java:11: error: incompatible types: int cannot be converted to String
+        String s = 42;
+                   ^
+C:\work\gj\app\src\main\java\demo\Main.java:8: warning: [rawtypes] found raw type: List
+        List raw = new ArrayList();
+        ^
+  missing type arguments for generic class List<E>
+  where E is a type-variable:
+    E extends Object declared in interface List
+C:\work\gj\app\src\main\java\demo\Main.java:8: warning: [rawtypes] found raw type: ArrayList
+        List raw = new ArrayList();
+                       ^
+  missing type arguments for generic class ArrayList<E>
+  where E is a type-variable:
+    E extends Object declared in class ArrayList
+C:\work\gj\app\src\main\java\demo\Main.java:9: warning: [unchecked] unchecked call to add(E) as a member of the raw type List
+        raw.add("x");
+               ^
+  where E is a type-variable:
+    E extends Object declared in interface List
+2 errors
+3 warnings
+
+[Incubating] Problems report is available at: file:///C:/work/gj/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  C:\work\gj\app\src\main\java\demo\Main.java:10: error: cannot find symbol
+          int count = undefinedCount;
+                      ^
+    symbol:   variable undefinedCount
+    location: class Main
+  C:\work\gj\app\src\main\java\demo\Main.java:11: error: incompatible types: int cannot be converted to String
+          String s = 42;
+                     ^
+  C:\work\gj\app\src\main\java\demo\Main.java:8: warning: [rawtypes] found raw type: List
+          List raw = new ArrayList();
+          ^
+    missing type arguments for generic class List<E>
+    where E is a type-variable:
+      E extends Object declared in interface List
+  C:\work\gj\app\src\main\java\demo\Main.java:8: warning: [rawtypes] found raw type: ArrayList
+          List raw = new ArrayList();
+                         ^
+    missing type arguments for generic class ArrayList<E>
+    where E is a type-variable:
+      E extends Object declared in class ArrayList
+  C:\work\gj\app\src\main\java\demo\Main.java:9: warning: [unchecked] unchecked call to add(E) as a member of the raw type List
+          raw.add("x");
+                 ^
+    where E is a type-variable:
+      E extends Object declared in interface List
+  2 errors
+  3 warnings
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 3s
+1 actionable task: 1 executed

@@ -416,7 +416,7 @@ impl FormatBackend for JsonlBackend {
         let mut total = 0u32;
         let mut objects = 0u32;
         let mut journal = 0u32;
-        let mut docker = 0u32;
+        let mut specialised = 0u32;
         for line in sample.split(|b| *b == b'\n') {
             if line.trim_ascii().is_empty() {
                 continue;
@@ -426,17 +426,21 @@ impl FormatBackend for JsonlBackend {
                 objects += 1;
                 if is_journal_entry(line) {
                     journal += 1;
-                } else if is_docker_entry(line) || is_winevent_entry(line) {
-                    docker += 1;
+                } else if is_docker_entry(line)
+                    || is_winevent_entry(line)
+                    || memchr::memmem::find(line, b"\"resourceLogs\"").is_some()
+                    || super::cargo_json::is_cargo_message(line)
+                {
+                    specialised += 1;
                 }
             }
         }
         if total == 0 {
             return DetectionResult::new(0.0, "empty sample");
         }
-        // Journal, Docker and Windows event entries are JSON objects too, but their own
-        // backends read them better.
-        let factor = if objects > 0 && (journal == objects || docker == objects) {
+        // Journal, Docker, Windows event, OTLP and Cargo entries are JSON objects too, but
+        // their own backends read them better.
+        let factor = if objects > 0 && (journal == objects || specialised == objects) {
             0.75
         } else {
             0.97

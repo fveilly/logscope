@@ -1,0 +1,208 @@
+{
+  "case": "cri",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 70,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "The content of the log entry 1",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1475713029669794202
+        }
+      }
+    },
+    {
+      "at": "71",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 205,
+      "lines": [
+        2,
+        4
+      ],
+      "message": "First line of log entry 2Second line of the log entry 2Last line of the log entry 2",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1475713029669794202
+        }
+      }
+    },
+    {
+      "at": "277",
+      "attributes": {
+        "cri.tags": "x",
+        "stream": "stderr"
+      },
+      "component": null,
+      "len": 64,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "error: connection refused",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168800500000000
+        }
+      }
+    },
+    {
+      "at": "342",
+      "component": null,
+      "len": 14,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "not a cri line",
+      "native_severity": null,
+      "pid": null,
+      "quality": "unparsed",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "357",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 29,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168801000000000
+        }
+      }
+    },
+    {
+      "at": "387",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 57,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "unterminated partial at end",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168802000000000
+        }
+      }
+    }
+  ],
+  "fixture": "containers/cri.log",
+  "report": {
+    "backend": "cri",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "cri",
+        "score": "0.849",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.119",
+        "variant": "iso"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 6,
+    "framing": {
+      "bytes": 445,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 8,
+      "records": 8,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 0,
+      "unparsed": 1
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

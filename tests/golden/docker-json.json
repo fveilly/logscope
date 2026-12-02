@@ -1,0 +1,191 @@
+{
+  "case": "docker-json",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 96,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "Starting orders-api v2.3.1",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168800000000001
+        }
+      }
+    },
+    {
+      "at": "97",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 88,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "Listening on :8080",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168800123456789
+        }
+      }
+    },
+    {
+      "at": "186",
+      "attributes": {
+        "stream": "stderr"
+      },
+      "component": null,
+      "len": 131,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "{\"level\":\"error\",\"msg\":\"upstream timed out\",\"req\":\"r-91\"}",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168805500000000
+        }
+      }
+    },
+    {
+      "at": "318",
+      "attributes": {
+        "stream": "stderr"
+      },
+      "component": null,
+      "len": 133,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "panic: runtime error: invalid memory address or nil pointer dereference",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168806000000000
+        }
+      }
+    },
+    {
+      "at": "452",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 86,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "partial line without newline",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795168807000000000
+        }
+      }
+    }
+  ],
+  "fixture": "containers/docker-json.log",
+  "report": {
+    "backend": "docker",
+    "backend_version": "1",
+    "candidates": [
+      {
+        "id": "docker",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.750",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 539,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

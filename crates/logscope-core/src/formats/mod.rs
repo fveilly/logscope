@@ -4,6 +4,8 @@
 //! [`FormatRegistry`]; no service (ranking, queries, MCP) changes.
 
 pub mod chromium;
+pub mod cri;
+pub mod docker;
 pub mod ffmpeg;
 pub mod header;
 pub mod hints;
@@ -181,7 +183,7 @@ impl FormatRegistry {
     }
 
     /// Registry with the built-in backends: generic text, Android logcat, JSON Lines,
-    /// journald JSON, syslog, Chromium and FFmpeg.
+    /// journald JSON, syslog, Chromium, FFmpeg, Docker json-file and Kubernetes CRI.
     pub fn with_builtin() -> Self {
         let mut registry = Self::empty();
         for backend in [
@@ -192,6 +194,8 @@ impl FormatRegistry {
             Arc::new(syslog::SyslogBackend),
             Arc::new(chromium::ChromiumBackend),
             Arc::new(ffmpeg::FfmpegBackend),
+            Arc::new(docker::DockerBackend),
+            Arc::new(cri::CriBackend),
         ] {
             registry
                 .register(backend)
@@ -391,7 +395,8 @@ mod tests {
         assert_eq!(
             FormatRegistry::with_builtin().ids(),
             [
-                "text", "logcat", "jsonl", "journald", "syslog", "chromium", "ffmpeg"
+                "text", "logcat", "jsonl", "journald", "syslog", "chromium", "ffmpeg", "docker",
+                "cri"
             ]
         );
     }

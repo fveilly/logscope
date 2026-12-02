@@ -12,6 +12,7 @@ Small, hand-written inputs for the format backends (M2). Each one is ingested by
 - `syslog/`: RFC 3164 files (padded days, tags with `/`, a year rollover, a relayed message without tag, a foreign line), RFC 5424 messages (the RFC's examples, escaped structured data, nil values) and the rsyslog ISO file format. `jsonl/journalctl.jsonl` is read both as `jsonl` with options and by the `journald` backend.
 - `chromium/`: a Chromium debug log with the default prefix, pid and tid, tick count, a log prefix, `file(line)`, `VERBOSE1` and an unprefixed stack frame.
 - `ffmpeg/`: an encode with banner, streams, contexts with levels, progress reports separated by `\r` (CRLF at the end of one), the last report and an unterminated last line with a time prefix.
+- `containers/`: Docker json-file lines (nanoseconds, CRLF inside `log`, a line without terminator, JSON inside `log`) and CRI lines (the design proposal's example with a partial entry, a numeric offset, extra tags, an empty entry, a foreign line and a partial entry left open).
 - `commands/`: outputs of commands Claude typically runs (`cargo test`, `adb logcat -d`,
   FFmpeg stderr), including a capture that needs the command hint to be read as logcat.
 - `ambiguous/`: inputs that must fall back to generic text (including a few syslog lines in

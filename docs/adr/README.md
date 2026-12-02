@@ -32,6 +32,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0026](0026-merged-timeline-and-clock-alignment.md) | Merged timeline and clock alignment (M9) | Accepted |
 | [0027](0027-journald-and-syslog-backends.md) | journald and syslog backends (M10a) | Accepted |
 | [0028](0028-chromium-and-ffmpeg-backends.md) | Chromium and FFmpeg backends (M10b) | Accepted |
+| [0029](0029-container-log-backends.md) | Docker and Kubernetes CRI container logs (M10c, part 1) | Accepted |
 
 ## Template
 

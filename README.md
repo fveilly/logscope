@@ -38,6 +38,8 @@ spikes/hooks/          hooks spike protocol
 | systemd journal | `journald` | JSON lines with `__REALTIME_TIMESTAMP` and `MESSAGE` (`journalctl -o json`) | time from `_SOURCE_REALTIME_TIMESTAMP` or `__REALTIME_TIMESTAMP`, `PRIORITY`, `SYSLOG_IDENTIFIER`, `_PID`, `TID`; byte-array messages decoded; cursors left out ([ADR-0027](docs/adr/0027-journald-and-syslog-backends.md)) |
 | syslog | `syslog` | per line: RFC 5424, RFC 3164 (with or without `<PRI>`), rsyslog ISO file format | severity from the PRI only; tag, pid, hostname, facility, MSGID and structured data; no year or zone invented for RFC 3164 dates |
 | Chromium | `chromium` | `[...:SEVERITY:file:line] ` prefixes (`chrome_debug.log`, `--enable-logging`) | optional pid, tid, `MMDD/HHMMSS` local time and tick count; file base name as component ([ADR-0028](docs/adr/0028-chromium-and-ffmpeg-backends.md)) |
+| Docker | `docker` | JSON lines with `log`, `stream`, `time` (json-file driver) | UTC time, message without its line terminator, `stream` attribute ([ADR-0029](docs/adr/0029-container-log-backends.md)) |
+| Kubernetes CRI | `cri` | `<RFC 3339> <stdout/stderr> <P/F> <content>` (containerd, CRI-O) | partial (`P`) lines joined into one event; `stream` and extra tags as attributes |
 | FFmpeg | `ffmpeg` | banner, `[name @ 0x...]` contexts, progress reports | each `\r` progress report is an event with `frame`, `fps`, `q`, `size_kib`, `time_s`, `bitrate_kbits`, `speed`, `dup`, `drop`; context as component; `[level]` and time prefixes when enabled |
 
 When no format is confident enough, the content is read as generic text and a warning is reported. An explicit format always wins; a command hint (for example `adb logcat`) only breaks ties.

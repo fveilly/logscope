@@ -73,6 +73,8 @@ struct Mapping {
     severity_scale: SeverityScale,
     /// Fields left out of the attributes (unique per event, of no use for an investigation).
     skip: Vec<String>,
+    /// Remove one trailing line terminator from the message (Docker keeps it in `log`).
+    trim_newline: bool,
 }
 
 fn field_list(config: &ParserConfig, option: &str, defaults: &[&str]) -> Vec<String> {
@@ -115,6 +117,7 @@ impl Mapping {
             tid: field_list(config, "tid_field", TID_FIELDS),
             time_unit,
             skip: Vec::new(),
+            trim_newline: false,
         })
     }
 
@@ -139,8 +142,47 @@ impl Mapping {
                 "__SEQNUM_ID",
                 "__MONOTONIC_TIMESTAMP",
             ]),
+            trim_newline: false,
         }
     }
+
+    /// Docker's json-file driver (ADR-0029): `log` (with its line terminator), `stream`,
+    /// `time` (RFC 3339 UTC, nanoseconds). No severity, component or process.
+    fn docker() -> Self {
+        let names = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        Self {
+            time: names(&["time"]),
+            severity: Vec::new(),
+            component: Vec::new(),
+            message: names(&["log"]),
+            pid: Vec::new(),
+            tid: Vec::new(),
+            time_unit: TimeUnit::Auto,
+            severity_scale: SeverityScale::Names,
+            skip: Vec::new(),
+            trim_newline: true,
+        }
+    }
+}
+
+/// Parser of Docker json-file lines.
+pub(super) fn docker_parser() -> Box<dyn EventParser> {
+    Box::new(JsonlParser {
+        mapping: Mapping::docker(),
+        tracker: RolloverTracker::default(),
+    })
+}
+
+/// True if a JSON object line is a Docker json-file entry (`log`, `stream` and `time`).
+pub(super) fn is_docker_entry(line: &[u8]) -> bool {
+    let trimmed = line.trim_ascii_start();
+    trimmed.first() == Some(&b'{')
+        && memchr::memmem::find(line, b"\"log\"").is_some()
+        && serde_json::from_slice::<Value>(line).is_ok_and(|v| {
+            v.get("log").is_some_and(Value::is_string)
+                && v.get("stream").is_some_and(Value::is_string)
+                && v.get("time").is_some_and(Value::is_string)
+        })
 }
 
 /// Parser of `journalctl -o json` lines.
@@ -309,6 +351,7 @@ impl FormatBackend for JsonlBackend {
         let mut total = 0u32;
         let mut objects = 0u32;
         let mut journal = 0u32;
+        let mut docker = 0u32;
         for line in sample.split(|b| *b == b'\n') {
             if line.trim_ascii().is_empty() {
                 continue;
@@ -318,14 +361,17 @@ impl FormatBackend for JsonlBackend {
                 objects += 1;
                 if is_journal_entry(line) {
                     journal += 1;
+                } else if is_docker_entry(line) {
+                    docker += 1;
                 }
             }
         }
         if total == 0 {
             return DetectionResult::new(0.0, "empty sample");
         }
-        // Journal entries are JSON objects too, but the journald backend reads them better.
-        let factor = if journal == objects && journal > 0 {
+        // Journal and Docker entries are JSON objects too, but their own backends read them
+        // better.
+        let factor = if objects > 0 && (journal == objects || docker == objects) {
             0.75
         } else {
             0.97
@@ -407,6 +453,10 @@ impl EventParser for JsonlParser {
             Some(key) => {
                 consumed.push(key);
                 match &object[key] {
+                    Value::String(s) if m.trim_newline => {
+                        let s = s.strip_suffix('\n').unwrap_or(s);
+                        event.decoded_message = Some(s.strip_suffix('\r').unwrap_or(s));
+                    }
                     Value::String(s) => event.decoded_message = Some(s),
                     Value::Array(items) => {
                         let bytes: Option<Vec<u8>> = items

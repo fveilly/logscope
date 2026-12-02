@@ -1,0 +1,8 @@
+2016-10-06T00:17:09.669794202Z stdout F The content of the log entry 1
+2016-10-06T00:17:09.669794202Z stdout P First line of log entry 2
+2016-10-06T00:17:09.669794202Z stdout P Second line of the log entry 2
+2016-10-06T00:17:10.113242941Z stderr F Last line of the log entry 2
+2026-11-20T11:00:00.5+01:00 stderr F:x error: connection refused
+not a cri line
+2026-11-20T10:00:01Z stdout F
+2026-11-20T10:00:02Z stdout P unterminated partial at end

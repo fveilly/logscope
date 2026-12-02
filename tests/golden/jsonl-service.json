@@ -217,6 +217,16 @@
         "variant": null
       },
       {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
         "id": "ffmpeg",
         "score": "0.000",
         "variant": null

@@ -413,7 +413,7 @@ fn inspect_views_and_close() {
             .as_array()
             .unwrap()
             .len(),
-        8
+        9
     );
 
     let (overview, _) = server.ok(
@@ -885,4 +885,144 @@ fn merged_timeline_over_mcp() {
     );
     assert_eq!(filtered["rows_total"], 11, "{filtered}");
     assert!(server_mcp.close().success());
+}
+
+/// A project with a Kotlin logging statement and the log it wrote.
+fn write_code_project(project: &Path) {
+    let src = project.join("app/src/main/kotlin");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(
+        src.join("PlayerNet.kt"),
+        r#"package com.example.player
+
+import android.util.Log
+
+class PlayerNet {
+    companion object {
+        private const val TAG = "Cronet"
+    }
+
+    fun onFailure(url: String, error: String, ms: Long, attempt: Int) {
+        Log.w(TAG, "Request failed url=$url $error after ${ms}ms retry=$attempt/3")
+    }
+
+    fun onAuth(user: String) {
+        Log.e(TAG, "Auth refused password=SECRETPASS000 for $user")
+    }
+}
+"#,
+    )
+    .unwrap();
+    std::fs::create_dir_all(project.join("logs")).unwrap();
+    std::fs::write(
+        project.join("logs/player.log"),
+        "11-20 10:00:00.000  1000  1001 I Noise   : tick 1\n\
+         11-20 10:00:01.000  1000  1002 W Cronet  : Request failed url=https://cdn.example.net/seg_15.m4s net::ERR_TIMED_OUT after 8000ms retry=1/3\n",
+    )
+    .unwrap();
+}
+
+#[test]
+fn source_view_locates_the_logging_statement() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_code_project(&project);
+    std::fs::create_dir_all(dir.path().join("outside")).unwrap();
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/player.log"}]}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let (hit, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["Request failed"]}),
+    );
+    let anchor = ids(&hit)[0].clone();
+
+    // From an event: its message, tag and level.
+    let (found, len) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "source", "anchors": [anchor], "revision": "721aad4"}),
+    );
+    assert!(len <= 6_000, "{len}");
+    assert_eq!(
+        (&found["mode"], &found["resolution"], &found["source"]),
+        (&json!("locate"), &json!("unique"), &json!("s1")),
+        "{found}"
+    );
+    let first = &found["data"][0];
+    assert_eq!(first["path"], "app/src/main/kotlin/PlayerNet.kt");
+    assert_eq!(
+        (&first["line"], &first["confidence"]),
+        (&json!(11), &json!("high"))
+    );
+    assert_eq!(
+        (&first["tag"], &first["level"]),
+        (&json!("Cronet"), &json!("warn"))
+    );
+    assert!(first["excerpt"].as_str().unwrap().contains("Log.w(TAG"));
+    // Not a Git working tree: the binary's revision cannot be checked.
+    assert_eq!(found["roots"][0]["root"], ".");
+    assert_eq!(found["roots"][0]["revision"], "unknown");
+    assert!(
+        found["warnings"][0]
+            .as_str()
+            .unwrap()
+            .contains("no Git revision")
+    );
+    // No full path, no whole file.
+    let text = found.to_string();
+    let temp = dir
+        .path()
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    assert!(!text.contains(&temp), "{text}");
+    assert!(!text.contains("companion object"));
+
+    // From a message given by the client.
+    let (found, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "source", "message": "Request failed url=x y after 5ms retry=2/3", "tag": "ExoPlayer"}),
+    );
+    assert_eq!(found["resolution"], "weak");
+    assert!(
+        found["data"][0]["reasons"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("tag_differs"))
+    );
+
+    // A literal: the excerpt is redacted.
+    let (found, _) = server.ok(
+        "inspect",
+        json!({"investigation_id": inv, "view": "source", "literal": "Auth refused", "paths": ["app"]}),
+    );
+    assert_eq!(found["mode"], "literal");
+    assert_eq!(found["data"][0]["path"], "src/main/kotlin/PlayerNet.kt");
+    assert_eq!(found["data"][0]["lines"][0][0], 15);
+    assert_no_secret(&found.to_string());
+    assert!(found["redactions"].as_u64().unwrap() >= 1);
+
+    // Roots stay inside the allowed ones; one question per call.
+    assert_eq!(
+        server.err(
+            "inspect",
+            json!({"investigation_id": inv, "view": "source", "literal": "x", "paths": ["../outside"]})
+        ),
+        "PERMISSION_DENIED"
+    );
+    for bad in [
+        json!({"investigation_id": inv, "view": "source"}),
+        json!({"investigation_id": inv, "view": "source", "literal": "x", "message": "y"}),
+        json!({"investigation_id": inv, "view": "source", "literal": "x", "revision": "main"}),
+        json!({"investigation_id": inv, "view": "source", "literal": "x", "paths": ["logs/player.log"]}),
+    ] {
+        assert_eq!(server.err("inspect", bad.clone()), "INVALID_QUERY", "{bad}");
+    }
+    assert!(server.close().success());
 }

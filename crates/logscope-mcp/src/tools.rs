@@ -172,6 +172,7 @@ pub enum ViewParam {
     Activity,
     Related,
     Compare,
+    Source,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
@@ -193,13 +194,34 @@ pub struct InspectParams {
     pub investigation_id: String,
     /// overview, components, patterns, activity (histogram), anomalies (bursts, rate
     /// changes, silences, new patterns), related (events sharing identifiers with
-    /// `anchors`), compare (`source` against `baseline`) or session.
+    /// `anchors`), compare (`source` against `baseline`), source (the code statements that
+    /// may have written one anchor event or `message`, or the lines holding `literal`) or
+    /// session.
     pub view: ViewParam,
+    /// source: a log message to locate in the code, instead of an anchor event.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// source: the tag (component) of `message`.
+    #[serde(default)]
+    pub tag: Option<String>,
+    /// source: the level of `message`.
+    #[serde(default)]
+    pub level: Option<SeverityParam>,
+    /// source: a text searched as is in the code, instead of locating a message.
+    #[serde(default)]
+    pub literal: Option<String>,
+    /// source: directories searched, under the allowed roots (default: the project).
+    #[serde(default)]
+    pub paths: Vec<String>,
+    /// source: commit id or prefix of the binary that wrote the log; roots at another
+    /// commit are reported.
+    #[serde(default)]
+    pub revision: Option<String>,
     /// compare: label of the baseline source (the good run, or the capture before a fix);
     /// `source` is the run to explain.
     #[serde(default)]
     pub baseline: Option<String>,
-    /// related: event ids to expand from (1 to 10).
+    /// related: event ids to expand from (1 to 10); source: the one event to locate.
     #[serde(default)]
     pub anchors: Vec<String>,
     /// related: 1 (identifiers of the anchors) or 2 (also those of the related events).
@@ -242,7 +264,7 @@ pub struct CloseParams {
 pub fn capabilities() -> Value {
     json!({
         "tools": ["open_investigation", "inspect", "rank_components", "search_events", "timeline", "read_evidence", "manage_captures", "close_investigation"],
-        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "compare", "session"],
+        "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "compare", "source", "session"],
     })
 }
 
@@ -1515,12 +1537,17 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
         ViewParam::Anomalies => "anomalies",
         ViewParam::Related => "related",
         ViewParam::Compare => "compare",
+        ViewParam::Source => "source",
         ViewParam::Session => "session",
     };
     if sort.is_some()
         && matches!(
             params.view,
-            ViewParam::Activity | ViewParam::Anomalies | ViewParam::Related | ViewParam::Compare
+            ViewParam::Activity
+                | ViewParam::Anomalies
+                | ViewParam::Related
+                | ViewParam::Compare
+                | ViewParam::Source
         )
     {
         return bad_sort("absent");
@@ -2048,6 +2075,119 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
                 render,
             )
             .0
+        }
+        ViewParam::Source => {
+            use logscope_core::code::locate::{LogLine, locate};
+            use logscope_core::code::{CodeQuery, search as code_search, view};
+            use logscope_core::engine::display::decoded_message;
+            if params.cursor.is_some() {
+                return Err(Error::InvalidQuery(
+                    "source has a single page: narrow it with `paths`".into(),
+                ));
+            }
+            let expected = params
+                .revision
+                .as_deref()
+                .map(view::parse_revision)
+                .transpose()?;
+            let roots: Vec<std::path::PathBuf> = if params.paths.is_empty() {
+                vec![state.config.project().canonical.clone()]
+            } else {
+                params
+                    .paths
+                    .iter()
+                    .map(|p| {
+                        let dir = state.config.resolve(p)?;
+                        if dir.is_dir() {
+                            Ok(dir)
+                        } else {
+                            Err(Error::InvalidQuery(format!("`{p}` is not a directory")))
+                        }
+                    })
+                    .collect::<Result<_>>()?
+            };
+            let label = |p: &std::path::Path| match state.config.display(p) {
+                d if d.is_empty() => ".".to_owned(),
+                d => d,
+            };
+            let mut query = CodeQuery::new(params.literal.clone().unwrap_or_default());
+            query.max_matches = limit;
+            let asked = usize::from(params.literal.is_some())
+                + usize::from(params.message.is_some())
+                + usize::from(!params.anchors.is_empty());
+            if asked != 1 || params.anchors.len() > 1 {
+                return Err(Error::InvalidQuery(
+                    "source needs one of `literal`, `message` or a single anchor event".into(),
+                ));
+            }
+            let (fields, found_roots, mut more, items) = if params.literal.is_some() {
+                let found = code_search(&roots, &query, cancel)?;
+                let (fields, more) = view::search_fields(&found);
+                let items: Vec<Value> = found
+                    .files
+                    .iter()
+                    .map(|f| view::file_item(f, &mut redactions))
+                    .collect();
+                (fields, found.roots, more, items)
+            } else {
+                let event;
+                let line = if let Some(message) = &params.message {
+                    LogLine {
+                        message: view::first_line(message),
+                        tag: params.tag.as_deref(),
+                        severity: params.level.map(Severity::from),
+                    }
+                } else {
+                    let anchor = params.anchors[0].as_str();
+                    let source = pick_source(&session, params.source.as_deref(), Some(anchor))?;
+                    let opened = &source.opened;
+                    let ev = opened.index.event(opened.index.resolve(&anchor.parse()?)?);
+                    let raw = opened
+                        .snapshot
+                        .read_range(ev.byte_start(), u64::from(ev.byte_len()))?;
+                    let message = decoded_message(&state.formats, &opened.meta, &ev, &raw);
+                    event = (
+                        String::from_utf8_lossy(&message).into_owned(),
+                        ev.component().map(str::to_owned),
+                        ev.severity(),
+                    );
+                    e.insert("source".into(), json!(source.label));
+                    LogLine {
+                        message: view::first_line(&event.0),
+                        tag: event.1.as_deref(),
+                        severity: event.2,
+                    }
+                };
+                let found = locate(&roots, &line, &query, cancel)?;
+                let (fields, more) = view::located_fields(&found, &mut redactions);
+                let items: Vec<Value> = found
+                    .candidates
+                    .iter()
+                    .take(limit)
+                    .map(|c| view::candidate_item(c, &mut redactions))
+                    .collect();
+                (fields, found.roots, more, items)
+            };
+            let (root_items, version) =
+                view::roots(&found_roots, expected.as_deref(), &label, &mut redactions);
+            e.insert(
+                "mode".into(),
+                json!(if params.literal.is_some() {
+                    "literal"
+                } else {
+                    "locate"
+                }),
+            );
+            e.insert("roots".into(), json!(root_items));
+            e.extend(fields);
+            warnings.extend(version);
+            warnings.append(&mut more);
+            e.insert(
+                "warnings".into(),
+                json!(bounded_warnings(&warnings, &mut redactions)),
+            );
+            e.insert("redactions".into(), json!(redactions.0));
+            call.page(e, items)
         }
         ViewParam::Session => {
             let (investigation, budget, captures, seen) = state.with_registry(|r| {

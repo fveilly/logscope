@@ -46,6 +46,12 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0040](0040-m10-media-incidents.md) | Corpus incidents in Chromium and FFmpeg formats, and the last FFmpeg report (M10) | Accepted |
 | [0041](0041-m10-event-export-incidents.md) | Corpus incidents in Windows event and OpenTelemetry exports (M10) | Accepted |
 | [0042](0042-m10-build-test-incidents.md) | Corpus incidents in build and test formats, and padded CTest numbers (M10) | Accepted |
+| [0043](0043-source-code-literal-search.md) | Bounded literal search in source roots, with Git versions read from the Git directory (M11) | Accepted |
+| [0044](0044-log-statement-mapping.md) | From a log message to its logging statement: templates, tags and wrappers (M11) | Accepted |
+| [0045](0045-source-match-confidence.md) | Confidence levels of source candidates, and ambiguous lookups (M11) | Accepted |
+| [0046](0046-source-view.md) | Source view in the CLI and MCP, the binary's revision, and no AST index yet (M11) | Accepted |
+| [0047](0047-rust-logging-statements.md) | Rust logging statements (M11) | Accepted |
+| [0048](0048-read-only-adb-source.md) | Read-only ADB source with explicit selection and capability detection (M12) | Accepted |
 
 ## Template
 

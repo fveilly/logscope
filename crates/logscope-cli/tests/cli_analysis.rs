@@ -872,3 +872,68 @@ fn merge_aligns_clocks_with_a_justification() {
         1
     );
 }
+
+#[test]
+fn code_locates_statements_and_searches_literals() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("native");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(
+        src.join("codec.cpp"),
+        "#define LOG_TAG \"MediaCodec\"\n\
+         void Codec::dequeue(int64_t ms) {\n\
+         \x20   ALOGW(\"dequeueOutputBuffer timed out after %\" PRId64 \"ms (no input queued)\", ms);\n\
+         \x20   ALOGE(\"login failed password=SECRETPASS000\");\n\
+         }\n",
+    )
+    .unwrap();
+    let message = "dequeueOutputBuffer timed out after 1000ms (no input queued)";
+    let r = run_with(
+        home.path(),
+        &["code", message, "--tag", "MediaCodec", "--level", "warn"],
+        None,
+        Some(dir.path()),
+    );
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    assert!(r.stdout.contains("resolution unique"), "{}", r.stdout);
+    assert!(
+        r.stdout.contains("high   native/codec.cpp:3:"),
+        "{}",
+        r.stdout
+    );
+    assert!(r.stdout.contains("full_template"), "{}", r.stdout);
+
+    let r = run_with(
+        home.path(),
+        &[
+            "code",
+            "--literal",
+            "login failed",
+            "--json",
+            "--root",
+            "native",
+            "--revision",
+            "abc1234",
+        ],
+        None,
+        Some(dir.path()),
+    );
+    assert_eq!(r.code, 0, "{}", r.stderr);
+    let page = json(&r);
+    assert_eq!(page["kind"], "code");
+    assert_eq!(page["roots"][0]["root"], "native");
+    assert_eq!(page["roots"][0]["revision"], "unknown");
+    assert_eq!(page["data"][0]["path"], "codec.cpp");
+    assert_eq!(page["data"][0]["lines"][0][0], 4);
+    assert!(!r.stdout.contains("SECRETPASS000"), "{}", r.stdout);
+
+    for (args, code) in [
+        (vec!["code", "x", "--revision", "HEAD"], 1),
+        (vec!["code", "--literal", "x", "--root", "missing"], 2),
+        (vec!["code", "x", "--literal", "y"], 1),
+    ] {
+        let r = run_with(home.path(), &args, None, Some(dir.path()));
+        assert_eq!(r.code, code, "{args:?}: {}", r.stderr);
+    }
+}

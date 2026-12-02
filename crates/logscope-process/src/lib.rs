@@ -17,6 +17,7 @@
 //! are started (batch files through the standard library's `cmd.exe` escaping, which refuses
 //! unescapable arguments).
 
+pub mod adb;
 #[cfg(windows)]
 mod windows;
 

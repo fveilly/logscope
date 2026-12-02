@@ -1,12 +1,14 @@
 //! `logscope` entry point.
 //!
-//! Analysis commands (`overview`, `search`, `evidence`) print a bounded, redacted page on
+//! Analysis commands (`overview`, `search`, `evidence`, `code`...) print a bounded, redacted page on
 //! stdout and use the exit codes of spec section 10.3: 0 success, 1 usage error or invalid
 //! query, 2 unreadable/modified source or unsupported format, 3 resource limit, 4 permission
 //! denied, 5 cancelled, 10 internal error. `mcp` serves MCP on stdio. `run` exits with the
 //! wrapped command's code (spec section 11.4).
 
+mod adb;
 mod analysis;
+mod code;
 mod formats;
 mod hook;
 mod outcome;
@@ -53,6 +55,9 @@ enum Command {
     /// One timeline of several sources, their clocks aligned by offset, event pairs, UTC or
     /// shared identifiers; unaligned sources are reported, never interleaved.
     Merge(Box<analysis::MergeArgs>),
+    /// Code statements that may have written a log message (with confidence and Git
+    /// revision), or lines holding a literal: references and one-line excerpts.
+    Code(Box<code::CodeArgs>),
     /// Lists the available domain profiles.
     Profiles(analysis::OutputArgs),
     /// Formats: the built-in ones and the mapping files, with the trust of project mapping
@@ -61,6 +66,9 @@ enum Command {
     /// Runs a command, captures stdout and stderr, prints a bounded preview; exits with the
     /// command's code (125/126/127: wrapper failure, not executable, not found).
     Run(Box<run::RunArgs>),
+    /// Android devices (read-only): the attached devices, and a dump of one device's log
+    /// buffers captured like `run`, with its properties as conditions.
+    Adb(adb::AdbArgs),
     /// Captures of the project: list, status, purge.
     Captures(run::CapturesArgs),
     /// Persisted index cache: status, purge.
@@ -262,7 +270,11 @@ fn main() -> ExitCode {
         return run_hook(args.event, &registry, &cancel);
     }
     if let Err(e) = setup() {
-        if let Command::Run(_) = &cli.command {
+        if let Command::Run(_)
+        | Command::Adb(adb::AdbArgs {
+            action: adb::AdbAction::Dump(_),
+        }) = &cli.command
+        {
             // The wrapper failed before the launch: reserved code 125, the command never ran.
             let raw = e.to_string();
             let (message, _) = logscope_core::render::redact(&raw);
@@ -283,6 +295,7 @@ fn main() -> ExitCode {
             Command::Related(a) => a.output.json,
             Command::Compare(a) => a.output.json,
             Command::Merge(a) => a.output.json,
+            Command::Code(a) => a.output.json,
             Command::Profiles(o) => o.json,
             Command::Formats(a) => a.json,
             Command::Captures(c) => match &c.action {
@@ -292,6 +305,7 @@ fn main() -> ExitCode {
             },
             Command::Cache(c) => c.action.json(),
             Command::Stats(a) => a.json,
+            Command::Adb(a) => a.action.json(),
             Command::Version
             | Command::Mcp
             | Command::Run(_)
@@ -310,6 +324,23 @@ fn main() -> ExitCode {
         }
         let _ = out.flush();
         // The command's own exit code, whatever its range on the platform.
+        std::process::exit(code);
+    }
+    if let Command::Adb(adb::AdbArgs {
+        action: adb::AdbAction::Dump(args),
+    }) = &cli.command
+    {
+        cancel_on_signals(cancel.clone());
+        let (text, code) = match adb::run_dump(args, &registry, &cancel) {
+            Ok(done) => done,
+            Err(e) => return report_error(&e, args.json),
+        };
+        let mut out = std::io::stdout().lock();
+        let _ = out.write_all(text.as_bytes());
+        if !text.ends_with('\n') {
+            let _ = out.write_all(b"\n");
+        }
+        let _ = out.flush();
         std::process::exit(code);
     }
     let (result, json_output) = match &cli.command {
@@ -341,6 +372,10 @@ fn main() -> ExitCode {
         }
         Command::Cache(args) => (run::run_cache(args), args.action.json()),
         Command::Stats(args) => (run::run_stats(args), args.json),
+        Command::Adb(args) => match &args.action {
+            adb::AdbAction::Devices { adb, json } => (adb::run_devices(adb, *json), *json),
+            adb::AdbAction::Dump(_) => unreachable!("handled above"),
+        },
         Command::Overview(args) => (
             analysis::run_overview(args, &registry, &cancel),
             args.output.json,
@@ -381,6 +416,7 @@ fn main() -> ExitCode {
             analysis::run_merge(args, &registry, &cancel),
             args.output.json,
         ),
+        Command::Code(args) => (code::run_code(args, &cancel), args.output.json),
         Command::Profiles(output) => (analysis::run_profiles(output), output.json),
     };
     match result {

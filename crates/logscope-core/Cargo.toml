@@ -8,12 +8,14 @@ license.workspace = true
 
 [dependencies]
 blake3.workspace = true
+ignore.workspace = true
 jiff.workspace = true
 logscope-model.workspace = true
 memchr.workspace = true
 regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1_smol.workspace = true
 toml.workspace = true
 
 # Read-only memory maps of index files (ADR-0022).

@@ -61,7 +61,7 @@ pub struct OutputArgs {
 
 impl OutputArgs {
     /// Requested limits; without `--max-tokens`, the configured call target.
-    fn limits(&self) -> Limits {
+    pub(crate) fn limits(&self) -> Limits {
         let target = self
             .max_tokens
             .unwrap_or(logscope_core::config::current().budget.call_target_tokens);
@@ -182,7 +182,7 @@ pub fn parse_duration_ms(text: &str) -> Result<u64> {
         .ok_or_else(bad)
 }
 
-fn parse_severity(text: &str) -> Result<Severity> {
+pub(crate) fn parse_severity(text: &str) -> Result<Severity> {
     serde_json::from_value(json!(text.to_ascii_lowercase()))
         .map_err(|_| Error::InvalidQuery(format!("unknown severity `{text}`")))
 }

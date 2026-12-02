@@ -541,7 +541,7 @@ Limit the tools and their descriptions to reduce their own context cost. Details
 | Tool | Main input | Result |
 |---|---|---|
 | `open_investigation` | sources, formats, metadata, budget, goal | ID, parsing, size, period, a few stats |
-| `inspect` | session, view = overview/components/patterns/anomalies/activity/session | Bounded view and references |
+| `inspect` | session, view = overview/components/patterns/anomalies/activity/related/compare/source/session | Bounded view and references |
 | `rank_components` | session, terms, profiles, anchors, top_k | Scored components, reasons and evidence |
 | `search_events` | session, QuerySpec, mode, cursor, limit | Filtered results, stats, pagination |
 | `timeline` | session, anchors or range, filters, compression | Ordered events and groups |
@@ -595,6 +595,8 @@ logscope captures status cap_8d2e71f0a3c94b15
 logscope mcp
 # M9 and later:
 logscope compare good.log bad.log --profile playback
+# M11:
+logscope code "Waiting for key" --tag MediaDrmBridge --level warn --revision 721aad4
 ```
 
 Stateless commands reuse the snapshot's persistent index (section 6.3) or rebuild it; an event ID whose snapshot prefix does not match the given file returns `SOURCE_CHANGED` or `EVENT_NOT_FOUND`, never another line. Output formats `text` and `json` (stable and versioned), stdin. Every CLI output goes through the shared renderer: same limits and same redaction as MCP (section 14), since Claude may read it through Bash.
@@ -1193,19 +1195,19 @@ Not taken from RTK: rewriting by default and command denylists (LogScope only wr
 
 **Dependencies:** M6, M7. **Deliverable:** links between evidence and source code.
 
-- [ ] Bounded literal search in allowed roots, ignore rules and Git version handling.
-- [ ] Mapping of messages, tags and logging wrappers for Kotlin/Java/C++; other languages as needed.
-- [ ] Determine the confidence level and offer several matches when ambiguous.
-- [ ] Add an optional AST index if tests show the need.
-- [ ] Expose a source search view and references without returning whole files.
+- [x] Bounded literal search in allowed roots, ignore rules and Git version handling. *`logscope_core::code`: ripgrep's ignore rules (`ignore` crate, nothing read above a root), binary and large files skipped, bounds on matches, files, bytes and time reported when reached; each root states its `HEAD` commit and branch, each file its status against the Git index (unchanged, modified, untracked, CRLF-aware) and blob id, read from the Git directory without running `git` ([ADR-0043](adr/0043-source-code-literal-search.md)); CLI and MCP exposure comes with the source search view.*
+- [x] Mapping of messages, tags and logging wrappers for Kotlin/Java/C++; other languages as needed. *`code::locate`: constant fragments of the message searched literally; the call around each match read lexically (Android `Log`, Timber, slf4j/JUL/spdlog-style loggers, `ALOGx`, `__android_log_print`, `LOG(...) <<`, syslog, prints) with its level; message templates (printf, `{}`, fmt, Kotlin `$`, concatenation, formatters) matched against the whole message; tags from literals, file constants, `LOG_TAG`, class names and logger names; project wrappers (functions and macros) with the tag forwarded from their parameters ([ADR-0044](adr/0044-log-statement-mapping.md)). Rust: `log` and `tracing` macros, prints and panics, format strings, raw strings and lifetimes, `target:` or the module path from `Cargo.toml` as the tag, and `tracing` fields after the message ([ADR-0047](adr/0047-rust-logging-statements.md)). Other languages keep plain matches.*
+- [x] Determine the confidence level and offer several matches when ambiguous. *Each candidate is high, medium or low with its reasons (template form and coverage, logging call or wrapper, tag and level agreement, file status); each lookup is `unique`, `ambiguous` (several high candidates, all returned, none preferred), `weak` or `not_found` ([ADR-0045](adr/0045-source-match-confidence.md)).*
+- [x] Add an optional AST index if tests show the need. *Not added: the fixtures and incidents are mapped lexically, and the known gaps (a message built in a variable, a tag constant in another file, wrappers of wrappers) need data flow rather than syntax; reconsider when a failing case needs syntax ([ADR-0046](adr/0046-source-view.md)).*
+- [x] Expose a source search view and references without returning whole files. *`inspect` view `source` (MCP) and `logscope code` (CLI) over shared items (`code::view`): from one anchor event, a message with its tag and level, or a literal; candidates as path, line, column, confidence, reasons and a one-line redacted excerpt, never whole files or full paths; roots inside the allowed ones. Given the binary's `revision`, each root is `matches`, `differs` or `unknown`, with a warning, and candidates in modified or untracked files are counted ([ADR-0046](adr/0046-source-view.md)).*
 
-**Acceptance:** find the logging statement on fixtures and an authorised repository; report when the code does not match the binary's version; no access outside the roots; budget limits respected.
+**Acceptance:** find the logging statement on fixtures and an authorised repository; report when the code does not match the binary's version; no access outside the roots; budget limits respected. *Authorised repository: LogScope's own sources, whose MCP start-up line is located as a unique, high-confidence `tracing::info!` by a workspace test ([ADR-0047](adr/0047-rust-logging-statements.md)).*
 
 ### M12 — Live ADB collection and other sources
 
 **Dependencies:** M6, M8, M9. **Deliverable:** investigation during a reproduction.
 
-- [ ] Read-only ADB source with explicit selection, device and capability detection.
+- [x] Read-only ADB source with explicit selection, device and capability detection. *`logscope adb devices` and `logscope adb dump`: fixed commands only (`devices -l`, `-s SERIAL shell getprop` for five properties, `-s SERIAL logcat -d -v threadtime [-b all]`); one device is chosen alone, several need `--serial`, and an unusable state is refused; `-b all` is detected by a bounded probe, with a fallback to the default buffers; the properties and buffers are recorded as the capture's conditions; the dump is captured like `logscope run`. No MCP tool before live collection ([ADR-0048](adr/0048-read-only-adb-source.md)).*
 - [ ] Segmented spool, rotation, quotas, markers, backpressure and reconnection.
 - [ ] Handling of capture gaps, stable live snapshot and incremental indexing.
 - [ ] Explicitly authorised start/stop/status tools; no arbitrary shell.

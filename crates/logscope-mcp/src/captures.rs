@@ -68,6 +68,7 @@ pub fn summary(record: &CaptureRecord, redactions: &mut Redactions) -> Value {
         "exit_code": finished.then(|| logscope_process::exit_code(&m.outcome)),
         "completeness": completeness_json(&m.completeness),
         "investigation_id": record.investigation_id.as_ref().map(|i| i.as_str().to_owned()),
+        "conditions": m.conditions,
         "streams": streams,
     })
 }

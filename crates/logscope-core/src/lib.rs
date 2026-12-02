@@ -1,5 +1,6 @@
 //! Core of the LogScope engine.
 //!
+//! - [`code`]: read-only source code search in the allowed roots, with Git versions.
 //! - [`ingest`]: sources, immutable snapshots, framing into records, pipeline.
 //! - [`formats`]: format backend contracts, registry, detection, text/logcat/JSONL backends.
 //! - [`store`]: columnar event index, its persistence, and the simple M1 reference store.
@@ -8,6 +9,7 @@
 //!
 //! The `profiles` module and relevance ranking arrive in M4 (spec section 3.1).
 
+pub mod code;
 pub mod config;
 pub mod engine;
 pub mod formats;

@@ -82,6 +82,13 @@ enum Mode {
         #[arg(long, default_value_t = 600)]
         lines: u64,
     },
+    /// Starts a copy of itself in `slow` mode with its output discarded, prints `child pid
+    /// <pid>` on stderr, then writes `lines` lines itself, one every 100 ms (a long-running
+    /// job with a descendant).
+    Parent {
+        #[arg(long, default_value_t = 600)]
+        lines: u64,
+    },
 }
 
 /// SplitMix64 generator: deterministic and identical on every platform.
@@ -291,6 +298,25 @@ fn run(mode: Mode) -> io::Result<u8> {
             let mut out = stdout.lock();
             writeln!(out, "parent done")?;
             out.flush()?;
+            Ok(0)
+        }
+        Mode::Parent { lines } => {
+            let exe = std::env::current_exe()?;
+            let child = std::process::Command::new(exe)
+                .args(["slow", "--lines", "6000", "--interval-ms", "100"])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()?;
+            let mut err = stderr.lock();
+            writeln!(err, "child pid {}", child.id())?;
+            err.flush()?;
+            drop(err);
+            let mut out = stdout.lock();
+            for i in 0..lines {
+                writeln!(out, "serving {i}")?;
+                out.flush()?;
+                thread::sleep(Duration::from_millis(100));
+            }
             Ok(0)
         }
     }

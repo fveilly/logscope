@@ -1,14 +1,25 @@
-//! Live ADB collection (M12, spec section 13.4): `adb -s SERIAL logcat -v threadtime
-//! [-b all]` followed into a segmented, rotating spool, until a stop request, a duration, a
-//! cancellation or the loss of the device.
+//! Live collection (M12, spec section 13.4) into a segmented, rotating spool, until a stop
+//! request, a duration, a cancellation or the loss of the source. Four sources:
+//!
+//! - **ADB:** `adb -s SERIAL logcat -v threadtime [-b all]`, reconnected when the device
+//!   comes back.
+//! - **A followed file:** read from its end as it grows. When it is replaced (rotated by
+//!   rename), the old file is read to its end before the new one is read from its start;
+//!   when it is truncated in place, a `truncated` gap is recorded.
+//! - **The local journal:** `journalctl --follow --output=json --since=now --quiet`.
+//! - **A command run as a job** (`logscope live run`): started like `logscope run`, in its own
+//!   process group or Job Object, its stdout and stderr merged line by line; a stop reaches
+//!   its descendants, and those still alive when it ends are terminated.
 //!
 //! - **Segments:** `seg-000001.log`, ... in the session directory. A segment is sealed once it
 //!   holds `segment_bytes`, always at a line end.
 //! - **Quota:** beyond `max_bytes` kept, the oldest sealed segments are deleted; each one is
 //!   recorded as a `rotated` gap with its byte range.
-//! - **Backpressure:** the pipe reader never waits for the disk. It hands chunks to the writer
-//!   through a bounded queue; a chunk that does not fit is dropped and counted, and the
-//!   writer records a `backpressure` gap and resumes at the next line.
+//! - **Backpressure:** the pipe reader never waits for the disk. It hands what it reads to
+//!   the writer through a queue bounded in bytes, where small reads are gathered into chunks
+//!   of up to `CHUNK_SIZE` bytes; a read that does not fit is dropped. The count of dropped
+//!   bytes travels with the next chunk, so the writer records a `backpressure` gap at the
+//!   place of the loss and resumes at the next line.
 //! - **Reconnection:** when `logcat` ends (device unplugged, rebooted, adb server restarted),
 //!   a `disconnected` gap is opened and the device list is polled until the device is back in
 //!   the `device` state. The new `logcat` replays the device's buffer first: lines up to the
@@ -18,18 +29,18 @@
 //! - **Journal:** `session.json` (replaced atomically, at least every second) holds the state,
 //!   segments, gaps and markers. `stderr.log` keeps the first MiB of `logcat`'s stderr.
 //!
-//! The only device command is the fixed `logcat` above, plus `adb devices -l` to reconnect:
-//! no `logcat -c`, no shell.
+//! The only commands are the fixed `logcat` and `journalctl` above, `adb devices -l` to
+//! reconnect, and a job's own command as the user gave it: no `logcat -c`, no shell.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
-use std::io::{ErrorKind, Read, Write};
+use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use logscope_model::{CancelToken, Error, Result};
@@ -53,6 +64,12 @@ const MAX_LAST_LINES: usize = 1024;
 const MAX_EMPTY_CONNECTIONS: u32 = 3;
 const TICK: Duration = Duration::from_millis(100);
 const POLL_DEVICE: Duration = Duration::from_secs(1);
+/// Bytes of a followed file's start that tell it from its replacement.
+const HEAD_BYTES: usize = 256;
+/// Chunks read from a followed file between two looks at the requests.
+const FILE_CHUNKS_PER_TICK: usize = 16;
+/// Time given to descendants that keep a command's output open after it exited, at least.
+const MIN_DESCENDANT_WAIT: Duration = Duration::from_millis(500);
 
 /// `live_` and 16 random hex characters.
 pub fn new_session_id() -> Result<String> {
@@ -71,11 +88,32 @@ pub fn is_session_id(id: &str) -> bool {
         .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
 }
 
+/// What a session follows.
+#[derive(Debug, Clone)]
+pub enum LiveSource {
+    Adb {
+        adb: OsString,
+        serial: String,
+        all_buffers: bool,
+        /// How long a lost device is waited for.
+        reconnect_timeout: Duration,
+    },
+    /// A regular file, read from its end.
+    File { path: PathBuf },
+    /// The local journal through `journalctl`.
+    Journal { journalctl: OsString },
+    /// A command started for the session (`logscope live run`), with its stdout and stderr
+    /// merged line by line. A stop gives it `grace` between SIGTERM and SIGKILL (Unix).
+    Command {
+        program: OsString,
+        args: Vec<OsString>,
+        grace: Duration,
+    },
+}
+
 #[derive(Debug, Clone)]
 pub struct LiveOptions {
-    pub adb: OsString,
-    pub serial: String,
-    pub all_buffers: bool,
+    pub source: LiveSource,
     /// Session directory, created (private) by the caller.
     pub dir: PathBuf,
     pub session: String,
@@ -83,9 +121,9 @@ pub struct LiveOptions {
     /// Bytes kept in segments; at least two segments.
     pub max_bytes: u64,
     pub duration: Option<Duration>,
-    /// How long a lost device is waited for.
-    pub reconnect_timeout: Duration,
-    /// Chunks of 64 KiB the queue between the reader and the writer holds.
+    /// Format the segments are read as (`None`: detected).
+    pub format: Option<String>,
+    /// Chunks of 64 KiB the queue between the reader and the writer holds, in bytes.
     pub queue_chunks: usize,
     pub conditions: BTreeMap<String, String>,
     /// Receives the path of each segment once sealed (incremental indexing).
@@ -100,6 +138,8 @@ pub enum SessionState {
     Stopped,
     DeviceLost,
     Failed,
+    /// The command of the session ended on its own.
+    Exited,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -122,6 +162,20 @@ pub enum GapKind {
     Backpressure,
     /// `logcat` ended; lines logged meanwhile come back only if the buffer still holds them.
     Disconnected,
+    /// The followed file was truncated in place: lines written after the last read and
+    /// before the truncation may be missing (their size is unknown).
+    Truncated,
+}
+
+/// The kind of source a session follows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceKind {
+    #[default]
+    Adb,
+    File,
+    Journal,
+    Command,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -154,9 +208,25 @@ pub struct Marker {
 pub struct Journal {
     pub schema_version: u32,
     pub session: String,
+    #[serde(default)]
+    pub source: SourceKind,
+    /// The device's serial (ADB sessions only).
+    #[serde(default)]
     pub serial: String,
-    /// The `adb` arguments of the followed command.
+    /// The followed file's name, or the command's program name, without its directory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// The followed command (`adb ...`, `journalctl ...`, the session's command); empty for a
+    /// file.
     pub command: Vec<String>,
+    /// The session's command ended with this code (`128 + N` for signal N on Unix), on its
+    /// own or once stopped (command sessions only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit_code: Option<i32>,
+    /// Format the segments are read as: `logcat` for ADB, `journald` for the journal, the
+    /// user's choice or none (detected) for a file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub conditions: BTreeMap<String, String>,
     pub state: SessionState,
@@ -175,6 +245,7 @@ pub struct Journal {
     pub written: u64,
     /// Replayed lines skipped after reconnections, as already captured.
     pub replay_skipped_lines: u64,
+    /// Commands started, or files opened (the first and each replacement).
     pub connections: u32,
     pub stderr_bytes: u64,
     pub segments: Vec<Segment>,
@@ -183,6 +254,16 @@ pub struct Journal {
 }
 
 impl Journal {
+    /// What the session follows, for people: the serial, the file or program name, or
+    /// `journal`.
+    pub fn target(&self) -> String {
+        match self.source {
+            SourceKind::Adb => self.serial.clone(),
+            SourceKind::File | SourceKind::Command => self.file.clone().unwrap_or_default(),
+            SourceKind::Journal => "journal".into(),
+        }
+    }
+
     pub fn kept_bytes(&self) -> u64 {
         self.segments.iter().map(|s| s.bytes).sum()
     }
@@ -224,6 +305,15 @@ pub fn logcat_follow_args(serial: &str, all_buffers: bool) -> Vec<OsString> {
         args.extend(["-b", "all"]);
     }
     args.into_iter().map(OsString::from).collect()
+}
+
+/// `--follow --output=json --since=now --quiet`: the journal's entries from now on, one JSON
+/// object per line, without informational messages.
+pub fn journal_follow_args() -> Vec<OsString> {
+    ["--follow", "--output=json", "--since=now", "--quiet"]
+        .into_iter()
+        .map(OsString::from)
+        .collect()
 }
 
 /// `MM-DD hh:mm:ss.mmm` at the start of a threadtime line.
@@ -412,6 +502,18 @@ impl Spool {
         Ok(())
     }
 
+    /// Ends the carried partial line, at the end of a followed file that was replaced: the
+    /// next file's first line must not be glued to it.
+    fn end_line(&mut self, journal: &mut Journal, now: i64) -> Result<()> {
+        if self.carry.is_empty() {
+            return Ok(());
+        }
+        let mut line = std::mem::take(&mut self.carry);
+        line.push(b'\n');
+        let kept = self.filter(journal, &line);
+        self.write(journal, &kept, now)
+    }
+
     /// Opens a gap inside the current line: its carried part is lost, and so are the bytes
     /// up to the next line end.
     fn break_line(&mut self, journal: &mut Journal, gap: Gap, resync: bool) {
@@ -424,13 +526,101 @@ impl Spool {
 }
 
 enum Message {
-    Chunk(Vec<u8>),
-    End,
+    /// Bytes read, after `lost` bytes the queue could not take.
+    Chunk { lost: u64, bytes: Vec<u8> },
+    /// The end of the pipe, after `lost` bytes the queue could not take.
+    End { lost: u64 },
 }
 
-/// Reads the pipe into the queue; a chunk the queue cannot take is dropped and counted.
-fn pump(mut pipe: impl Read, tx: SyncSender<Message>, dropped: Arc<AtomicU64>) {
+/// The queue between the pipe reader and the writer, bounded in bytes.
+struct Queue {
+    state: Mutex<Queued>,
+    ready: Condvar,
+    cap: usize,
+}
+
+#[derive(Default)]
+struct Queued {
+    messages: VecDeque<Message>,
+    bytes: usize,
+    /// Bytes dropped since the last chunk queued.
+    lost: u64,
+    /// Streams still open: the end is queued after the last one.
+    open: usize,
+}
+
+impl Queue {
+    fn new(cap: usize, streams: usize) -> Self {
+        Queue {
+            state: Mutex::new(Queued {
+                open: streams,
+                ..Queued::default()
+            }),
+            ready: Condvar::new(),
+            cap,
+        }
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Queued> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Queues bytes read, gathered into the last chunk while it holds less than
+    /// `CHUNK_SIZE`; drops and counts them when the queue is full.
+    fn put(&self, bytes: &[u8]) {
+        let mut q = self.lock();
+        if q.bytes + bytes.len() > self.cap {
+            q.lost += bytes.len() as u64;
+            return;
+        }
+        q.bytes += bytes.len();
+        let lost = std::mem::take(&mut q.lost);
+        match q.messages.back_mut() {
+            Some(Message::Chunk { bytes: last, .. })
+                if lost == 0 && last.len() + bytes.len() <= CHUNK_SIZE =>
+            {
+                last.extend_from_slice(bytes);
+            }
+            _ => q.messages.push_back(Message::Chunk {
+                lost,
+                bytes: bytes.to_vec(),
+            }),
+        }
+        self.ready.notify_one();
+    }
+
+    /// Ends one stream; the last one queues the end.
+    fn end(&self) {
+        let mut q = self.lock();
+        q.open = q.open.saturating_sub(1);
+        if q.open > 0 {
+            return;
+        }
+        let lost = std::mem::take(&mut q.lost);
+        q.messages.push_back(Message::End { lost });
+        self.ready.notify_one();
+    }
+
+    /// The next message, waiting at most `timeout` for one.
+    fn take(&self, timeout: Duration) -> Option<Message> {
+        let (mut q, _) = self
+            .ready
+            .wait_timeout_while(self.lock(), timeout, |q| q.messages.is_empty())
+            .unwrap_or_else(PoisonError::into_inner);
+        let message = q.messages.pop_front()?;
+        if let Message::Chunk { bytes, .. } = &message {
+            q.bytes -= bytes.len();
+        }
+        Some(message)
+    }
+}
+
+/// Reads the pipe into the queue, then ends its stream. With `lines` (another stream shares
+/// the queue), only whole lines are queued: the rest waits for the next read, up to
+/// `MAX_LINE`, and a last line without its end gets one.
+fn pump(mut pipe: impl Read, queue: &Queue, lines: bool) {
     let mut buffer = vec![0u8; CHUNK_SIZE];
+    let mut carry = Vec::new();
     loop {
         let n = match pipe.read(&mut buffer) {
             Ok(0) => break,
@@ -438,15 +628,26 @@ fn pump(mut pipe: impl Read, tx: SyncSender<Message>, dropped: Arc<AtomicU64>) {
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(_) => break,
         };
-        match tx.try_send(Message::Chunk(buffer[..n].to_vec())) {
-            Ok(()) => {}
-            Err(TrySendError::Full(_)) => {
-                dropped.fetch_add(n as u64, Ordering::SeqCst);
-            }
-            Err(TrySendError::Disconnected(_)) => return,
+        if !lines {
+            queue.put(&buffer[..n]);
+            continue;
+        }
+        carry.extend_from_slice(&buffer[..n]);
+        let cut = if carry.len() > MAX_LINE {
+            carry.len()
+        } else {
+            carry.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1)
+        };
+        if cut > 0 {
+            queue.put(&carry[..cut]);
+            carry.drain(..cut);
         }
     }
-    let _ = tx.send(Message::End);
+    if !carry.is_empty() {
+        carry.push(b'\n');
+        queue.put(&carry);
+    }
+    queue.end();
 }
 
 /// Copies stderr into `stderr.log`, up to its cap; the rest is read and counted.
@@ -473,43 +674,113 @@ fn keep_stderr(mut pipe: impl Read, path: PathBuf, total: Arc<AtomicU64>) {
 
 struct Connection {
     child: Child,
-    rx: Receiver<Message>,
-    dropped: Arc<AtomicU64>,
-    dropped_seen: u64,
+    queue: Arc<Queue>,
     received: u64,
+    /// The command's process tree, and the time given to it to stop (command sessions).
+    tree: Option<(crate::Tree, Duration)>,
+    status: Option<ExitStatus>,
+    /// Descendants kept the output open after the command exited, and were terminated.
+    descendants_terminated: bool,
 }
 
-fn connect(options: &LiveOptions, program: &OsStr, stderr: &Arc<AtomicU64>) -> Result<Connection> {
+/// Starts the followed command; `missing` says what to do when the program is not found.
+fn connect(
+    options: &LiveOptions,
+    program: &OsStr,
+    args: &[OsString],
+    missing: &str,
+    stderr: &Arc<AtomicU64>,
+) -> Result<Connection> {
     let shown = program.to_string_lossy().into_owned();
     let mut child = Command::new(program)
-        .args(logcat_follow_args(&options.serial, options.all_buffers))
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| match e.kind() {
-            ErrorKind::NotFound => Error::NotFound(format!(
-                "`{shown}` not found: install the Android platform tools or give the adb path"
-            )),
+            ErrorKind::NotFound => Error::NotFound(format!("`{shown}` not found: {missing}")),
             _ => Error::io(&shown, e),
         })?;
     let (Some(out), Some(err)) = (child.stdout.take(), child.stderr.take()) else {
         let _ = child.kill();
         return Err(Error::Internal("child pipes missing".into()));
     };
-    let (tx, rx) = mpsc::sync_channel(options.queue_chunks.max(1));
-    let dropped = Arc::new(AtomicU64::new(0));
-    let reader_dropped = dropped.clone();
-    std::thread::spawn(move || pump(out, tx, reader_dropped));
+    let queue = Arc::new(Queue::new(options.queue_chunks.max(1) * CHUNK_SIZE, 1));
+    let reader = queue.clone();
+    std::thread::spawn(move || pump(out, &reader, false));
     let path = options.dir.join(STDERR_FILE);
     let total = stderr.clone();
     std::thread::spawn(move || keep_stderr(err, path, total));
     Ok(Connection {
         child,
-        rx,
-        dropped,
-        dropped_seen: 0,
+        queue,
         received: 0,
+        tree: None,
+        status: None,
+        descendants_terminated: false,
+    })
+}
+
+/// Starts the session's command in its own process group (Unix) or Job Object (Windows),
+/// like `logscope run`, so that a stop reaches its descendants. Its stdout and stderr share
+/// the queue, line by line: a command's logs are often on stderr.
+fn connect_command(
+    options: &LiveOptions,
+    program: &OsStr,
+    args: &[OsString],
+    grace: Duration,
+) -> Result<Connection> {
+    // The job exists before the launch: the command never runs outside it.
+    #[cfg(windows)]
+    let tree = crate::Tree::new().map_err(|e| Error::Internal(format!("job object: {e}")))?;
+    let mut command = Command::new(program);
+    command
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(crate::windows::CREATE_SUSPENDED);
+    }
+    let shown = program.to_string_lossy().into_owned();
+    let mut child = command.spawn().map_err(|e| match e.kind() {
+        ErrorKind::NotFound => Error::NotFound(format!("`{shown}` not found")),
+        _ => Error::io(&shown, e),
+    })?;
+    #[cfg(unix)]
+    let tree = crate::Tree(child.id());
+    #[cfg(not(any(unix, windows)))]
+    let tree = crate::Tree;
+    #[cfg(windows)]
+    if let Err(e) = tree.adopt(&child) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(Error::Internal(format!("job object: {e}")));
+    }
+    let (Some(out), Some(err)) = (child.stdout.take(), child.stderr.take()) else {
+        crate::terminate(&mut child, Duration::ZERO, &tree);
+        return Err(Error::Internal("child pipes missing".into()));
+    };
+    let queue = Arc::new(Queue::new(options.queue_chunks.max(1) * CHUNK_SIZE, 2));
+    let reader = queue.clone();
+    std::thread::spawn(move || pump(out, &reader, true));
+    let reader = queue.clone();
+    std::thread::spawn(move || pump(err, &reader, true));
+    Ok(Connection {
+        child,
+        queue,
+        received: 0,
+        tree: Some((tree, grace)),
+        status: None,
+        descendants_terminated: false,
     })
 }
 
@@ -518,6 +789,7 @@ enum End {
     Stop(String),
     Lost(String),
     Failed(String),
+    Exited(String),
 }
 
 /// The pending requests of `requests.jsonl` from `offset`.
@@ -604,71 +876,98 @@ impl Session<'_> {
     /// Writes a message of the connection; returns false at its end.
     fn take(&mut self, c: &mut Connection, message: Message) -> Result<bool> {
         let now = now_unix_ms();
-        let dropped = c.dropped.load(Ordering::SeqCst);
-        if dropped > c.dropped_seen {
-            let bytes = dropped - c.dropped_seen;
-            c.dropped_seen = dropped;
-            self.journal.received += bytes;
+        let (lost, bytes) = match message {
+            Message::Chunk { lost, bytes } => (lost, Some(bytes)),
+            Message::End { lost } => (lost, None),
+        };
+        if lost > 0 {
+            c.received += lost;
+            self.journal.received += lost;
             let gap = Gap {
                 kind: GapKind::Backpressure,
                 offset: self.journal.written,
-                bytes,
+                bytes: lost,
                 at_ms: now,
                 until_ms: None,
                 detail: "the writer was behind: chunks were dropped".into(),
             };
             self.spool.break_line(&mut self.journal, gap, true);
         }
-        match message {
-            Message::Chunk(bytes) => {
-                c.received += bytes.len() as u64;
-                self.journal.received += bytes.len() as u64;
-                self.spool.push(&mut self.journal, &bytes, now)?;
-                Ok(true)
-            }
-            Message::End => Ok(false),
-        }
+        let Some(bytes) = bytes else { return Ok(false) };
+        c.received += bytes.len() as u64;
+        self.journal.received += bytes.len() as u64;
+        self.spool.push(&mut self.journal, &bytes, now)?;
+        Ok(true)
     }
 
-    /// Follows one connection until it ends or the session is asked to end.
-    fn follow(&mut self, mut c: Connection) -> Result<(Option<End>, u64, Option<i32>)> {
+    /// Follows one connection until it ends or the session is asked to end. A command's
+    /// process tree is stopped with it; descendants still alive when its output ends, or
+    /// that keep the output open after it exited (beyond the grace period), are terminated.
+    fn follow(&mut self, c: &mut Connection) -> Result<Option<End>> {
+        let mut exited_at: Option<Instant> = None;
         loop {
-            match c.rx.recv_timeout(TICK) {
-                Ok(message) => {
-                    if !self.take(&mut c, message)? {
-                        let code = c.child.wait().ok().and_then(|s| s.code());
-                        return Ok((None, c.received, code));
-                    }
+            if let Some(message) = c.queue.take(TICK)
+                && !self.take(c, message)?
+            {
+                if c.status.is_none() {
+                    c.status = c.child.wait().ok();
                 }
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => {
-                    let code = c.child.wait().ok().and_then(|s| s.code());
-                    return Ok((None, c.received, code));
+                if let Some((tree, _)) = &c.tree {
+                    tree.kill();
                 }
+                return Ok(None);
             }
             // A busy stream is not slowed down by a look at the requests per chunk.
             if self.last_check.elapsed() < TICK {
                 continue;
             }
+            if let Some((tree, grace)) = &c.tree
+                && !c.descendants_terminated
+            {
+                if exited_at.is_none()
+                    && let Ok(Some(status)) = c.child.try_wait()
+                {
+                    c.status = Some(status);
+                    exited_at = Some(Instant::now());
+                }
+                if exited_at.is_some_and(|t| t.elapsed() >= (*grace).max(MIN_DESCENDANT_WAIT)) {
+                    tree.kill();
+                    c.descendants_terminated = true;
+                }
+            }
             if let Some(end) = self.housekeeping()? {
-                let _ = c.child.kill();
-                let _ = c.child.wait();
+                match &c.tree {
+                    Some((tree, grace)) if c.status.is_none() => {
+                        c.status = crate::terminate(&mut c.child, *grace, tree);
+                    }
+                    Some((tree, _)) => tree.kill(),
+                    None => {
+                        let _ = c.child.kill();
+                        let _ = c.child.wait();
+                    }
+                }
                 // What was read before the stop.
                 let deadline = Instant::now() + Duration::from_millis(500);
-                while let Ok(message) =
-                    c.rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                while let Some(message) = c
+                    .queue
+                    .take(deadline.saturating_duration_since(Instant::now()))
                 {
-                    if !self.take(&mut c, message)? {
+                    if !self.take(c, message)? {
                         break;
                     }
                 }
-                return Ok((Some(end), c.received, None));
+                return Ok(Some(end));
             }
         }
     }
 
     /// Polls the device list until the device is usable again.
-    fn wait_for_device(&mut self, program: &OsStr) -> Result<Option<End>> {
+    fn wait_for_device(
+        &mut self,
+        program: &OsStr,
+        serial: &str,
+        timeout: Duration,
+    ) -> Result<Option<End>> {
         let since = Instant::now();
         let mut next_poll = Instant::now();
         loop {
@@ -680,52 +979,416 @@ impl Session<'_> {
                 if let Ok(devices) = crate::adb::devices(program)
                     && devices
                         .iter()
-                        .any(|d| d.serial == self.options.serial && d.state == "device")
+                        .any(|d| d.serial == serial && d.state == "device")
                 {
                     return Ok(None);
                 }
             }
-            if since.elapsed() >= self.options.reconnect_timeout {
+            if since.elapsed() >= timeout {
                 return Ok(Some(End::Lost(format!(
-                    "device `{}` not back after {} s",
-                    self.options.serial,
-                    self.options.reconnect_timeout.as_secs()
+                    "device `{serial}` not back after {} s",
+                    timeout.as_secs()
                 ))));
             }
             std::thread::sleep(TICK);
         }
     }
+
+    /// Follows a device, reconnecting when it comes back, until the session ends.
+    fn follow_adb(
+        &mut self,
+        program: &OsStr,
+        serial: &str,
+        all_buffers: bool,
+        timeout: Duration,
+    ) -> Result<End> {
+        let args = logcat_follow_args(serial, all_buffers);
+        let missing = "install the Android platform tools or give the adb path";
+        let mut empty = 0;
+        loop {
+            let mut connection = connect(self.options, program, &args, missing, &self.stderr)?;
+            self.journal.connections += 1;
+            self.journal.state = SessionState::Running;
+            self.save()?;
+            if let Some(end) = self.follow(&mut connection)? {
+                return Ok(end);
+            }
+            let code = connection.status.and_then(|s| s.code());
+            empty = if connection.received == 0 {
+                empty + 1
+            } else {
+                0
+            };
+            if empty >= MAX_EMPTY_CONNECTIONS {
+                return Ok(End::Failed(format!(
+                    "logcat ended {empty} times in a row without output (exit code {code:?}); see {STDERR_FILE}"
+                )));
+            }
+            let gap = Gap {
+                kind: GapKind::Disconnected,
+                offset: self.journal.written,
+                bytes: 0,
+                at_ms: now_unix_ms(),
+                until_ms: None,
+                detail: format!("logcat ended (exit code {code:?})"),
+            };
+            self.spool.break_line(&mut self.journal, gap, false);
+            self.journal.state = SessionState::Reconnecting;
+            self.save()?;
+            if let Some(end) = self.wait_for_device(program, serial, timeout)? {
+                return Ok(end);
+            }
+            if let Some(gap) = self.journal.gaps.last_mut() {
+                gap.until_ms = Some(now_unix_ms());
+            }
+            self.spool.replay = self.spool.last_time.clone().map(|time| Replay {
+                time,
+                lines: self.spool.last_lines.clone(),
+            });
+        }
+    }
+
+    /// Follows the journal until the session ends; `journalctl` ending on its own fails it.
+    fn follow_journal(&mut self, program: &OsStr) -> Result<End> {
+        let args = journal_follow_args();
+        let mut connection = connect(
+            self.options,
+            program,
+            &args,
+            "journalctl is part of systemd; give its path with --journalctl",
+            &self.stderr,
+        )?;
+        self.journal.connections += 1;
+        self.save()?;
+        let end = self.follow(&mut connection)?;
+        let code = connection.status.and_then(|s| s.code());
+        Ok(end.unwrap_or_else(|| {
+            End::Failed(format!(
+                "journalctl ended (exit code {code:?}); see {STDERR_FILE}"
+            ))
+        }))
+    }
+
+    /// Runs the session's command until it exits or the session ends; records its exit code.
+    fn follow_command(
+        &mut self,
+        program: &OsStr,
+        args: &[OsString],
+        grace: Duration,
+    ) -> Result<End> {
+        let mut connection = match connect_command(self.options, program, args, grace) {
+            Ok(connection) => connection,
+            Err(e) => {
+                // Nothing ran: no session is left behind.
+                let _ = std::fs::remove_file(self.options.dir.join(JOURNAL_FILE));
+                return Err(e);
+            }
+        };
+        self.journal.connections += 1;
+        self.save()?;
+        let end = self.follow(&mut connection)?;
+        self.journal.exit_code = connection
+            .status
+            .map(|s| crate::exit_code(&crate::outcome_of(s)));
+        let note = if connection.descendants_terminated {
+            "; descendant processes kept the output open and were terminated"
+        } else {
+            ""
+        };
+        Ok(match end {
+            Some(End::Stop(reason)) => End::Stop(format!("{reason}{note}")),
+            Some(end) => end,
+            None => End::Exited(match self.journal.exit_code {
+                Some(code) => format!("the command exited with code {code}{note}"),
+                None => format!("the command exited{note}"),
+            }),
+        })
+    }
+
+    /// Follows a file from its end until the session ends, through truncations and
+    /// replacements.
+    fn follow_file(&mut self, mut f: Followed) -> Result<End> {
+        let mut buffer = vec![0u8; CHUNK_SIZE];
+        loop {
+            let mut at_end = false;
+            for _ in 0..FILE_CHUNKS_PER_TICK {
+                let n = f.read(&mut buffer)?;
+                if n == 0 {
+                    at_end = true;
+                    break;
+                }
+                self.journal.received += n as u64;
+                self.spool
+                    .push(&mut self.journal, &buffer[..n], now_unix_ms())?;
+            }
+            if at_end {
+                let change = f.change()?;
+                if change == Change::Truncated {
+                    let gap = Gap {
+                        kind: GapKind::Truncated,
+                        offset: self.journal.written,
+                        bytes: 0,
+                        at_ms: now_unix_ms(),
+                        until_ms: None,
+                        detail: format!(
+                            "the file was truncated after {} bytes were read; lines written meanwhile may be missing",
+                            f.pos
+                        ),
+                    };
+                    self.spool.break_line(&mut self.journal, gap, false);
+                    f.rewind()?;
+                } else if change == Change::Replaced {
+                    // Rotated by rename: the old file is read to its end, then the new one
+                    // from its start.
+                    loop {
+                        let n = f.read(&mut buffer)?;
+                        if n == 0 {
+                            break;
+                        }
+                        self.journal.received += n as u64;
+                        self.spool
+                            .push(&mut self.journal, &buffer[..n], now_unix_ms())?;
+                    }
+                    self.spool.end_line(&mut self.journal, now_unix_ms())?;
+                    if let Ok(next) = Followed::open(&f.path, false) {
+                        f = next;
+                        self.journal.connections += 1;
+                    }
+                }
+            }
+            if (at_end || self.last_check.elapsed() >= TICK)
+                && let Some(end) = self.housekeeping()?
+            {
+                return Ok(end);
+            }
+            if at_end {
+                std::thread::sleep(TICK);
+            }
+        }
+    }
 }
 
-/// Follows the device until the session ends; returns the final journal. Errors are spool
-/// failures, or an `adb` that cannot be started at all.
-pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
+/// A followed file: its handle, the position read, and what tells it from a replacement.
+struct Followed {
+    path: PathBuf,
+    file: File,
+    pos: u64,
+    /// The file's first bytes, up to `HEAD_BYTES`.
+    head: Vec<u8>,
+    #[cfg(unix)]
+    id: (u64, u64),
+}
+
+/// Reads until `buffer` is full or the end of the file.
+fn read_full(file: &mut File, buffer: &mut [u8]) -> std::io::Result<usize> {
+    let mut filled = 0;
+    while filled < buffer.len() {
+        match file.read(&mut buffer[filled..]) {
+            Ok(0) => break,
+            Ok(n) => filled += n,
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(filled)
+}
+
+impl Followed {
+    /// Opens a regular file, positioned at its end (`at_end`) or start.
+    fn open(path: &Path, at_end: bool) -> Result<Self> {
+        let mut file = File::open(path).map_err(|e| Error::io(path, e))?;
+        let meta = file.metadata().map_err(|e| Error::io(path, e))?;
+        if !meta.is_file() {
+            return Err(Error::InvalidQuery(format!(
+                "{} is not a regular file",
+                path.display()
+            )));
+        }
+        let mut head = vec![0u8; HEAD_BYTES];
+        let n = read_full(&mut file, &mut head).map_err(|e| Error::io(path, e))?;
+        head.truncate(n);
+        let pos = if at_end { meta.len() } else { 0 };
+        file.seek(SeekFrom::Start(pos))
+            .map_err(|e| Error::io(path, e))?;
+        #[cfg(unix)]
+        let id = {
+            use std::os::unix::fs::MetadataExt;
+            (meta.dev(), meta.ino())
+        };
+        Ok(Self {
+            path: path.to_path_buf(),
+            file,
+            pos,
+            head,
+            #[cfg(unix)]
+            id,
+        })
+    }
+
+    fn read(&mut self, buffer: &mut [u8]) -> Result<usize> {
+        let n = loop {
+            match self.file.read(buffer) {
+                Ok(n) => break n,
+                Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                Err(e) => return Err(Error::io(&self.path, e)),
+            }
+        };
+        // Bytes read at the file's start complete its head.
+        if self.head.len() as u64 == self.pos && self.head.len() < HEAD_BYTES {
+            let room = (HEAD_BYTES - self.head.len()).min(n);
+            self.head.extend_from_slice(&buffer[..room]);
+        }
+        self.pos += n as u64;
+        Ok(n)
+    }
+
+    /// Back to the start of a file truncated in place.
+    fn rewind(&mut self) -> Result<()> {
+        self.file
+            .seek(SeekFrom::Start(0))
+            .map_err(|e| Error::io(&self.path, e))?;
+        self.pos = 0;
+        self.head.clear();
+        Ok(())
+    }
+
+    /// What happened to the file, checked at its end:
+    /// - **truncated:** shorter than what was read, or its own start rewritten (truncated,
+    ///   then written again past the position);
+    /// - **replaced:** the path names another file (another inode on Unix, or another start).
+    ///   A missing path is not a replacement yet: the writer may still append to the renamed
+    ///   file.
+    fn change(&mut self) -> Result<Change> {
+        let len = self.file.metadata().map_or(self.pos, |m| m.len());
+        if len < self.pos {
+            return Ok(Change::Truncated);
+        }
+        let mut start = vec![0u8; self.head.len()];
+        self.file
+            .seek(SeekFrom::Start(0))
+            .and_then(|_| read_full(&mut self.file, &mut start))
+            .and_then(|_| self.file.seek(SeekFrom::Start(self.pos)))
+            .map_err(|e| Error::io(&self.path, e))?;
+        if start != self.head {
+            return Ok(Change::Truncated);
+        }
+        let Ok(meta) = std::fs::metadata(&self.path) else {
+            return Ok(Change::None);
+        };
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if (meta.dev(), meta.ino()) != self.id {
+                return Ok(Change::Replaced);
+            }
+        }
+        if meta.len() < self.head.len() as u64 {
+            return Ok(Change::Replaced);
+        }
+        let Ok(mut file) = File::open(&self.path) else {
+            return Ok(Change::None);
+        };
+        let mut other = vec![0u8; self.head.len()];
+        Ok(match read_full(&mut file, &mut other) {
+            Ok(n) if other[..n] != self.head[..] => Change::Replaced,
+            _ => Change::None,
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Change {
+    None,
+    Truncated,
+    Replaced,
+}
+
+/// The program to start: on Windows, resolved like `logscope run` resolves commands.
+fn resolve(program: &OsStr) -> Result<OsString> {
     #[cfg(windows)]
-    let program: OsString = match crate::resolve_windows(
-        &options.adb,
+    return match crate::resolve_windows(
+        program,
         std::env::var_os("PATH").as_deref(),
         std::env::var_os("PATHEXT").as_deref(),
     ) {
-        crate::Resolved::Program(p) => p.into_os_string(),
-        crate::Resolved::Refused(reason) => return Err(Error::InvalidQuery(reason)),
+        crate::Resolved::Program(p) => Ok(p.into_os_string()),
+        crate::Resolved::Refused(reason) => Err(Error::InvalidQuery(reason)),
     };
     #[cfg(not(windows))]
-    let program = options.adb.clone();
+    Ok(program.to_os_string())
+}
+
+/// Follows the source until the session ends; returns the final journal. Errors are spool
+/// failures, a file that cannot be opened, or a program that cannot be started at all.
+pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
     let now = now_unix_ms();
-    let mut command = vec!["adb".to_owned()];
-    command.extend(
-        logcat_follow_args(&options.serial, options.all_buffers)
-            .iter()
-            .map(|a| a.to_string_lossy().into_owned()),
-    );
+    let args = |program: &str, args: Vec<OsString>| {
+        std::iter::once(program.to_owned())
+            .chain(args.iter().map(|a| a.to_string_lossy().into_owned()))
+            .collect::<Vec<String>>()
+    };
+    // The file is opened, or the program resolved, before the session exists.
+    let (kind, serial, file, command) = match &options.source {
+        LiveSource::Adb {
+            serial,
+            all_buffers,
+            ..
+        } => (
+            SourceKind::Adb,
+            serial.clone(),
+            None,
+            args("adb", logcat_follow_args(serial, *all_buffers)),
+        ),
+        LiveSource::File { path } => (
+            SourceKind::File,
+            String::new(),
+            path.file_name().map(|n| n.to_string_lossy().into_owned()),
+            Vec::new(),
+        ),
+        LiveSource::Journal { .. } => (
+            SourceKind::Journal,
+            String::new(),
+            None,
+            args("journalctl", journal_follow_args()),
+        ),
+        LiveSource::Command {
+            program,
+            args: command_args,
+            ..
+        } => {
+            let name = Path::new(program)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned());
+            (
+                SourceKind::Command,
+                String::new(),
+                name.clone(),
+                args(&name.unwrap_or_default(), command_args.clone()),
+            )
+        }
+    };
+    let followed = match &options.source {
+        LiveSource::File { path } => Some(Followed::open(path, true)?),
+        _ => None,
+    };
+    let program = match &options.source {
+        LiveSource::Adb { adb, .. } => Some(resolve(adb)?),
+        LiveSource::Journal { journalctl } => Some(resolve(journalctl)?),
+        LiveSource::Command { program, .. } => Some(resolve(program)?),
+        LiveSource::File { .. } => None,
+    };
     let mut s = Session {
         options,
         cancel,
         journal: Journal {
             schema_version: JOURNAL_SCHEMA_VERSION,
             session: options.session.clone(),
-            serial: options.serial.clone(),
+            source: kind,
+            serial,
+            file,
             command,
+            exit_code: None,
+            format: options.format.clone(),
             conditions: options.conditions.clone(),
             state: SessionState::Running,
             end_reason: None,
@@ -761,44 +1424,26 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         stderr: Arc::new(AtomicU64::new(0)),
     };
     s.save()?;
-    let mut empty = 0;
-    let end = loop {
-        let connection = connect(options, &program, &s.stderr)?;
-        s.journal.connections += 1;
-        s.journal.state = SessionState::Running;
-        s.save()?;
-        let (end, received, code) = s.follow(connection)?;
-        if let Some(end) = end {
-            break end;
+    let end = match (&options.source, followed, program) {
+        (
+            LiveSource::Adb {
+                serial,
+                all_buffers,
+                reconnect_timeout,
+                ..
+            },
+            _,
+            Some(program),
+        ) => s.follow_adb(&program, serial, *all_buffers, *reconnect_timeout)?,
+        (LiveSource::Journal { .. }, _, Some(program)) => s.follow_journal(&program)?,
+        (LiveSource::Command { args, grace, .. }, _, Some(program)) => {
+            s.follow_command(&program, args, *grace)?
         }
-        empty = if received == 0 { empty + 1 } else { 0 };
-        if empty >= MAX_EMPTY_CONNECTIONS {
-            break End::Failed(format!(
-                "logcat ended {empty} times in a row without output (exit code {code:?}); see {STDERR_FILE}"
-            ));
+        (LiveSource::File { .. }, Some(f), _) => {
+            s.journal.connections = 1;
+            s.follow_file(f)?
         }
-        let now = now_unix_ms();
-        let gap = Gap {
-            kind: GapKind::Disconnected,
-            offset: s.journal.written,
-            bytes: 0,
-            at_ms: now,
-            until_ms: None,
-            detail: format!("logcat ended (exit code {code:?})"),
-        };
-        s.spool.break_line(&mut s.journal, gap, false);
-        s.journal.state = SessionState::Reconnecting;
-        s.save()?;
-        if let Some(end) = s.wait_for_device(&program)? {
-            break end;
-        }
-        if let Some(gap) = s.journal.gaps.last_mut() {
-            gap.until_ms = Some(now_unix_ms());
-        }
-        s.spool.replay = s.spool.last_time.clone().map(|time| Replay {
-            time,
-            lines: s.spool.last_lines.clone(),
-        });
+        _ => return Err(Error::Internal("live source not prepared".into())),
     };
     // A last line without its end is still evidence.
     let carry = std::mem::take(&mut s.spool.carry);
@@ -809,6 +1454,7 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         End::Stop(r) => (SessionState::Stopped, r),
         End::Lost(r) => (SessionState::DeviceLost, r),
         End::Failed(r) => (SessionState::Failed, r),
+        End::Exited(r) => (SessionState::Exited, r),
     };
     s.journal.state = state;
     s.journal.end_reason = Some(reason);
@@ -840,7 +1486,14 @@ pub struct Frozen {
     pub session: String,
     /// `snap-0001`, ...
     pub name: String,
+    #[serde(default)]
+    pub source: SourceKind,
+    #[serde(default)]
     pub serial: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub conditions: BTreeMap<String, String>,
     pub created_ms: i64,
@@ -853,6 +1506,15 @@ pub struct Frozen {
     /// Gaps before `written`, in stream order.
     pub gaps: Vec<Gap>,
     pub markers: Vec<Marker>,
+}
+
+impl Frozen {
+    /// Format the frozen segments are read as (sessions recorded before the field were ADB).
+    pub fn segment_format(&self) -> Option<String> {
+        self.format
+            .clone()
+            .or_else(|| (self.source == SourceKind::Adb).then(|| "logcat".to_owned()))
+    }
 }
 
 /// Creates the next `snapshots/snap-NNNN` directory.
@@ -925,7 +1587,10 @@ pub fn freeze(session_dir: &Path) -> Result<(Frozen, PathBuf)> {
         schema_version: JOURNAL_SCHEMA_VERSION,
         session: journal.session.clone(),
         name,
+        source: journal.source,
         serial: journal.serial.clone(),
+        file: journal.file.clone(),
+        format: journal.format.clone(),
         conditions: journal.conditions.clone(),
         created_ms: now_unix_ms(),
         state: journal.state,
@@ -967,8 +1632,12 @@ mod tests {
         Journal {
             schema_version: JOURNAL_SCHEMA_VERSION,
             session: "live_0000000000000000".into(),
+            source: SourceKind::Adb,
             serial: "x".into(),
+            file: None,
             command: Vec::new(),
+            exit_code: None,
+            format: None,
             conditions: BTreeMap::new(),
             state: SessionState::Running,
             end_reason: None,
@@ -1118,22 +1787,70 @@ mod tests {
     }
 
     #[test]
-    fn a_full_queue_drops_and_counts() {
-        let (tx, rx) = mpsc::sync_channel(1);
-        let dropped = Arc::new(AtomicU64::new(0));
-        let counter = dropped.clone();
-        // A reader of a slice gets whole chunks: the first is queued, the nine others do not
-        // fit while nothing reads the queue.
-        let reader =
-            std::thread::spawn(move || pump(&vec![b'x'; 10 * CHUNK_SIZE][..], tx, counter));
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while dropped.load(Ordering::SeqCst) < 9 * CHUNK_SIZE as u64 && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(5));
+    fn a_full_queue_drops_and_counts_in_place() {
+        let got = |m: Option<Message>| match m {
+            Some(Message::Chunk { lost, bytes }) => (lost, Some(bytes.len())),
+            Some(Message::End { lost }) => (lost, None),
+            None => panic!("nothing queued"),
+        };
+        let queue = Queue::new(CHUNK_SIZE, 1);
+        // Small reads are gathered into one chunk; a read that does not fit is dropped.
+        for _ in 0..1000 {
+            queue.put(b"line \n");
         }
-        assert_eq!(dropped.load(Ordering::SeqCst), 9 * CHUNK_SIZE as u64);
-        assert!(matches!(rx.recv().unwrap(), Message::Chunk(c) if c.len() == CHUNK_SIZE));
-        assert!(matches!(rx.recv().unwrap(), Message::End));
-        reader.join().unwrap();
+        queue.put(&vec![b'x'; CHUNK_SIZE]);
+        assert_eq!(got(queue.take(Duration::ZERO)), (0, Some(6000)));
+        // The count travels with the next chunk, and with the end.
+        queue.put(b"line \n");
+        queue.put(&vec![b'x'; CHUNK_SIZE - 6]);
+        queue.put(b"line \n");
+        queue.end();
+        assert_eq!(
+            got(queue.take(Duration::ZERO)),
+            (CHUNK_SIZE as u64, Some(CHUNK_SIZE))
+        );
+        assert_eq!(got(queue.take(Duration::ZERO)), (6, None));
+        assert!(queue.take(Duration::ZERO).is_none());
+
+        let queue = Queue::new(CHUNK_SIZE, 1);
+        pump(&b"line \n"[..], &queue, false);
+        assert_eq!(got(queue.take(Duration::ZERO)), (0, Some(6)));
+        assert_eq!(got(queue.take(Duration::ZERO)), (0, None));
+    }
+
+    #[test]
+    fn streams_sharing_the_queue_queue_whole_lines() {
+        let queue = Queue::new(CHUNK_SIZE, 2);
+        // A line cut across reads waits for its end; a last line without one gets it.
+        struct Reads(Vec<&'static [u8]>);
+        impl Read for Reads {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                if self.0.is_empty() {
+                    return Ok(0);
+                }
+                let part = self.0.remove(0);
+                buf[..part.len()].copy_from_slice(part);
+                Ok(part.len())
+            }
+        }
+        pump(Reads(vec![b"out 0\nou", b"t 1\n", b"out 2"]), &queue, true);
+        pump(Reads(vec![b"err 0\n"]), &queue, true);
+        let mut text = Vec::new();
+        while let Some(Message::Chunk { lost, bytes }) = queue.take(Duration::ZERO) {
+            assert_eq!(lost, 0);
+            text.extend(bytes);
+        }
+        assert_eq!(text, b"out 0\nout 1\nout 2\nerr 0\n");
+
+        // The end comes after both streams.
+        let queue = Queue::new(CHUNK_SIZE, 2);
+        queue.end();
+        assert!(queue.take(Duration::ZERO).is_none());
+        queue.end();
+        assert!(matches!(
+            queue.take(Duration::ZERO),
+            Some(Message::End { lost: 0 })
+        ));
     }
 
     #[test]
@@ -1219,11 +1936,33 @@ mod tests {
     }
 
     #[test]
+    fn a_followed_file_tells_truncation_from_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.log");
+        let mut buffer = vec![0u8; 1024];
+        std::fs::write(&path, "first line\nsecond line\n").unwrap();
+        let mut f = Followed::open(&path, false).unwrap();
+        while f.read(&mut buffer).unwrap() > 0 {}
+        assert_eq!(f.change().unwrap(), Change::None);
+        // Truncated, then written again past the position read: still a truncation.
+        std::fs::write(&path, "another start, longer than the whole file was\n").unwrap();
+        assert_eq!(f.change().unwrap(), Change::Truncated);
+
+        let mut f = Followed::open(&path, false).unwrap();
+        while f.read(&mut buffer).unwrap() > 0 {}
+        std::fs::rename(&path, dir.path().join("app.log.1")).unwrap();
+        // Renamed away, not replaced yet: the writer may still append to it.
+        assert_eq!(f.change().unwrap(), Change::None);
+        std::fs::write(&path, "new file\n").unwrap();
+        assert_eq!(f.change().unwrap(), Change::Replaced);
+    }
+
+    #[test]
     fn sealed_segments_are_announced() {
         let dir = tempfile::tempdir().unwrap();
         let mut j = journal(200, 1 << 20);
         let mut sp = spool(dir.path());
-        let (tx, rx) = mpsc::channel();
+        let (tx, rx) = std::sync::mpsc::channel();
         sp.sealed = Some(tx);
         let text: String = (0..20).map(line).collect();
         sp.push(&mut j, text.as_bytes(), 1).unwrap();

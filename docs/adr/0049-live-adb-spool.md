@@ -128,3 +128,15 @@ It is written to a temporary file and renamed. It is saved at least once a secon
 - **Blocking the reader when the disk is slow:** the losses would move upstream and become invisible.
 - **Stopping with a signal from `adb stop`:** Windows has no portable graceful signal between unrelated console processes. A request file works the same on every platform and also carries markers.
 - **Rotating files written by `logcat` itself (`-f`):** they would be written on the device, which is not read-only.
+
+## Amendment (2026-12-03): a queue bounded in bytes
+
+The tests of the sixth M12 item (a large output) showed that the queue did not hold 16 MiB. It held 256 chunks, and a chunk was whatever one read of the pipe returned: a stream written line by line made chunks of one line, so the queue held about 256 lines. With `logcat` lines produced as fast as possible, 3.5 MB of 5.4 MB were dropped, in 17,000 gaps. The drop count was also read by the writer apart from the chunks, so a gap could be placed before chunks that were read earlier but were still queued.
+
+The queue is now bounded in bytes (256 chunks of 64 KiB, 16 MiB), as this ADR states:
+
+- **Gathering:** a read is appended to the last queued chunk while that chunk holds less than 64 KiB. An idle writer takes each read at once, and a busy one takes up to 64 KiB at a time.
+- **A read that does not fit** is dropped and counted.
+- **The count travels in the queue,** with the next chunk or with the end of the pipe. The writer records the gap exactly where the bytes were lost.
+
+The same 5.4 MB stream is now written whole: nothing is dropped, and only the quota's `rotated` gaps remain.

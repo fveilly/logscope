@@ -26,7 +26,7 @@ use logscope_core::render::{
     json_page, redact, text_page, truncate,
 };
 use logscope_core::store::persist::IndexCache;
-use logscope_mcp::captures::{attach_streams, purge, spool_dir, summary};
+use logscope_mcp::captures::{attach_streams, parse_conditions, purge, spool_dir, summary};
 use logscope_mcp::state::project_root_from_env;
 use logscope_model::process::StreamKind;
 use logscope_model::process::{
@@ -561,33 +561,6 @@ struct Prepared {
 }
 
 /// Opens the registry, applies retention and records a new, unfinished capture.
-/// `KEY=VALUE` run conditions: plain keys of at most 40 characters, values redacted and
-/// truncated to 200 bytes, at most 20.
-pub(crate) fn parse_conditions(
-    items: &[String],
-) -> Result<std::collections::BTreeMap<String, String>> {
-    if items.len() > 20 {
-        return Err(Error::InvalidQuery("at most 20 --condition".into()));
-    }
-    let mut out = std::collections::BTreeMap::new();
-    for item in items {
-        let (key, value) = item
-            .split_once('=')
-            .filter(|(k, _)| {
-                !k.is_empty()
-                    && k.len() <= 40
-                    && k.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c))
-            })
-            .ok_or_else(|| {
-                Error::InvalidQuery(format!(
-                    "--condition `{item}`: use KEY=VALUE with a key of letters, digits, `_`, `-` or `.`"
-                ))
-            })?;
-        out.insert(key.to_owned(), truncate(&redact(value).0, 200).0);
-    }
-    Ok(out)
-}
-
 fn begin(
     command: &[OsString],
     format: Option<String>,

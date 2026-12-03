@@ -7,8 +7,11 @@
 //! with the size actually returned.
 
 use std::collections::BTreeMap;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use logscope_core::engine::evidence::{MAX_CONTEXT_LINES, evidence};
 use logscope_core::engine::overview::{ComponentStat, overview};
@@ -27,12 +30,16 @@ use logscope_core::render::{
     truncate,
 };
 use logscope_model::{CancelToken, Error, EventRef, InvestigationId, Result, Severity};
+use logscope_process::adb;
+use logscope_process::live::{self, LiveOptions, LiveSource};
 use logscope_registry::{BudgetLevel, BudgetState, NewInvestigation};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::SCHEMA_VERSION;
+use crate::captures::parse_conditions;
+use crate::live::{is_running, live_dir, probe, session_dir, state_name, summarise};
 use crate::state::{LoadedSource, ServerState, Session, SourceRequest};
 
 /// Sources opened by one call.
@@ -262,8 +269,21 @@ pub struct CloseParams {
 
 /// What this server offers, announced by `open_investigation` (spec section 16, M6).
 pub fn capabilities() -> Value {
+    let mut tools = vec![
+        "open_investigation",
+        "inspect",
+        "rank_components",
+        "search_events",
+        "timeline",
+        "read_evidence",
+        "manage_captures",
+        "close_investigation",
+    ];
+    if logscope_core::config::current().adb.mcp_tool {
+        tools.push("adb_live");
+    }
     json!({
-        "tools": ["open_investigation", "inspect", "rank_components", "search_events", "timeline", "read_evidence", "manage_captures", "close_investigation"],
+        "tools": tools,
         "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "compare", "source", "session"],
     })
 }
@@ -286,6 +306,45 @@ pub struct CapturesParams {
     /// Capture ids (`cap_...`, printed by `logscope run`), for status and attach; at most 10.
     #[serde(default)]
     pub capture_ids: Vec<String>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LiveAction {
+    Devices,
+    Start,
+    Status,
+    Mark,
+    Stop,
+    Snapshot,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AdbLiveParams {
+    pub investigation_id: String,
+    /// devices: attached devices; start: follow a device; status, mark, stop and snapshot:
+    /// of `session`. snapshot attaches the frozen segments to the investigation.
+    pub action: LiveAction,
+    /// Session id (`live_...`, returned by start), for status, mark, stop and snapshot.
+    #[serde(default)]
+    pub session: Option<String>,
+    /// start: device serial (from devices); needed when several devices are attached.
+    #[serde(default)]
+    pub serial: Option<String>,
+    /// mark: label of the step (`tap play`), at most 200 bytes.
+    #[serde(default)]
+    pub label: Option<String>,
+    /// start: stop after this many seconds (default and maximum: the user's
+    /// `[adb] max_duration_secs`).
+    #[serde(default)]
+    pub duration_secs: Option<u64>,
+    /// start: more conditions recorded with the session (`build=1.3.0`), at most 10.
+    #[serde(default)]
+    pub conditions: Vec<String>,
     /// Output target of this call in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
@@ -2346,6 +2405,242 @@ pub fn manage_captures(
             CaptureAction::List => "list",
             CaptureAction::Status => "status",
             CaptureAction::Attach => "attach",
+        }),
+    );
+    e.insert(
+        "warnings".into(),
+        json!(bounded_warnings(&warnings, &mut redactions)),
+    );
+    e.insert("redactions".into(), json!(redactions.0));
+    let page = call.page(e, items);
+    call.finish(state, &page)
+}
+
+// --- adb_live ------------------------------------------------------------------------------
+
+/// Segment size of a session started by `adb_live`.
+const LIVE_SEGMENT_BYTES: u64 = 16 << 20;
+/// How long a lost device is waited for.
+const LIVE_RECONNECT: Duration = Duration::from_secs(300);
+/// How long `stop` and `mark` wait for the collector to record them.
+const LIVE_WAIT: Duration = Duration::from_secs(10);
+
+/// A session's journal in a few fields.
+fn live_status(dir: &Path, redactions: &mut Redactions) -> Result<Value> {
+    let (journal, interrupted) = live::read_journal(dir)?;
+    let markers: Vec<Value> = journal
+        .markers
+        .iter()
+        .rev()
+        .take(10)
+        .rev()
+        .map(|m| json!({"label": redactions.clean(&m.label), "offset": m.offset, "recorded_ms": m.recorded_ms}))
+        .collect();
+    Ok(json!({
+        "session": journal.session,
+        "state": state_name(journal.state, interrupted),
+        "end_reason": journal.end_reason,
+        "exit_code": journal.exit_code,
+        "source": journal.source,
+        "target": journal.target(),
+        "started_at_ms": journal.started_at_ms,
+        "connections": journal.connections,
+        "received": journal.received,
+        "written": journal.written,
+        "kept_bytes": journal.kept_bytes(),
+        "segments": journal.segments.len(),
+        "gaps": journal.gaps.len(),
+        "markers": markers,
+    }))
+}
+
+/// Waits until `done` holds for the session's journal, or `LIVE_WAIT` has passed.
+fn wait_journal(
+    dir: &Path,
+    cancel: &CancelToken,
+    done: impl Fn(&live::Journal, bool) -> bool,
+) -> Result<()> {
+    let deadline = Instant::now() + LIVE_WAIT;
+    while Instant::now() < deadline {
+        cancel.check()?;
+        let (journal, interrupted) = live::read_journal(dir)?;
+        if done(&journal, interrupted) {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Ok(())
+}
+
+pub fn adb_live(
+    state: &ServerState,
+    params: AdbLiveParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    let adb = &logscope_core::config::current().adb;
+    if !adb.mcp_tool {
+        return Err(Error::PermissionDenied(
+            "adb_live is disabled; the user enables it with `[adb] mcp_tool = true` in the LogScope configuration".into(),
+        ));
+    }
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let call = Call::begin(state, "adb_live", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    // The program comes from the user configuration only, never from the client.
+    let program = adb
+        .program
+        .clone()
+        .map_or_else(|| OsString::from("adb"), PathBuf::into_os_string);
+    let state_dir = &state.config.state_dir;
+    let live_id = || {
+        params.session.as_deref().ok_or_else(|| {
+            Error::InvalidQuery("give `session` (live_..., returned by start)".into())
+        })
+    };
+    let mut redactions = Redactions::default();
+    let mut items = Vec::new();
+    let mut e = call.envelope();
+    match params.action {
+        LiveAction::Devices => {
+            for d in adb::devices(&program)? {
+                items.push(json!({
+                    "serial": d.serial,
+                    "state": d.state,
+                    "model": d.model.as_deref().map(|m| redactions.clean(m)),
+                    "product": d.product.as_deref().map(|p| redactions.clean(p)),
+                }));
+            }
+        }
+        LiveAction::Start => {
+            let max = adb.max_duration_secs;
+            let secs = params.duration_secs.unwrap_or(max);
+            if secs == 0 {
+                return Err(Error::InvalidQuery("duration_secs must be positive".into()));
+            }
+            if secs > max {
+                warnings.push(format!(
+                    "duration capped at {max} s by the user's [adb] max_duration_secs"
+                ));
+            }
+            if params.conditions.len() > 10 {
+                return Err(Error::InvalidQuery("at most 10 conditions".into()));
+            }
+            // The client's conditions are checked before the device is touched.
+            parse_conditions(&params.conditions)?;
+            let (serial, all_buffers, all) =
+                probe(&program, params.serial.as_deref(), &params.conditions)?;
+            let conditions = parse_conditions(&all)?;
+            let id = live::new_session_id()?;
+            let dir = live_dir(state_dir)?.join(&id);
+            logscope_registry::ensure_private_dir(&dir)?;
+            state.start_live(LiveOptions {
+                source: LiveSource::Adb {
+                    adb: program,
+                    serial,
+                    all_buffers,
+                    reconnect_timeout: LIVE_RECONNECT,
+                },
+                dir: dir.clone(),
+                session: id,
+                segment_bytes: LIVE_SEGMENT_BYTES,
+                max_bytes: adb.max_bytes,
+                duration: Some(Duration::from_secs(secs.min(max))),
+                format: Some("logcat".into()),
+                queue_chunks: 256,
+                conditions,
+                sealed: None,
+            })?;
+            e.insert("duration_secs".into(), json!(secs.min(max)));
+            items.push(live_status(&dir, &mut redactions)?);
+        }
+        LiveAction::Status => {
+            items.push(live_status(
+                &session_dir(state_dir, live_id()?)?,
+                &mut redactions,
+            )?);
+        }
+        LiveAction::Mark | LiveAction::Stop => {
+            let id = live_id()?;
+            let dir = session_dir(state_dir, id)?;
+            let (journal, interrupted) = live::read_journal(&dir)?;
+            if !is_running(&journal, interrupted) {
+                return Err(Error::Conflict(format!(
+                    "session {id} is {}",
+                    state_name(journal.state, interrupted)
+                )));
+            }
+            if let LiveAction::Mark = params.action {
+                let label = params.label.as_deref().unwrap_or("").trim();
+                if label.is_empty() || label.len() > 200 {
+                    return Err(Error::InvalidQuery(
+                        "mark needs a label of 1 to 200 bytes".into(),
+                    ));
+                }
+                let before = journal.markers.len();
+                live::request(
+                    &dir,
+                    &json!({"mark": label, "time_ms": logscope_process::now_unix_ms()}),
+                )?;
+                wait_journal(&dir, cancel, |j, i| {
+                    j.markers.len() > before || !is_running(j, i)
+                })?;
+            } else {
+                live::request(&dir, &json!({"stop": true}))?;
+                wait_journal(&dir, cancel, |j, i| !is_running(j, i))?;
+            }
+            items.push(live_status(&dir, &mut redactions)?);
+        }
+        LiveAction::Snapshot => {
+            let dir = session_dir(state_dir, live_id()?)?;
+            let (frozen, snap_dir) = live::freeze(&dir)?;
+            let request = SourceRequest {
+                format: frozen.segment_format(),
+                options: BTreeMap::new(),
+            };
+            let summary = summarise(frozen, &snap_dir, &mut redactions, |path| {
+                let loaded = state.open_source(path, &request, String::new(), cancel)?;
+                state.attach(&session.id, &loaded, &request)?;
+                Ok(loaded.opened)
+            })?;
+            // Rebuild the session so that the frozen segments get their labels.
+            state.forget(&session.id);
+            let (rebuilt, more) = state.session(&params.investigation_id, cancel)?;
+            warnings.extend(more);
+            items = summary.items;
+            for item in &mut items {
+                let label = rebuilt
+                    .sources
+                    .iter()
+                    .find(|s| item["kind"] == "segment" && item["source"] == s.display.as_str())
+                    .map(|s| s.label.clone());
+                if let Some(label) = label {
+                    item["label"] = json!(label);
+                }
+            }
+            let frozen = &summary.frozen;
+            e.insert("session".into(), json!(frozen.session));
+            e.insert("snapshot".into(), json!(frozen.name));
+            e.insert(
+                "state".into(),
+                json!(state_name(frozen.state, frozen.interrupted)),
+            );
+            e.insert("serial".into(), json!(frozen.serial));
+            e.insert("conditions".into(), json!(frozen.conditions));
+            e.insert("written".into(), json!(frozen.written));
+            e.insert("kept_bytes".into(), json!(summary.kept));
+            e.insert("missing_bytes".into(), json!(summary.missing));
+            e.insert("disconnections".into(), json!(summary.disconnections));
+        }
+    }
+    e.insert(
+        "action".into(),
+        json!(match params.action {
+            LiveAction::Devices => "devices",
+            LiveAction::Start => "start",
+            LiveAction::Status => "status",
+            LiveAction::Mark => "mark",
+            LiveAction::Stop => "stop",
+            LiveAction::Snapshot => "snapshot",
         }),
     );
     e.insert(

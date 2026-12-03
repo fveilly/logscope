@@ -14,7 +14,7 @@ crates/
   logscope-registry/   SQLite registry: investigations, captures, budget
   logscope-process/    command execution and capture for `logscope run` (M5.1)
   logscope-cli/        `logscope` binary: analysis commands, run, captures, mcp
-  logscope-mcp/        stdio MCP server (eight tools) and capture attachment
+  logscope-mcp/        stdio MCP server (eight tools, plus opt-in `adb_live`) and capture attachment
 plugin/                Claude Code plugin: MCP server, `investigate` Skill, opt-in Bash hooks
 tools/
   logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
@@ -122,6 +122,18 @@ logscope adb stop live_3f9c0a1b2c4d5e6f
 logscope adb snapshot live_3f9c0a1b2c4d5e6f
 logscope search live_3f9c0a1b2c4d5e6f/snap-0001/seg-000004.log --term "dequeueOutputBuffer"
 logscope adb purge live_3f9c0a1b2c4d5e6f
+
+# Follow a growing file (through rotation and truncation) or the local systemd journal;
+# mark, stop, status, snapshot and purge work on any session under `live` as under `adb`.
+logscope live file /var/log/myservice/app.log --format syslog
+logscope live journal --duration 30m
+logscope live snapshot live_8a1d44e0c2b9f731
+
+# Run a long-running command as a job: stdout and stderr, line by line, into the same
+# rotating spool until it exits or is stopped; a stop reaches its descendants too.
+logscope live run --duration 2h -- ./build/server --port 8080
+logscope live mark live_5b0e9d2c7a134f86 "load test start"
+logscope live stop live_5b0e9d2c7a134f86
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15
 logscope captures purge --older-than 7d
@@ -164,6 +176,12 @@ retention_days = 30                 # index files unused for longer are removed 
 
 [access]
 allowed_roots = ["/srv/logs"]       # absolute directories the MCP server may read besides the project
+
+[adb]
+mcp_tool = false                    # true lists the `adb_live` MCP tool (live Android sessions)
+program = "/opt/android-sdk/platform-tools/adb"  # optional absolute path; `adb` from PATH otherwise
+max_duration_secs = 3600            # longest session `adb_live` may start (60 to 86400)
+max_bytes = 268435456               # bytes kept in the segments of such a session (at least 32 MiB)
 
 [[redaction.rules]]
 name = "internal_host"

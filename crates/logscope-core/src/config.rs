@@ -176,6 +176,34 @@ pub struct AccessConfig {
     pub allowed_roots: Vec<PathBuf>,
 }
 
+/// Live ADB sessions started from the MCP server (spec section 13.4, ADR-0051). Off by
+/// default: the `adb_live` tool is listed only when the user enables it here, where an
+/// assistant cannot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AdbConfig {
+    /// Lists the `adb_live` MCP tool.
+    pub mcp_tool: bool,
+    /// Absolute path of the adb program; `adb` from PATH by default. The MCP tool never
+    /// takes a program or a command from the client.
+    pub program: Option<PathBuf>,
+    /// Longest session the MCP tool may start, in seconds.
+    pub max_duration_secs: u64,
+    /// Bytes kept in the segments of a session started by the MCP tool.
+    pub max_bytes: u64,
+}
+
+impl Default for AdbConfig {
+    fn default() -> Self {
+        Self {
+            mcp_tool: false,
+            program: None,
+            max_duration_secs: 3_600,
+            max_bytes: 256 << 20,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -184,6 +212,7 @@ pub struct Config {
     pub capture: CaptureConfig,
     pub index: IndexConfig,
     pub access: AccessConfig,
+    pub adb: AdbConfig,
 }
 
 impl Config {
@@ -230,6 +259,16 @@ impl Config {
                 "access.allowed_roots must be absolute paths: `{}`",
                 p.display()
             ));
+        }
+        let a = &self.adb;
+        if a.program.as_ref().is_some_and(|p| !p.is_absolute()) {
+            return bad("adb.program must be an absolute path".into());
+        }
+        if !(60..=86_400).contains(&a.max_duration_secs) {
+            return bad("adb.max_duration_secs must be between 60 and 86400".into());
+        }
+        if a.max_bytes < 32 << 20 {
+            return bad("adb.max_bytes must be at least 33554432".into());
         }
         validate_rules(&self.redaction.rules, origin)
     }
@@ -390,7 +429,14 @@ mod tests {
         .unwrap();
         assert_eq!(c.index.max_cache_bytes, 1 << 30);
         assert_eq!(c.index.retention_days, 0);
+        let c = parse("[adb]\nmcp_tool = true\nmax_duration_secs = 600\n", "t").unwrap();
+        assert!(c.adb.mcp_tool);
+        assert_eq!(c.adb.max_duration_secs, 600);
         for bad in [
+            "[adb]\nprogram = \"adb\"\n",
+            "[adb]\nmax_duration_secs = 10\n",
+            "[adb]\nmax_bytes = 1000\n",
+            "[adb]\ncommand = \"shell\"\n",
             "[budget]\ncall_target_tokens = 99999\n",
             "[capture]\nmax_stream_bytes = 10\n",
             "[index]\nmax_cache_bytes = 1000\n",

@@ -69,6 +69,9 @@ enum Command {
     /// Android devices (read-only): the attached devices, and a dump of one device's log
     /// buffers captured like `run`, with its properties as conditions.
     Adb(adb::AdbArgs),
+    /// Live sessions following a file or the local journal into a segmented, rotating spool,
+    /// and the commands on any session (mark, stop, status, snapshot, purge).
+    Live(adb::LiveArgs),
     /// Captures of the project: list, status, purge.
     Captures(run::CapturesArgs),
     /// Persisted index cache: status, purge.
@@ -233,6 +236,30 @@ fn run_hook(event: hook::HookEvent, registry: &FormatRegistry, cancel: &CancelTo
     }
 }
 
+/// `mark`, `stop`, `status`, `snapshot` and `purge`, under `adb` or `live`.
+fn run_session_action(
+    action: &adb::SessionAction,
+    registry: &FormatRegistry,
+    cancel: &CancelToken,
+) -> ExitCode {
+    if let adb::SessionAction::Snapshot {
+        session,
+        json,
+        max_tokens,
+    } = action
+    {
+        return match adb::run_snapshot(session, *max_tokens, *json, registry, cancel) {
+            Ok(page) if page.text.ends_with('\n') => print(&page.text),
+            Ok(page) => print(&format!("{}\n", page.text)),
+            Err(e) => report_error(&e, *json),
+        };
+    }
+    match adb::run_session(action) {
+        Ok(text) => print(&format!("{text}\n")),
+        Err(e) => report_error(&e, action.json()),
+    }
+}
+
 fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
@@ -306,6 +333,7 @@ fn main() -> ExitCode {
             Command::Cache(c) => c.action.json(),
             Command::Stats(a) => a.json,
             Command::Adb(a) => a.action.json(),
+            Command::Live(a) => a.action.json(),
             Command::Version
             | Command::Mcp
             | Command::Run(_)
@@ -326,19 +354,36 @@ fn main() -> ExitCode {
         // The command's own exit code, whatever its range on the platform.
         std::process::exit(code);
     }
-    if let Command::Adb(adb::AdbArgs {
-        action: action @ (adb::AdbAction::Dump(_) | adb::AdbAction::Follow(_)),
-    }) = &cli.command
-    {
+    let follow = match &cli.command {
+        Command::Adb(adb::AdbArgs {
+            action: action @ (adb::AdbAction::Dump(_) | adb::AdbAction::Follow(_)),
+        }) => Some((action.json(), action)),
+        _ => None,
+    };
+    let live_follow = match &cli.command {
+        Command::Live(adb::LiveArgs {
+            action:
+                action @ (adb::LiveAction::File(_)
+                | adb::LiveAction::Journal(_)
+                | adb::LiveAction::Run(_)),
+        }) => Some(action),
+        _ => None,
+    };
+    if follow.is_some() || live_follow.is_some() {
         cancel_on_signals(cancel.clone());
-        let done = match action {
-            adb::AdbAction::Dump(args) => adb::run_dump(args, &registry, &cancel),
-            adb::AdbAction::Follow(args) => adb::run_follow(args, &cancel),
+        let (done, json_output) = match (follow, live_follow) {
+            (Some((json_output, adb::AdbAction::Dump(args))), _) => {
+                (adb::run_dump(args, &registry, &cancel), json_output)
+            }
+            (Some((json_output, adb::AdbAction::Follow(args))), _) => {
+                (adb::run_follow(args, &cancel), json_output)
+            }
+            (_, Some(action)) => (adb::run_live_follow(action, &cancel), action.json()),
             _ => unreachable!("matched above"),
         };
         let (text, code) = match done {
             Ok(done) => done,
-            Err(e) => return report_error(&e, action.json()),
+            Err(e) => return report_error(&e, json_output),
         };
         let mut out = std::io::stdout().lock();
         let _ = out.write_all(text.as_bytes());
@@ -382,19 +427,16 @@ fn main() -> ExitCode {
             adb::AdbAction::Dump(_) | adb::AdbAction::Follow(_) => {
                 unreachable!("handled above")
             }
-            adb::AdbAction::Snapshot {
-                session,
-                json,
-                max_tokens,
-            } => (
-                adb::run_snapshot(session, *max_tokens, *json, &registry, &cancel),
-                *json,
-            ),
-            action => {
-                return match adb::run_session(action) {
-                    Ok(text) => print(&format!("{text}\n")),
-                    Err(e) => report_error(&e, action.json()),
-                };
+            adb::AdbAction::Session(action) => {
+                return run_session_action(action, &registry, &cancel);
+            }
+        },
+        Command::Live(args) => match &args.action {
+            adb::LiveAction::File(_) | adb::LiveAction::Journal(_) | adb::LiveAction::Run(_) => {
+                unreachable!("handled above")
+            }
+            adb::LiveAction::Session(action) => {
+                return run_session_action(action, &registry, &cancel);
             }
         },
         Command::Overview(args) => (

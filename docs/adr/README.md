@@ -52,8 +52,11 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0046](0046-source-view.md) | Source view in the CLI and MCP, the binary's revision, and no AST index yet (M11) | Accepted |
 | [0047](0047-rust-logging-statements.md) | Rust logging statements (M11) | Accepted |
 | [0048](0048-read-only-adb-source.md) | Read-only ADB source with explicit selection and capability detection (M12) | Accepted |
-| [0049](0049-live-adb-spool.md) | Live ADB sessions: segmented spool, rotation, markers, backpressure and reconnection (M12) | Accepted |
+| [0049](0049-live-adb-spool.md) | Live ADB sessions: segmented spool, rotation, markers, backpressure and reconnection (M12) | Accepted (amended for the sixth M12 item) |
 | [0050](0050-live-snapshots-and-incremental-indexing.md) | Live snapshots, capture gaps in analysis, and incremental indexing (M12) | Accepted |
+| [0051](0051-opt-in-live-adb-mcp-tool.md) | Opt-in `adb_live` MCP tool with fixed commands (M12) | Accepted |
+| [0052](0052-followed-file-and-journal-sources.md) | Followed files and the local journal as live sources (M12) | Accepted |
+| [0053](0053-long-running-jobs.md) | Long-running commands as live jobs (M12) | Accepted |
 
 ## Template
 

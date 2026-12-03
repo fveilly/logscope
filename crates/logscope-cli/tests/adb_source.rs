@@ -3,12 +3,15 @@
 //! capability detection with the fallback to the default buffers, and a dump captured and
 //! indexed as logcat with the device's properties as conditions. M12 item 2: live sessions
 //! with rotation, markers and stop from other processes, reconnection without duplicates,
-//! and a device lost for good.
+//! and a device lost for good. M12 item 4: the opt-in `adb_live` MCP tool.
+
+mod common;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use serde_json::Value;
+use common::McpChild;
+use serde_json::{Value, json};
 
 /// `fake-adb`, built next to `logscope` by a workspace build.
 fn fake_adb() -> Option<PathBuf> {
@@ -603,4 +606,345 @@ fn a_device_that_does_not_come_back_ends_the_session() {
     let (code, out) = env.logscope(&["adb", "status", "live_0123456789abcdef", "--json"], &[]);
     assert_eq!(code, 2);
     assert_eq!(json_of(&out)["error"]["code"], "NOT_FOUND");
+}
+
+fn tool_names(server: &mut McpChild) -> Vec<String> {
+    server.send(&json!({"jsonrpc": "2.0", "id": 7, "method": "tools/list"}));
+    server.response(7)["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+fn live_status(server: &mut McpChild, inv: &str, session: &str) -> Value {
+    let (page, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "status", "session": session}),
+    );
+    page["data"][0].clone()
+}
+
+#[test]
+fn mcp_live_tool_is_opt_in_with_fixed_commands() {
+    let Some(env) = Env::new() else { return };
+    // Not listed unless the user configuration enables it.
+    let mut server = McpChild::spawn(Some(&env.project), Some(&env.home));
+    server.initialize();
+    assert!(!tool_names(&mut server).contains(&"adb_live".to_owned()));
+    assert!(server.close().success());
+
+    let config = env.home.join("config.toml");
+    std::fs::create_dir_all(&env.home).unwrap();
+    std::fs::write(
+        &config,
+        format!(
+            "[adb]\nmcp_tool = true\nprogram = '{}'\nmax_duration_secs = 120\n",
+            env.adb
+        ),
+    )
+    .unwrap();
+    let lines = 30u64;
+    let vars = [
+        ("FAKE_ADB_LOG", env.argv_log.as_os_str()),
+        ("FAKE_ADB_FOLLOW_LINES", "30".as_ref()),
+        ("FAKE_ADB_FOLLOW_MS", "60".as_ref()),
+    ];
+    let mut server = McpChild::spawn_env(Some(&env.project), Some(&env.home), Some(&config), &vars);
+    let init = server.initialize();
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("adb_live")
+    );
+    assert!(tool_names(&mut server).contains(&"adb_live".to_owned()));
+    let (open, _) = server.ok("open_investigation", json!({"sources": []}));
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    // The client cannot name a program or a command.
+    let (is_error, text, _) = server.call(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "start", "program": "sh"}),
+    );
+    assert!(is_error, "{text}");
+
+    let (devices, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "devices"}),
+    );
+    assert_eq!(devices["data"][0]["serial"], "emulator-5554", "{devices}");
+
+    // A longer duration than the user allows is capped.
+    let (started, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "start", "duration_secs": 999, "conditions": ["build=1.3.0"]}),
+    );
+    assert_eq!(started["duration_secs"], 120, "{started}");
+    assert!(started["warnings"][0].as_str().unwrap().contains("capped"));
+    let session = started["data"][0]["session"].as_str().unwrap().to_owned();
+    assert_eq!(started["data"][0]["state"], "running");
+    assert_eq!(
+        server.err(
+            "adb_live",
+            json!({"investigation_id": inv, "action": "start"})
+        ),
+        "CONFLICT"
+    );
+
+    // A marker while lines arrive, then all lines.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while live_status(&mut server, &inv, &session)["written"] == 0 {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let (marked, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "mark", "session": session, "label": "tap play"}),
+    );
+    assert_eq!(
+        marked["data"][0]["markers"][0]["label"], "tap play",
+        "{marked}"
+    );
+    let total = "--------- beginning of main\n".len() as u64
+        + (0..lines).map(|i| tick(i).len() as u64).sum::<u64>();
+    while live_status(&mut server, &inv, &session)["written"] != total {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "lines not all written"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+
+    // The snapshot attaches the frozen segment; the marker resolves to an event.
+    let (snapshot, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "snapshot", "session": session}),
+    );
+    assert_eq!(snapshot["state"], "running", "{snapshot}");
+    assert_eq!(snapshot["conditions"]["build"], "1.3.0");
+    let segment = snapshot["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["kind"] == "segment")
+        .unwrap()
+        .clone();
+    assert_eq!(segment["label"], "s1", "{snapshot}");
+    // The lines and the buffer banner.
+    assert_eq!(segment["events"], lines + 1);
+    let event = segment["markers"][0]["event"].as_str().unwrap().to_owned();
+    let (evidence, _) = server.ok(
+        "read_evidence",
+        json!({"investigation_id": inv, "events": [event], "context_lines": 0}),
+    );
+    assert!(evidence.to_string().contains("tick"), "{evidence}");
+
+    let (stopped, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "stop", "session": session}),
+    );
+    assert_eq!(stopped["data"][0]["state"], "stopped", "{stopped}");
+    assert_eq!(
+        server.err(
+            "adb_live",
+            json!({"investigation_id": inv, "action": "stop", "session": session})
+        ),
+        "CONFLICT"
+    );
+
+    // A session still running when the server exits is stopped with it.
+    let (again, _) = server.ok(
+        "adb_live",
+        json!({"investigation_id": inv, "action": "start"}),
+    );
+    let second = again["data"][0]["session"].as_str().unwrap().to_owned();
+    assert!(server.close().success());
+    let (code, out) = env.logscope(&["adb", "status", &second, "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    assert_eq!(json_of(&out)["state"], "stopped", "{out}");
+    assert_read_only(&env.adb_calls());
+}
+
+// M12 item 6: a large live output, and a capture whose collector is killed.
+
+impl Env {
+    /// Starts `adb follow` in the background; returns the child and its session id.
+    fn follow(&self, extra: &[&str], vars: &[(&str, &str)]) -> (std::process::Child, String) {
+        use std::io::{BufRead, BufReader};
+        let mut args = vec!["adb", "follow", "--adb", self.adb.as_str()];
+        args.extend_from_slice(extra);
+        let mut child = self
+            .command(&args, vars)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut errors = BufReader::new(child.stderr.take().unwrap());
+        let mut first = String::new();
+        errors.read_line(&mut first).unwrap();
+        let session = first
+            .split_whitespace()
+            .find(|w| w.starts_with("live_"))
+            .unwrap_or_else(|| panic!("{first}"))
+            .to_owned();
+        // The rest of stderr is drained so that the collector never blocks on it.
+        std::thread::spawn(move || std::io::copy(&mut errors, &mut std::io::sink()));
+        (child, session)
+    }
+
+    fn status(&self, session: &str) -> Value {
+        let (code, out) = self.logscope(&["adb", "status", session, "--json"], &[]);
+        assert_eq!(code, 0, "{out}");
+        json_of(&out)
+    }
+
+    /// Polls the session's status until `done` holds.
+    fn wait_status(&self, session: &str, what: &str, done: impl Fn(&Value) -> bool) -> Value {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        loop {
+            let status = self.status(session);
+            if done(&status) {
+                return status;
+            }
+            assert!(std::time::Instant::now() < deadline, "{what}: {status}");
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+}
+
+#[test]
+fn a_large_live_output_is_accounted_for_byte_by_byte() {
+    let Some(env) = Env::new() else { return };
+    let lines = 100_000u64;
+    let lines_text = lines.to_string();
+    let vars = [
+        ("FAKE_ADB_FOLLOW_LINES", lines_text.as_str()),
+        ("FAKE_ADB_FOLLOW_MS", "0"),
+    ];
+    let (child, session) = env.follow(
+        &[
+            "--segment-size",
+            "1m",
+            "--max-size",
+            "2m",
+            "--duration",
+            "120s",
+            "--json",
+        ],
+        &vars,
+    );
+    let all: String =
+        String::from("--------- beginning of main\n") + &(0..lines).map(tick).collect::<String>();
+    env.wait_status(&session, "not all received", |s| s["received"] == all.len());
+    let (code, out) = env.logscope(&["adb", "stop", &session], &[]);
+    assert_eq!(code, 0, "{out}");
+    let output = child.wait_with_output().unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let j = json_of(&String::from_utf8_lossy(&output.stdout));
+    assert_eq!(j["state"], "stopped");
+    assert_eq!(j["end_reason"], "stop requested");
+
+    // Every byte is written, and every byte written is kept or counted in a rotated gap.
+    let written = j["written"].as_u64().unwrap();
+    let gaps = j["gaps"].as_array().unwrap();
+    let missing = |kind: &str| -> u64 {
+        gaps.iter()
+            .filter(|g| g["kind"] == kind)
+            .map(|g| g["bytes"].as_u64().unwrap())
+            .sum()
+    };
+    // The whole stream fits in the queue between the reader and the writer (16 MiB): nothing
+    // is dropped, however slow the disk.
+    assert_eq!(missing("backpressure"), 0, "{j}");
+    assert_eq!(written, all.len() as u64, "{j}");
+    let kept_bytes = j["kept_bytes"].as_u64().unwrap();
+    assert_eq!(missing("rotated") + kept_bytes, written);
+    assert!(
+        kept_bytes <= 2 * 1024 * 1024 + 1024 * 1024 + 64 * 1024,
+        "{kept_bytes}"
+    );
+    assert!(gaps.iter().all(|g| g["kind"] != "disconnected"));
+
+    // The kept segments hold whole lines: exactly the end of the stream.
+    let kept = env.kept(&j);
+    assert_eq!(kept.len() as u64, kept_bytes);
+    for s in j["segments"].as_array().unwrap() {
+        let content = std::fs::read(env.session_dir(&j).join(s["file"].as_str().unwrap())).unwrap();
+        assert_eq!(content.len() as u64, s["bytes"].as_u64().unwrap());
+        assert!(content.ends_with(b"\n"), "{}", s["file"]);
+    }
+    let mut last = None;
+    for line in kept.lines() {
+        let i: u64 = line
+            .rsplit(' ')
+            .next()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or_else(|| panic!("not a whole line: {line:?}"));
+        assert_eq!(format!("{line}\n"), tick(i));
+        assert!(last.is_none_or(|l| l < i), "out of order at {i}");
+        last = Some(i);
+    }
+    assert_eq!(last, Some(lines - 1), "the last line is kept");
+    assert!(all.ends_with(&kept));
+
+    // The snapshot counts the same lines, and the sealed segments were indexed while the
+    // session ran.
+    let (code, out) = env.logscope(&["adb", "snapshot", &session, "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    let snap = json_of(&out);
+    let segments: Vec<&Value> = snap["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["kind"] == "segment")
+        .collect();
+    let events: u64 = segments.iter().map(|i| i["events"].as_u64().unwrap()).sum();
+    assert_eq!(events as usize, kept.lines().count(), "{snap}");
+    assert!(
+        segments.iter().all(|i| i["cache"]["status"] == "hit"),
+        "{snap}"
+    );
+    assert_eq!(snap["missing_bytes"]["rotated"], missing("rotated"));
+}
+
+#[test]
+fn a_killed_collector_is_reported_as_interrupted() {
+    let Some(env) = Env::new() else { return };
+    // A device that keeps logging: once the collector is gone, logcat's next write fails.
+    let vars = [
+        ("FAKE_ADB_FOLLOW_LINES", "100000"),
+        ("FAKE_ADB_FOLLOW_MS", "20"),
+    ];
+    let (mut child, session) = env.follow(&["--duration", "120s"], &vars);
+    env.wait_status(&session, "nothing written", |s| {
+        s["segments"][0]["bytes"].as_u64().unwrap_or(0) > 0
+    });
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    // Its journal is no longer updated: the session is reported as interrupted, not running.
+    let status = env.wait_status(&session, "not interrupted", |s| s["state"] == "interrupted");
+    assert!(status["end_reason"].is_null(), "{status}");
+    let (code, out) = env.logscope(&["adb", "status", &session], &[]);
+    assert_eq!(code, 0);
+    assert!(out.contains(": interrupted"), "{out}");
+    // Nothing can be asked of it any more.
+    let (code, out) = env.logscope(&["adb", "mark", &session, "late", "--json"], &[]);
+    assert_eq!(code, 10, "{out}");
+    assert_eq!(json_of(&out)["error"]["code"], "CONFLICT");
+
+    // What it captured is still frozen and analysed: the open segment up to the last line
+    // the journal recorded.
+    let (code, out) = env.logscope(&["adb", "snapshot", &session, "--json"], &[]);
+    assert_eq!(code, 0, "{out}");
+    let snap = json_of(&out);
+    assert_eq!(snap["state"], "interrupted");
+    let segment = &snap["data"][0];
+    assert_eq!(segment["kind"], "segment");
+    assert_eq!(segment["partial"], true);
+    assert!(segment["events"].as_u64().unwrap() > 0);
+    // And it can be purged.
+    let (code, out) = env.logscope(&["adb", "purge", &session], &[]);
+    assert_eq!(code, 0, "{out}");
 }

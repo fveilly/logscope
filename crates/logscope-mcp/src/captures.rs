@@ -2,16 +2,42 @@
 //! shared by the CLI and the MCP server: summaries without local paths, attachment of the
 //! streams to an investigation, and purge.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use logscope_core::ingest::Snapshot;
-use logscope_core::render::Redactions;
+use logscope_core::render::{Redactions, redact, truncate};
 use logscope_model::process::{CaptureCompleteness, StreamKind};
 use logscope_model::{CancelToken, CaptureId, Error, InvestigationId, Result};
 use logscope_registry::{CaptureRecord, Registry};
 use serde_json::{Value, json};
 
 use crate::state::{SourceRequest, captures_dir, source_record};
+
+/// `KEY=VALUE` run conditions: plain keys of at most 40 characters, values redacted and
+/// truncated to 200 bytes, at most 20.
+pub fn parse_conditions(items: &[String]) -> Result<BTreeMap<String, String>> {
+    if items.len() > 20 {
+        return Err(Error::InvalidQuery("at most 20 conditions".into()));
+    }
+    let mut out = BTreeMap::new();
+    for item in items {
+        let (key, value) = item
+            .split_once('=')
+            .filter(|(k, _)| {
+                !k.is_empty()
+                    && k.len() <= 40
+                    && k.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c))
+            })
+            .ok_or_else(|| {
+                Error::InvalidQuery(format!(
+                    "condition `{item}`: use KEY=VALUE with a key of letters, digits, `_`, `-` or `.`"
+                ))
+            })?;
+        out.insert(key.to_owned(), truncate(&redact(value).0, 200).0);
+    }
+    Ok(out)
+}
 
 /// Spool directory of a capture.
 pub fn spool_dir(state_dir: &Path, id: &CaptureId) -> PathBuf {

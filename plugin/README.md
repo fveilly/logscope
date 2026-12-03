@@ -86,6 +86,29 @@ any MCP tool; to allow them for a project, add these names to `permissions.allow
 `inspect` views available in this version (overview, components, patterns, activity,
 anomalies, related, compare, source, session).
 
+## Live Android sessions (opt-in)
+
+`adb_live` is listed only when the user configuration sets `[adb] mcp_tool = true`. It lists
+the attached devices, starts following one device's logs (`adb -s SERIAL logcat -v threadtime
+[-b all]`, after `devices -l` and a few `getprop` reads), records markers, reports the status,
+stops the session, and freezes it into segments attached to the investigation as sources. The
+adb program comes from `[adb] program` (otherwise `adb` from PATH), never from the model; no
+other device command can be run, and buffers are never cleared. A session lasts at most
+`[adb] max_duration_secs` and keeps at most `[adb] max_bytes`; one session runs at a time per
+server, and it is stopped when the server exits. Log lines reach the model only through query
+calls, never continuously. Sessions started with `logscope adb follow` can be read, marked,
+stopped and frozen with the same tool.
+
+## Long-running jobs (CLI only)
+
+The MCP server never starts processes. A long-running command (a server, a daemon in the
+foreground) is started as a job through Bash, under your permission rules and in the
+background: `logscope live run -- ./build/server --port 8080`, allowed for example by
+`Bash(logscope live run -- ./build/server:*)`. Its stdout and stderr go to a rotating spool
+until it exits or is stopped, and a stop reaches its descendants. The job id printed on its
+first stderr line is a session id: `logscope live status|mark|stop|snapshot ID`, or `adb_live`
+when it is enabled. The transparent hook never wraps background calls.
+
 ## Transparent capture (opt-in, not validated on a live host yet)
 
 The plugin declares three Bash hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, 10 s
@@ -130,7 +153,7 @@ Claude Code. The explicit `logscope run` path and the MCP tools work the same ei
 
 Files under the project directory that Claude Code gives the server (`CLAUDE_PROJECT_DIR`,
 otherwise its working directory), plus the absolute directories of `[access] allowed_roots` in
-the user configuration and of `LOGSCOPE_ALLOWED_ROOTS` (OS path-list syntax), plus the spools of captures made by `logscope run` in this project. Any
+the user configuration and of `LOGSCOPE_ALLOWED_ROOTS` (OS path-list syntax), plus the spools of captures made by `logscope run` in this project, plus the frozen segments of live sessions (through `adb_live` only). Any
 other path is refused with `PERMISSION_DENIED`, without saying whether it exists.
 
 Domain profiles: the built-in Android profiles, plus user profiles (`*.toml`) from

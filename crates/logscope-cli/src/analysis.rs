@@ -204,10 +204,10 @@ fn open(
             logscope_registry::default_state_dir()?.join("index"),
         ))
     };
-    // A frozen live segment is logcat: the same format as its incremental indexing, so the
-    // same cached index.
+    // A frozen live segment is read in its session's format: the same as its incremental
+    // indexing, so the same cached index.
     let (path, format) = match crate::adb::live_source(&source.file)? {
-        Some(path) => (path, source.format.clone().or(Some("logcat".into()))),
+        Some((path, session_format)) => (path, source.format.clone().or(session_format)),
         None => (source.file.clone(), source.format.clone()),
     };
     let options = OpenOptions {
@@ -219,15 +219,16 @@ fn open(
     open_index(&path, registry, &options, cancel)
 }
 
-/// Opens a frozen live segment for the snapshot summary, through the index cache.
+/// Opens a live segment in its session's format, through the index cache.
 pub(crate) fn open_segment(
     path: &std::path::Path,
+    format: Option<String>,
     registry: &FormatRegistry,
     cancel: &CancelToken,
 ) -> Result<OpenedIndex> {
     let source = SourceArgs {
         file: path.to_path_buf(),
-        format: Some("logcat".into()),
+        format,
         options: Vec::new(),
         no_cache: false,
     };

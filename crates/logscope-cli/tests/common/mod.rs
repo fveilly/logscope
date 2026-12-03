@@ -2,6 +2,7 @@
 
 #![allow(dead_code)]
 
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -27,6 +28,16 @@ impl McpChild {
 
     /// Same, with a configuration file.
     pub fn spawn_with(project: Option<&Path>, home: Option<&Path>, config: Option<&Path>) -> Self {
+        Self::spawn_env(project, home, config, &[])
+    }
+
+    /// Same, with more environment variables.
+    pub fn spawn_env(
+        project: Option<&Path>,
+        home: Option<&Path>,
+        config: Option<&Path>,
+        vars: &[(&str, &OsStr)],
+    ) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_logscope"));
         command
             .arg("mcp")
@@ -52,6 +63,9 @@ impl McpChild {
         }
         if let Some(c) = config {
             command.env("LOGSCOPE_CONFIG", c);
+        }
+        for (k, v) in vars {
+            command.env(k, v);
         }
         let mut child = command.spawn().expect("spawn logscope mcp");
         let stdin = child.stdin.take();

@@ -7,6 +7,8 @@
 use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index};
 use logscope_core::formats::mapping::{TRUST_FILE, registry_with_mappings};
@@ -15,6 +17,7 @@ use logscope_core::ingest::{IngestOptions, QuickKey};
 use logscope_core::profiles::{ProfileSet, default_profiles_dir};
 use logscope_core::store::persist::IndexCache;
 use logscope_model::{CancelToken, Error, InvestigationId, Result};
+use logscope_process::live::{self, Journal, LiveOptions};
 use logscope_registry::{Registry, SnapshotRecord};
 use serde::{Deserialize, Serialize};
 
@@ -135,6 +138,18 @@ impl Config {
         }
     }
 
+    /// Whether a canonical path is a frozen segment of a live session of this installation
+    /// (reachable only through `adb_live`).
+    pub fn is_live_snapshot(&self, path: &Path) -> bool {
+        match (
+            std::fs::canonicalize(self.state_dir.join("live")),
+            std::fs::canonicalize(path),
+        ) {
+            (Ok(dir), Ok(path)) => is_within(&path, &dir),
+            _ => false,
+        }
+    }
+
     /// Resolves a client path to a canonical file path under an allowed root.
     ///
     /// A path outside the roots yields `PERMISSION_DENIED` without revealing whether it
@@ -174,6 +189,18 @@ impl Config {
     /// Short display form of a source path: relative to the project when possible, the file
     /// name otherwise. Full paths are never shown.
     pub fn display(&self, canonical: &Path) -> String {
+        if self.is_live_snapshot(canonical) {
+            // `live_<id>/snap-NNNN/seg-NNNNNN.log`, without the `snapshots` directory.
+            let parts: Vec<String> = canonical
+                .components()
+                .rev()
+                .take(4)
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect();
+            if let [segment, snapshot, _, session] = parts.as_slice() {
+                return format!("{session}/{snapshot}/{segment}");
+            }
+        }
         if self.is_capture_spool(canonical) {
             // `<capture id>/stdout.log`
             let parts: Vec<String> = canonical
@@ -282,6 +309,14 @@ pub struct ServerState {
     cache: IndexCache,
     registry: Mutex<Option<Registry>>,
     sessions: Mutex<Vec<Arc<Session>>>,
+    /// Live sessions started by this server, stopped when it exits.
+    live: Mutex<Vec<LiveRun>>,
+}
+
+struct LiveRun {
+    session: String,
+    cancel: CancelToken,
+    thread: JoinHandle<Result<Journal>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -306,6 +341,7 @@ impl ServerState {
             cache,
             registry: Mutex::new(None),
             sessions: Mutex::new(Vec::new()),
+            live: Mutex::new(Vec::new()),
         }
     }
 
@@ -355,6 +391,8 @@ impl ServerState {
         let snapshot = &source.opened.snapshot;
         let kind = if self.config.is_capture_spool(&snapshot.path) {
             "capture"
+        } else if self.config.is_live_snapshot(&snapshot.path) {
+            "live"
         } else {
             "file"
         };
@@ -363,6 +401,75 @@ impl ServerState {
             r.register_snapshot(&record)?;
             r.attach_snapshot(investigation, &snapshot.id)
         })
+    }
+
+    /// Starts following a device on a thread of this server (one session at a time). Each
+    /// sealed segment is indexed into the cache as the session goes on. Returns once the
+    /// session's journal exists, or with the collector's error.
+    pub fn start_live(&self, mut options: LiveOptions) -> Result<()> {
+        let mut runs = lock(&self.live);
+        if let Some(run) = runs.iter().find(|r| !r.thread.is_finished()) {
+            return Err(Error::Conflict(format!(
+                "session {} started by this server is still running: stop it first",
+                run.session
+            )));
+        }
+        runs.clear();
+        let (sealed, to_index) = std::sync::mpsc::channel::<PathBuf>();
+        options.sealed = Some(sealed);
+        let formats = self.formats.clone();
+        let open = OpenOptions {
+            format: options.format.clone(),
+            config: ParserConfig::default(),
+            ingest: IngestOptions::default(),
+            cache: Some(self.cache.clone()),
+        };
+        let indexer = std::thread::spawn(move || {
+            let cancel = CancelToken::new();
+            for path in to_index {
+                if let Err(e) = open_index(&path, &formats, &open, &cancel) {
+                    tracing::warn!(code = e.code(), "live segment not indexed");
+                }
+            }
+        });
+        let cancel = CancelToken::new();
+        let session = options.session.clone();
+        let journal = options.dir.join(live::JOURNAL_FILE);
+        let worker_cancel = cancel.clone();
+        let thread = std::thread::spawn(move || {
+            let journal = live::follow(&options, &worker_cancel);
+            // The sender goes with the options: the indexer ends after the last segment.
+            drop(options);
+            let _ = indexer.join();
+            journal
+        });
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !journal.exists() && !thread.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        if thread.is_finished() && !journal.exists() {
+            return match thread.join() {
+                Ok(Err(e)) => Err(e),
+                _ => Err(Error::Internal("the live session ended at once".into())),
+            };
+        }
+        runs.push(LiveRun {
+            session,
+            cancel,
+            thread,
+        });
+        Ok(())
+    }
+
+    /// Stops the live sessions started by this server and waits for their collectors.
+    pub fn stop_live(&self) {
+        let runs: Vec<LiveRun> = lock(&self.live).drain(..).collect();
+        for run in &runs {
+            run.cancel.cancel();
+        }
+        for run in runs {
+            let _ = run.thread.join();
+        }
     }
 
     /// Drops the in-memory session of an investigation: the next call rebuilds it from the
@@ -437,8 +544,11 @@ impl ServerState {
         label: String,
         cancel: &CancelToken,
     ) -> Result<LoadedSource> {
-        // Sources come from the allowed roots or from this installation's capture spools.
-        if !self.config.is_capture_spool(&record.path) {
+        // Sources come from the allowed roots, this installation's capture spools or its
+        // frozen live segments.
+        if !self.config.is_capture_spool(&record.path)
+            && !self.config.is_live_snapshot(&record.path)
+        {
             self.config.check_canonical(&record.path)?;
         }
         let key: StoredKey = serde_json::from_str(&record.quick_key)

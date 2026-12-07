@@ -371,3 +371,56 @@ fn old_captures_are_purged_at_the_next_run() {
     capture(&e.project);
     assert!(listed(&e.project).contains(&recent));
 }
+
+/// `observe` imports the whole output Claude Code saved for a large result, but only from
+/// a `tool-results` directory of the session's project and at the declared size; otherwise
+/// the capture keeps what the hook received and is marked partial.
+#[test]
+fn observe_imports_the_saved_output_only_from_the_session() {
+    let e = Env::new("[capture]\ntransparent_mode = \"observe\"\n");
+    let project_dir = e.root.path().join("claude-user").join("projects").join("p");
+    let results = project_dir.join("other-id").join("tool-results");
+    std::fs::create_dir_all(&results).unwrap();
+    let full = big_output().repeat(20);
+    let head = &full[..30_000];
+    let saved = results.join("b1.txt");
+    std::fs::write(&saved, &full).unwrap();
+    let elsewhere = e.root.path().join("elsewhere.txt");
+    std::fs::write(&elsewhere, &full).unwrap();
+
+    let stdout_stream = |path: &Path, size: usize| -> Value {
+        let mut input = post("fixture-cmd flood", head);
+        input["transcript_path"] = json!(project_dir.join("sess-1.jsonl"));
+        input["tool_response"]["persistedOutputPath"] = json!(path);
+        input["tool_response"]["persistedOutputSize"] = json!(size);
+        let (status, out) = e.hook("post-tool-use", input.to_string().as_bytes());
+        assert_eq!(status, 0, "{out}");
+        let answer: Value = serde_json::from_str(&out).unwrap();
+        let preview = answer["hookSpecificOutput"]["updatedToolOutput"]["stdout"]
+            .as_str()
+            .unwrap();
+        let id = preview
+            .split_whitespace()
+            .find(|w| w.starts_with("cap_"))
+            .unwrap()
+            .trim_end_matches(':');
+        let (code, status) = e.run(&["captures", "status", id, "--json"]);
+        assert_eq!(code, 0, "{status}");
+        let v: Value = serde_json::from_str(&status).unwrap();
+        v["data"][0]["streams"][0].clone()
+    };
+
+    let whole = stdout_stream(&saved, full.len());
+    assert_eq!(whole["bytes"], full.len(), "{whole}");
+    assert_eq!(whole["completeness"], "complete", "{whole}");
+
+    for (path, size, why) in [
+        (elsewhere.as_path(), full.len(), "outside tool-results"),
+        (saved.as_path(), full.len() + 1, "size differs"),
+        (results.as_path(), full.len(), "not a file"),
+    ] {
+        let s = stdout_stream(path, size);
+        assert_eq!(s["bytes"], head.len(), "{why}: {s}");
+        assert_ne!(s["completeness"], "complete", "{why}: {s}");
+    }
+}

@@ -30,8 +30,8 @@ use logscope_mcp::captures::{attach_streams, parse_conditions, purge, spool_dir,
 use logscope_mcp::state::project_root_from_env;
 use logscope_model::process::StreamKind;
 use logscope_model::process::{
-    CaptureCompleteness, CaptureManifest, MANIFEST_SCHEMA_VERSION, Printed, ProcessOutcome,
-    RedactedInvocation, StreamCapture,
+    ByteRange, CaptureCompleteness, CaptureManifest, MANIFEST_SCHEMA_VERSION, Printed,
+    ProcessOutcome, RedactedInvocation, StreamCapture,
 };
 use logscope_model::{CancelToken, CaptureId, Error, InvestigationId, Result};
 use logscope_process::{EXIT_WRAPPER, RunOptions, RunResult, StreamResult, now_unix_ms};
@@ -649,14 +649,34 @@ fn prepare(args: &RunArgs) -> Result<(Prepared, RunOptions)> {
     Ok((p, options))
 }
 
+/// The full stdout Claude Code saved to a file of its own for a large Bash output, of
+/// which the hook only receives the beginning.
+pub struct SavedOutput {
+    /// Size declared by the host (`persistedOutputSize`).
+    pub size: u64,
+    /// The file, once checked, or why it is not imported.
+    pub file: std::result::Result<std::path::PathBuf, String>,
+}
+
+/// Copies at most `cap` bytes of `from` to `to`; returns the bytes copied.
+fn copy_prefix(from: &Path, to: &Path, cap: u64) -> Result<u64> {
+    use std::io::Read;
+    let src = std::fs::File::open(from).map_err(|e| Error::io(from, e))?;
+    let mut dst = std::fs::File::create(to).map_err(|e| Error::io(to, e))?;
+    std::io::copy(&mut src.take(cap), &mut dst).map_err(|e| Error::io(to, e))
+}
+
 /// Records an output the wrapper did not run (the Bash tool's, through a hook) as a
 /// capture: the outcome stays unknown and the capture is never called complete, since the
-/// host may have truncated it. Returns the capture id, the text to show and whether that
-/// text is the full output (then the host's own output is no larger and should be kept).
+/// host may have truncated it. With `saved`, stdout comes from the host's saved copy when
+/// it was checked, and is otherwise marked partial with the missing range. Returns the
+/// capture id, the text to show and whether that text is the full output (then the host's
+/// own output is no larger and should be kept).
 pub fn import_output(
     command: &str,
     stdout: &str,
     stderr: &str,
+    saved: Option<&SavedOutput>,
     interrupted: bool,
     formats: &FormatRegistry,
     cancel: &CancelToken,
@@ -690,11 +710,40 @@ pub fn import_output(
             missing: Vec::new(),
         })
     };
+    let mut out = stream(StreamKind::Stdout, "stdout.log", stdout, 0)?;
+    if let Some(saved) = saved {
+        let (kept, reason) = match &saved.file {
+            Ok(file) => {
+                let cap = config::current().capture.max_stream_bytes;
+                let copied = copy_prefix(file, &out.path, cap)?;
+                out.captured = copied;
+                out.chunks = u64::from(copied > 0);
+                out.first_receive_seq = (copied > 0).then_some(0);
+                out.last_receive_seq = out.first_receive_seq;
+                (copied, "max_stream_bytes reached".to_owned())
+            }
+            Err(why) => (
+                out.captured,
+                format!(
+                    "the host passed only the beginning and its saved copy was not imported: {why}"
+                ),
+            ),
+        };
+        out.emitted = saved.size.max(kept);
+        if kept < saved.size {
+            out.problems
+                .push(format!("{kept} of {} bytes kept: {reason}", saved.size));
+            out.missing.push(ByteRange {
+                start: kept,
+                end: saved.size,
+            });
+        }
+    }
     let result = RunResult {
         outcome: ProcessOutcome::Unknown,
         started_at_unix_ms: now,
         finished_at_unix_ms: now,
-        stdout: stream(StreamKind::Stdout, "stdout.log", stdout, 0)?,
+        stdout: out,
         stderr: stream(StreamKind::Stderr, "stderr.log", stderr, 1)?,
     };
     let (page, full_output) = finish(&mut p, &result, true, false, None, formats, cancel);

@@ -44,7 +44,7 @@ The `claude` executable that ships with the desktop app runs headless sessions (
   - When the host persists a large output, the hook receives at most 30,000 characters. The capture is therefore partial.
   - The host still wraps the replacement in its own `<persisted-output>` block.
   - `wrap` is the mode that captures whole outputs. The plugin README now says so.
-  - Importing the file the host names in `persistedOutputPath` is left as a possible change, not done here.
+  - Importing the file the host names in `persistedOutputPath` is left as a possible change, not done here. *Amended the same day: done, see below.*
 - **Real tokens per active scenario:**
   - natively, a large output costs the model 1,190 to 1,440 tokens above the fixed cost of a call, because the host shows a 2 KB preview;
   - through `logscope run` or `wrap`, the same outputs cost 270 to 640 tokens.
@@ -56,6 +56,23 @@ The `claude` executable that ships with the desktop app runs headless sessions (
   - the marketplace install was not run;
   - H7, H10 and H12 are open.
 - **The procedure can be repeated** for each Claude Code version from the operator's machine, at a cost below 1 USD.
+
+## Amendment (2026-12-07): `observe` imports the host's saved output
+
+- **The change:** when a `PostToolUse` input carries `persistedOutputPath` and `persistedOutputSize`, `observe` imports that file as the capture's stdout, up to `max_stream_bytes`. The hook's 30,000 characters are used only when the file is rejected.
+- **The checks:** the file is imported only if all of these hold:
+  - it is a regular file, not a link or a directory;
+  - its size is the declared size;
+  - once resolved, it sits in a `tool-results` directory one level below the directory of the session's `transcript_path`.
+
+  The directory between the two is not the session id: on 2.1.335 it is another identifier. A hook input naming any other file never makes LogScope read it.
+- **When the file is rejected:** the capture keeps what the hook received. It is marked partial, with the missing byte range and the reason.
+- **Before the fix:** the capture of a 40 MiB output held 29,999 bytes and was called complete.
+- **Measured live** on the same three scenarios ([report](../benchmarks/2026-12-07-m13-windows-live.md#amendment-observe-imports-the-saved-output)):
+  - every capture holds the whole output, 41,943,040 bytes and 528,607 events for the largest;
+  - the hook finished within its 10 s timeout.
+- **Stdout only:** the host's file holds stdout and stderr together, and it is recorded as stdout.
+- **Difference with `wrap`:** `wrap` still keeps the two streams apart and records the exit status.
 
 ## Rejected alternatives
 

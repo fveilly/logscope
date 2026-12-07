@@ -311,6 +311,45 @@ fn associate(session: Option<&str>, capture: &CaptureId) -> Result<()> {
     registry.record_host_session(session, capture)
 }
 
+/// The full output Claude Code saved for a large Bash result (`persistedOutputPath`,
+/// `persistedOutputSize`). It is imported only if it is a regular file of the declared
+/// size in a `tool-results` directory one level below the directory of the session's
+/// transcript: a hook input naming any other file never makes LogScope read it.
+fn saved_output(input: &Value) -> Option<crate::run::SavedOutput> {
+    let response = &input["tool_response"];
+    let size = response["persistedOutputSize"].as_u64()?;
+    let file = match (
+        response["persistedOutputPath"].as_str(),
+        input["transcript_path"].as_str(),
+    ) {
+        (Some(path), Some(transcript)) => check_saved(Path::new(path), Path::new(transcript), size),
+        _ => Err("no saved file or transcript path given".into()),
+    };
+    Some(crate::run::SavedOutput { size, file })
+}
+
+fn check_saved(path: &Path, transcript: &Path, size: u64) -> std::result::Result<PathBuf, String> {
+    let meta = std::fs::symlink_metadata(path).map_err(|e| format!("cannot read it ({e})"))?;
+    if !meta.is_file() {
+        return Err("not a regular file".into());
+    }
+    if meta.len() != size {
+        return Err(format!("{} bytes on disk, {size} declared", meta.len()));
+    }
+    let file = std::fs::canonicalize(path).map_err(|e| format!("cannot resolve it ({e})"))?;
+    let project = transcript
+        .parent()
+        .and_then(|d| std::fs::canonicalize(d).ok())
+        .ok_or("cannot resolve the transcript directory")?;
+    let dir = file.parent();
+    let placed = dir.is_some_and(|d| d.file_name().is_some_and(|n| n == "tool-results"))
+        && dir.and_then(Path::parent).and_then(Path::parent) == Some(project.as_path());
+    if !placed {
+        return Err("not in a tool-results directory of the session's project".into());
+    }
+    Ok(file)
+}
+
 /// Whether an output is large enough for `observe` (either threshold).
 pub fn is_large(stdout: &str, stderr: &str, cfg: &CaptureConfig) -> bool {
     let bytes = (stdout.len() + stderr.len()) as u64;
@@ -347,8 +386,16 @@ fn post_tool_use(
     if !is_large(stdout, stderr, cfg) {
         return Ok(None);
     }
-    let (capture, preview, full_output) =
-        crate::run::import_output(command, stdout, stderr, interrupted, formats, cancel)?;
+    let saved = saved_output(input);
+    let (capture, preview, full_output) = crate::run::import_output(
+        command,
+        stdout,
+        stderr,
+        saved.as_ref(),
+        interrupted,
+        formats,
+        cancel,
+    )?;
     associate(session, &capture)?;
     if full_output {
         // The preview would not be shorter than the output: keep the host's (never worse).

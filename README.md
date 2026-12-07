@@ -117,7 +117,7 @@ Full walk-throughs: [an Android playback freeze](docs/examples/android.md), and 
 
 Pre-1.0: no version has been released yet. Linux and Windows x86_64 are supported and tested in CI; macOS is not targeted.
 
-Validated live on Claude Code 2.1.335, on Windows only ([compatibility](docs/compatibility.md)): the plugin, the MCP tools, the Skill and the opt-in hooks. `observe` captures at most the first 30,000 characters of a large output there.
+Validated live on Claude Code 2.1.335, on Windows only ([compatibility](docs/compatibility.md)): the plugin, the MCP tools, the Skill and the opt-in hooks. For a large output, `observe` imports the file Claude Code saved, since the hook itself receives only the first 30,000 characters.
 
 Not yet validated:
 

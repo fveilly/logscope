@@ -35,5 +35,5 @@
   - the host keeps the full output in its own file anyway;
   - the host wraps the replacement in its `<persisted-output>` block.
 
-  `observe` already reports completeness as unknown. Importing `persistedOutputPath` would give the full output; it is not done.
+  `observe` already reports completeness as unknown. *Since then, it imports the file named in `persistedOutputPath` after checking it ([ADR-0062](../../docs/adr/0062-first-live-validation.md)).*
 - **Still to run:** H7, H10, H12 with two different rewrites, and a Linux host.

@@ -75,6 +75,23 @@ Each scenario is one session in which the model runs one command once, under fou
   - The host still wrapped the replacement in its `<persisted-output>` block and kept the full output in its own file.
 - **Durations** (3 to 8 s per session) are in the raw data. They are dominated by the model and are not a measure of LogScope.
 
+## Amendment: `observe` imports the saved output
+
+**The fix:** `observe` now imports the file the host saved for a large output ([ADR-0062](../adr/0062-first-live-validation.md)).
+
+**The rerun:** the five `observe` scenarios were run again with the fix, under the same setup, for 0.013 USD. The small and failing outputs were left alone, as before. For the large ones:
+
+| Scenario | Model received | Tokens | Capture (stdout) |
+|---|---:|---:|---|
+| 10,000 interleaved lines | 850 B | 2,647 | 88,890 B, 10,000 events, complete |
+| FFmpeg-like progress on stderr | 1,542 B | 3,079 | 142,179 B, complete |
+| 40 MiB on stdout | 1,151 B | 2,877 | 41,943,040 B, 528,607 events, complete |
+
+- **Before the fix,** the 40 MiB capture held 29,999 bytes and 394 events.
+- **The previews are larger:** they now cover the whole output, so they list more severities and later lines.
+- **Both streams land in stdout:** the host's file holds stdout and stderr together. The stderr-only scenario is recorded as stdout for this reason.
+- **Session time:** the 40 MiB session took 7.4 s, against 8.2 s before; the hook stayed within its 10 s timeout.
+
 ## Not covered
 
 - Linux, and the `PowerShell` tool.

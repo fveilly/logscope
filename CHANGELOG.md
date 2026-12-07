@@ -8,6 +8,7 @@ No version has been released yet. The entries below cover the development toward
 
 ### Fixed
 
+- **`observe` and large outputs:** Claude Code passes the hook only the first 30,000 characters of an output it saves to a file. The capture held only that part and was called complete. `observe` now imports the saved file, after checking where it is and its size. When the file cannot be used, the capture keeps what the hook received and is marked partial ([ADR-0062](docs/adr/0062-first-live-validation.md)).
 - **Ranking with an anchor without timestamp:** `rank` and MCP `rank_components` failed with `CLOCK_UNALIGNED` when an anchor came from an output without timestamps (build and test outputs, FFmpeg). They now keep the anchor's identifiers, leave time proximity out and say so in a warning ([ADR-0060](docs/adr/0060-holdout-corpus-and-quality-baseline.md)).
 
 ### Changed
@@ -25,7 +26,6 @@ No version has been released yet. The entries below cover the development toward
 - A compatibility matrix with the validation procedure for Claude Code versions, and tests of the capture guarantees: no double execution, exit codes, hook fallback, permissions and retention ([ADR-0061](docs/adr/0061-compatibility-matrix-and-capture-guarantees.md)).
 - First live validation, on Claude Code 2.1.335 (Windows):
   - the plugin, the MCP tools, the Skill and `wrap` work;
-  - `observe` captures at most the first 30,000 characters of an output the host saves to a file;
   - real token counts per command scenario.
 
   See [ADR-0062](docs/adr/0062-first-live-validation.md) and the [report](docs/benchmarks/2026-12-07-m13-windows-live.md).

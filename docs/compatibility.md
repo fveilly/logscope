@@ -23,14 +23,14 @@ One Claude Code version has been validated, on Windows only and in part. The plu
 | MCP server | `logscope mcp` over stdio, eight tools (ten with the opt-ins) | protocol, tools and schemas through the binary (`mcp_smoke.rs`, `mcp_tools.rs`, `api_contract.rs`) | yes, 2.1.335 (Windows): eight tools, two investigations |
 | `investigate` Skill | `plugin/skills/investigate/SKILL.md` | layout | offered and used, 2.1.335 (Windows) |
 | Hooks, `off` (default) | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` handlers that answer nothing | `hooks.rs`, `capture_guarantees.rs` | yes, 2.1.335 (Windows) |
-| Hooks, `observe` | `PostToolUse` `updatedToolOutput` replaces a Bash (or PowerShell) output | our answers (`hooks.rs`) | partly, 2.1.335 (Windows): replacement applied (H6); the host passes at most 30,000 characters of a large output (H9), so captures are partial |
+| Hooks, `observe` | `PostToolUse` `updatedToolOutput` replaces a Bash (or PowerShell) output; a large output is imported from the file the host saved | our answers (`hooks.rs`), the saved-file checks (`capture_guarantees.rs`) | yes, 2.1.335 (Windows): replacement applied (H6), whole outputs imported from the host's file (H9) |
 | Hooks, `wrap` | `PreToolUse` `updatedInput` rewrites the command; permission rules apply to the rewritten input | our answers and a full round trip through the binaries | yes, 2.1.335 (Windows): H4, H5, exit status kept |
 
 **Validated versions:**
 
 | Claude Code | OS | Install | MCP tools | Skill | Hooks off | `observe` | `wrap` | Date |
 |---|---|---|---|---|---|---|---|---|
-| 2.1.335 | Windows 11 | `--plugin-dir` only | yes | yes | yes | partial (30,000-character input) | yes | 2026-12-07 |
+| 2.1.335 | Windows 11 | `--plugin-dir` only | yes | yes | yes | yes (after the saved-output import) | yes | 2026-12-07 |
 
 Not run on 2.1.335: Linux, the marketplace install, the `PowerShell` tool, spike H7, H10 and H12, `auto` mode, a missing `logscope`. Results: [live report](benchmarks/2026-12-07-m13-windows-live.md), [spike results](../spikes/hooks/RESULTS.md).
 
@@ -80,6 +80,7 @@ About 2,240 tokens of each cell are the fixed cost of a call.
 | FFmpeg-like progress on stderr | 2,334 B, 3,678 tok | 1,118 B, 2,875 tok | 1,143 B, 2,832 tok | 1,118 B, 2,868 tok |
 | 40 MiB on stdout | 2,287 B, 3,425 tok | 731 B, 2,666 tok | 1,079 B, 2,743 tok | 731 B, 2,567 tok |
 
+- **`observe` after the saved-output import:** 850 B and 2,647 tok, 1,542 B and 3,079 tok, 1,151 B and 2,877 tok on the three large scenarios. The preview now covers the whole output, so it lists more severities and later lines.
 - **Native outputs above the host's limit are not passed whole:** the host saves them to a file and shows a 2 KB preview. The native bytes measured without the host ([M8.1](benchmarks/2026-12-01-m81-windows-output-economy.md)), up to 41,943,040 B, are not what the model reads.
 - **Still not measured:**
   - the `token-samples` outputs counted with a real tokenizer (ADR-0012);

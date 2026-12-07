@@ -251,7 +251,10 @@ args_prefix = ["test"]
   unknown response shapes are left unchanged. The original output may already be in the
   transcript or the host's logs: hooks are not a privacy guarantee. When Claude Code saves a
   large output to a file of its own, the hook receives only its first 30,000 characters
-  (Claude Code 2.1.335), so the capture is partial: use `wrap` to capture whole outputs.
+  (Claude Code 2.1.335) and the path of that file: `observe` then imports the file, if it is
+  a regular file of the declared size in a `tool-results` directory of the session's
+  project. That file holds stdout and stderr together, recorded as stdout. Otherwise the
+  capture keeps what the hook received and is marked partial.
 - `wrap`: before a Bash command runs, a simple command matching a candidate (exact program,
   leading arguments; no pipe, redirection, substitution, variable, glob, background job or
   leading assignment) is rewritten to `logscope run -- <command>`, every other input field

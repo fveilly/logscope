@@ -416,5 +416,62 @@
    "shown": "logscope preview",
    "context_growth_tokens": 2567
   }
+ ],
+ "active_observe_after_saved_output_import": [
+  {
+   "scenario": "small-exit-0",
+   "condition": "observe",
+   "result_bytes": 55,
+   "is_error": false,
+   "context_growth_tokens": 174,
+   "cost_usd": 0.0025,
+   "duration_ms": 4507,
+   "shown": "raw output",
+   "captured_stdout_bytes": null
+  },
+  {
+   "scenario": "failing-test",
+   "condition": "observe",
+   "result_bytes": 484,
+   "is_error": true,
+   "context_growth_tokens": 2464,
+   "cost_usd": 0.0026,
+   "duration_ms": 5042,
+   "shown": "raw output",
+   "captured_stdout_bytes": null
+  },
+  {
+   "scenario": "interleave-10k",
+   "condition": "observe",
+   "result_bytes": 850,
+   "is_error": false,
+   "context_growth_tokens": 2647,
+   "cost_usd": 0.0027,
+   "duration_ms": 5273,
+   "shown": "logscope preview inside the host persisted-output wrapper",
+   "captured_stdout_bytes": 88890
+  },
+  {
+   "scenario": "stderr-only-info",
+   "condition": "observe",
+   "result_bytes": 1542,
+   "is_error": false,
+   "context_growth_tokens": 3079,
+   "cost_usd": 0.0028,
+   "duration_ms": 5294,
+   "shown": "logscope preview inside the host persisted-output wrapper",
+   "captured_stdout_bytes": 142179
+  },
+  {
+   "scenario": "flood-stdout-40mib",
+   "condition": "observe",
+   "result_bytes": 1151,
+   "is_error": false,
+   "context_growth_tokens": 2877,
+   "cost_usd": 0.0028,
+   "duration_ms": 7394,
+   "shown": "logscope preview inside the host persisted-output wrapper",
+   "captured_stdout_bytes": 41943040
+  }
  ]
 }

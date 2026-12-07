@@ -1217,6 +1217,22 @@ Not taken from RTK: rewriting by default and command denylists (LogScope only wr
 
 **Acceptance:** reproduction on an authorised box, diagnosis through progressive querying without streaming logs to Claude; no destructive command; stop and cleanup verified; interrupted capture reported. *Covered with fakes (`fake-adb`, `fake-journalctl`, `fixture-cmd`): diagnosis through snapshots and queries, fixed commands only, stop and descendant cleanup checked, interrupted capture reported. A reproduction on a real device or box remains to be done.*
 
+### M12.1 — Remote live sources over SSH and named sources
+
+**Dependencies:** M12. **Deliverable:** live debugging of logs on remote hosts reached over SSH, and custom sources declared once in the user configuration, without a plugin mechanism.
+
+Today a remote log can already be followed as a job (`logscope live run -- ssh -o BatchMode=yes HOST "tail -F -n 0 PATH"`), but a dropped connection ends the session, a stop may leave the remote command running until its next write, remote timestamps are not aligned with markers, and the MCP server cannot start it. Authentication stays with the system OpenSSH client: LogScope links no SSH library and opens no socket.
+
+- [ ] ADR: SSH through the system `ssh` program (path from the user configuration, otherwise `ssh` from PATH) with `BatchMode=yes`; keys, agent, host keys and `~/.ssh/config` stay OpenSSH's; no password or passphrase ever passes through LogScope.
+- [ ] `logscope live ssh HOST --file PATH` and `logscope live ssh HOST --journal [--unit UNIT]`: fixed remote commands only (`tail -F -n 0 -- PATH`, `journalctl --follow --output=json --since=now --quiet [--unit UNIT]`), every remote argument quoted for the remote shell and checked; the spool, quota, markers, `status`, `stop`, snapshots and incremental indexing of M12.
+- [ ] Reconnection after a dropped connection with a `disconnected` gap and no duplicated lines; a stop ends the remote command too (remote process id or a terminal, chosen by the ADR), checked against a lingering `tail`.
+- [ ] Clock offset of the remote host probed at connection and recorded in the session's conditions; used to align markers and merged timelines (M9).
+- [ ] Named sources in the user configuration (`[[live.sources]]`: name, SSH host alias, file or journal, unit, format), started with `logscope live source NAME`; never read from the project.
+- [ ] Opt-in MCP start of named sources only (like `[adb] mcp_tool`): the client names a source, never a host, a path or a command.
+- [ ] Tests with a fake `ssh` (fixed commands checked, dropped connection, remote rotation and truncation, stop, refused authentication); privacy audit of the new surface (ADR-0054).
+
+**Acceptance:** a remote file and a remote journal followed on an authorised host with key authentication; a dropped connection and a stop verified on that host; no remote command beyond the fixed ones; no `ssh` argument comes from the model. Sources that need custom code (another protocol, a binary format) stay in M14 (third-party backends isolated through WASM or processes).
+
 ### M13 — Hardening, distribution and 1.0 release
 
 **Dependencies:** M6–M12 for the chosen 1.0 scope; no feature that is not ready may be announced as available.
@@ -1237,7 +1253,7 @@ Not taken from RTK: rewriting by default and command denylists (LogScope only wr
 
 - [ ] Optional local semantic search (CPU/GPU embeddings), recall/cost comparison with the lexical approach.
 - [ ] Third-party backends isolated through WASM/processes if the internal API is stable and the need exists.
-- [ ] Authenticated remote collectors, optional HTTP MCP API, dedicated permission policies.
+- [ ] Authenticated remote collectors beyond SSH (M12.1), optional HTTP MCP API, dedicated permission policies.
 - [ ] Adapters for other assistants, a visual timeline interface if requested.
 - [ ] Analysis of longer sessions and regression comparisons in CI.
 
@@ -1253,7 +1269,7 @@ M0 -> M1 -> M2 -> M3 -> M3.5 [decision] -> M4 -> M5 --+
                    M3 + M5 -> M8          M6 -> M7 -> M11
                  M5.1 + M6.1 -> M8.1
                                       M7 + M8 -> M9 -> M10
-                                 M6 + M8 + M9 -> M12
+                                 M6 + M8 + M9 -> M12 -> M12.1
                          M6 ... M12 ----------> M13 [1.0] -> M14 [optional]
 ```
 
@@ -1262,7 +1278,7 @@ M0 -> M1 -> M2 -> M3 -> M3.5 [decision] -> M4 -> M5 --+
 | 0.1 MVP | M0–M6.1 on Linux: Android, text, JSONL, engine, explicit command capture, local plugin; opt-in Bash hooks if validated |
 | 0.2 | M6.2: Windows support; M7–M8: analytics and large volumes; M8.1: output economy |
 | 0.3 | M9–M10: multi-source, before/after comparison, extra log/build/test backends |
-| 0.4 | M11–M12: source code awareness and live collection |
+| 0.4 | M11–M12.1: source code awareness, live collection and SSH sources |
 | 1.0 | M13: hardening, documented Linux and Windows support, distribution |
 
 Definition of Done for every change: tests added or updated, no budget/provenance regression, explicit errors and limits, no unrequested network access, documentation updated, format/clippy/CI tests green, before/after measurements for any performance or ranking change. Schema migrations must be versioned. New features must be reachable from the shared service, not only through Claude.

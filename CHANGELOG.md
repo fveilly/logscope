@@ -22,6 +22,7 @@ No version has been released yet. The entries below cover the development toward
 - Release archives now include third-party license notices and a CycloneDX SBOM. Releases list every file in `SHA256SUMS`, and tags must match the plugin version. The update policy is written ([ADR-0057](docs/adr/0057-release-files-and-update-policy.md)).
 - User guide, extension guide, API reference generated from the binary and checked by the tests, Android and non-Android examples, and this changelog ([ADR-0059](docs/adr/0059-user-docs-and-versioned-api.md)).
 - Nine holdout incidents never used for tuning, a quality check against a committed baseline run in CI, and a report of regressions and limitations ([ADR-0060](docs/adr/0060-holdout-corpus-and-quality-baseline.md)).
+- A compatibility matrix with the validation procedure for Claude Code versions, and tests of the capture guarantees: no double execution, exit codes, hook fallback, permissions and retention ([ADR-0061](docs/adr/0061-compatibility-matrix-and-capture-guarantees.md)).
 
 **Live sessions (M12, M12.1):**
 - `logscope adb devices|dump|follow` for Android devices (read-only) ([ADR-0048](docs/adr/0048-read-only-adb-source.md), [ADR-0049](docs/adr/0049-live-adb-spool.md)).

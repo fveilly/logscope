@@ -89,6 +89,14 @@ enum Mode {
         #[arg(long, default_value_t = 600)]
         lines: u64,
     },
+    /// Appends one line to `file` (each execution is counted), prints `counted`, then exits
+    /// with `code`.
+    Count {
+        #[arg(long)]
+        file: std::path::PathBuf,
+        #[arg(long, default_value_t = 0)]
+        code: u8,
+    },
 }
 
 /// SplitMix64 generator: deterministic and identical on every platform.
@@ -299,6 +307,15 @@ fn run(mode: Mode) -> io::Result<u8> {
             writeln!(out, "parent done")?;
             out.flush()?;
             Ok(0)
+        }
+        Mode::Count { file, code } => {
+            let mut f = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(file)?;
+            writeln!(f, "ran")?;
+            writeln!(stdout.lock(), "counted")?;
+            Ok(code)
         }
         Mode::Parent { lines } => {
             let exe = std::env::current_exe()?;

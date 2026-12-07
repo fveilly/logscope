@@ -768,6 +768,7 @@ dependencies = [
  "logscope-model",
  "logscope-process",
  "logscope-registry",
+ "rusqlite",
  "serde_json",
  "tempfile",
  "tokio",

@@ -64,6 +64,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0058](0058-marketplace-and-purge.md) | Marketplace distribution, uninstall and `logscope purge` (M13) | Accepted |
 | [0059](0059-user-docs-and-versioned-api.md) | User docs, extension guide, versioned API, examples and changelog (M13) | Accepted |
 | [0060](0060-holdout-corpus-and-quality-baseline.md) | Holdout corpus, reproducible quality benchmark and regression baseline (M13) | Accepted |
+| [0061](0061-compatibility-matrix-and-capture-guarantees.md) | Compatibility matrix and capture guarantees tested without the host (M13) | Accepted |
 
 ## Template
 

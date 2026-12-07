@@ -3,6 +3,7 @@
 //! remote command, a refused connection, a remote command that exits, arguments refused
 //! before any connection, and lost connections: the journal resumed after its last cursor
 //! without a duplicate, a file followed again from its end, a host that does not come back).
+//! Item 4: the host's clock probed once, recorded in the conditions, and used by `merge`.
 //! On Unix, the real remote script also runs through `sh` and `tail`.
 
 use std::io::{BufRead, BufReader, Write};
@@ -12,6 +13,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+const PROBE: &str = "sh -c 'date -u +%s.%N; read x; date -u +%s.%N; date +%z'";
 const OPTIONS: &str = "-T\t-o\tBatchMode=yes\t-o\tConnectTimeout=10\t-o\tServerAliveInterval=15\t-o\tServerAliveCountMax=3";
 
 /// The remote script of ADR-0055 around `command`.
@@ -241,7 +243,7 @@ fn a_remote_file_is_followed_and_stopped() {
     assert_eq!(
         std::fs::read_to_string(&env.argv).unwrap(),
         format!(
-            "{OPTIONS}\tadmin@box-1\t{}\nopened\n",
+            "{OPTIONS}\tadmin@box-1\t{PROBE}\n{OPTIONS}\tadmin@box-1\t{}\nopened\n",
             script("tail -F -n 0 -- \"/var/log/app/app.log\"")
         )
     );
@@ -289,7 +291,7 @@ fn a_remote_journal_is_followed_as_journald() {
     assert_eq!(
         std::fs::read_to_string(&env.argv).unwrap(),
         format!(
-            "{OPTIONS}\tbox\t{}\n",
+            "{OPTIONS}\tbox\t{PROBE}\n{OPTIONS}\tbox\t{}\n",
             script(
                 "journalctl --follow --output=json --since=now --quiet --unit=\"worker.service\""
             )
@@ -482,6 +484,7 @@ fn a_lost_journal_resumes_after_its_last_entry() {
     let calls: Vec<String> = std::fs::read_to_string(&env.argv)
         .unwrap()
         .lines()
+        .filter(|l| !l.ends_with(PROBE))
         .map(str::to_owned)
         .collect();
     assert!(calls[0].contains("--since=now"), "{calls:?}");
@@ -558,4 +561,86 @@ fn a_lost_file_is_followed_again_from_its_end() {
     let (code, _) = env.logscope(&["live", "stop", &session]);
     assert_eq!(code, 0);
     assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
+}
+
+/// The host's clock is probed once and recorded; `merge` then aligns the remote journal on a
+/// local one with it, though both carry UTC times.
+#[test]
+fn the_host_clock_is_probed_and_aligns_merges() {
+    let (Some(ssh), Some(journalctl)) = (fixture("fake-ssh"), fixture("fake-journalctl")) else {
+        return;
+    };
+    let env = Env::new();
+    // The same 20 entries, on this machine and on a host whose clock is 90 s ahead.
+    let (local, local_session) = env.start(
+        &[
+            "live",
+            "journal",
+            "--journalctl",
+            &journalctl,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[],
+    );
+    let (remote, remote_session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "box",
+            "--journal",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[("FAKE_SSH_CLOCK_MS", "90000"), ("FAKE_SSH_ZONE", "+0100")],
+    );
+    let mut segments = Vec::new();
+    for session in [&local_session, &remote_session] {
+        env.wait_status(session, |s| {
+            s["segments"]
+                .as_array()
+                .is_some_and(|segments| !segments.is_empty())
+                && env.kept(s).lines().count() == 20
+        });
+        let (code, out) = env.logscope(&["live", "snapshot", session, "--json"]);
+        assert_eq!(code, 0, "{out}");
+        segments.push(
+            json_of(&out)["data"][0]["source"]
+                .as_str()
+                .unwrap()
+                .to_owned(),
+        );
+    }
+    let status = env.status(&remote_session);
+    let conditions = &status["conditions"];
+    let offset: i64 = conditions["clock_offset_ms"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let uncertainty: i64 = conditions["clock_uncertainty_ms"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((offset - 90_000).abs() <= uncertainty + 50, "{conditions}");
+    assert_eq!(conditions["clock_utc_offset"], "+0100", "{conditions}");
+
+    let (code, out) = env.logscope(&["merge", &segments[0], &segments[1], "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let merged = json_of(&out);
+    let alignment = &merged["sources"][1]["alignment"];
+    assert_eq!(alignment["method"], "host_clock", "{merged}");
+    let aligned = alignment["offset_ns"].as_f64().unwrap() / 1e6;
+    assert!((aligned + offset as f64).abs() < 1.0, "{merged}");
+
+    for (child, session) in [(local, local_session), (remote, remote_session)] {
+        let (code, _) = env.logscope(&["live", "stop", &session]);
+        assert_eq!(code, 0);
+        assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
+    }
 }

@@ -371,8 +371,9 @@ pub struct TimelineParams {
     #[serde(default)]
     pub anchors: Vec<String>,
     /// Merged timeline of 2 to 8 source labels; the first sets the time axis. Raw rows only;
-    /// each other source is aligned by `offsets_ms`, `pairs`, UTC or shared identifiers, or
-    /// reported as unaligned (never interleaved).
+    /// each other source is aligned by `offsets_ms`, `pairs`, the host clocks of live
+    /// sessions (probed over SSH), UTC or shared identifiers, or reported as unaligned (never
+    /// interleaved).
     #[serde(default)]
     pub sources: Vec<String>,
     /// Merged timeline: milliseconds added to a source's times (label -> offset).
@@ -1299,6 +1300,7 @@ fn merged_timeline(
             offset_ns: offsets[i],
             pairs: pairs[i].clone(),
             query: queries[i].clone(),
+            host_clock: crate::live::host_clock(&s.opened.snapshot.path),
         })
         .collect();
     let m = merge(&sources, &spec, cancel)?;

@@ -1851,6 +1851,11 @@ fn alignment_text(a: &logscope_core::engine::merge::Alignment) -> String {
             s(a.offset_ns),
             s(a.uncertainty_ns)
         ),
+        AlignMethod::HostClock => format!(
+            "host clocks: offset {:+.3} s +- {:.3} s",
+            s(a.offset_ns),
+            s(a.uncertainty_ns)
+        ),
         AlignMethod::Utc => "UTC, offset 0".to_owned(),
         AlignMethod::Ids => format!(
             "{} shared identifier(s): offset {:+.3} s +- {:.3} s",
@@ -1998,6 +2003,7 @@ pub fn run_merge(
             offset_ns: offsets[i],
             pairs: pairs[i].clone(),
             query: queries[i].clone(),
+            host_clock: logscope_mcp::live::host_clock(&s.opened.snapshot.path),
         })
         .collect();
     let m = merge(&sources, &spec, cancel)?;

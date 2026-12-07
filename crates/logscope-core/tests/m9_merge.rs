@@ -4,7 +4,7 @@
 
 use std::io::Write;
 
-use logscope_core::engine::merge::{AlignMethod, MergeSource, MergeSpec, merge};
+use logscope_core::engine::merge::{AlignMethod, HostClock, MergeSource, MergeSpec, merge};
 use logscope_core::engine::query::QuerySpec;
 use logscope_core::engine::{OpenOptions, OpenedIndex, open_index};
 use logscope_core::formats::FormatRegistry;
@@ -75,6 +75,7 @@ fn source(opened: &OpenedIndex) -> MergeSource<'_> {
         offset_ns: None,
         pairs: Vec::new(),
         query: None,
+        host_clock: None,
     }
 }
 
@@ -240,4 +241,56 @@ fn per_source_filters() {
     };
     let m = merge(&[http, source(&server)], &spec(), &CancelToken::new()).unwrap();
     assert_eq!(m.rows_per_source, [20, 20]);
+}
+
+/// Two hosts probed over SSH (ADR-0055): their local times differ by their clock offsets and
+/// by their UTC offsets. A host clock against an unprobed local time is not enough.
+#[test]
+fn probed_host_clocks_align_local_times() {
+    // The server's clock is 3.2 s ahead of the device's, and its zone 30 minutes ahead.
+    let (d, s) = device_and_server(3_200 + 1_800_000);
+    let (_a, device) = open(&d, ".log");
+    let (_b, server) = open(&s, ".log");
+    let cancel = CancelToken::new();
+    let no_ids = MergeSpec {
+        use_ids: false,
+        ..spec()
+    };
+    let host = |offset_ms: i128, uncertainty_ms: i128, zone: Option<i32>, remote: bool| HostClock {
+        offset_ns: offset_ms * 1_000_000,
+        uncertainty_ns: uncertainty_ms * 1_000_000,
+        utc_offset_secs: zone,
+        remote,
+    };
+    let device_side = MergeSource {
+        host_clock: Some(host(1_000, 20, Some(3_600), true)),
+        ..source(&device)
+    };
+    let server_side = MergeSource {
+        host_clock: Some(host(4_200, 30, Some(5_400), true)),
+        ..source(&server)
+    };
+    let m = merge(&[device_side, server_side], &no_ids, &cancel).unwrap();
+    let a = &m.alignments[1];
+    assert_eq!(a.method, AlignMethod::HostClock);
+    assert_eq!(a.offset_ns, -1_803_200_000_000);
+    assert_eq!(a.uncertainty_ns, 50_000_000);
+    assert_eq!(m.rows_total, 60);
+
+    // This machine's UTC offset is not known: its local times cannot be aligned that way.
+    let local = MergeSource {
+        host_clock: Some(host(0, 0, None, false)),
+        ..source(&device)
+    };
+    let server_side = MergeSource {
+        host_clock: Some(host(4_200, 30, Some(5_400), true)),
+        ..source(&server)
+    };
+    let m = merge(&[local, server_side], &no_ids, &cancel).unwrap();
+    assert_eq!(m.alignments[1].method, AlignMethod::Unaligned);
+    assert!(
+        m.warnings.iter().any(|w| w.contains("not the UTC offset")),
+        "{:?}",
+        m.warnings
+    );
 }

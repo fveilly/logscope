@@ -8,6 +8,9 @@
 //! - `explicit`: an offset given by the user (same kind of clock only);
 //! - `anchors`: pairs of events, one in the first source and one in this one, that the user
 //!   knows to be simultaneous (median offset; the spread is the uncertainty);
+//! - `host_clock`: both sources were collected by live sessions whose host clocks are known
+//!   against this machine's, one of them at least probed over SSH (ADR-0055); UTC clocks, or
+//!   local clocks of two probed hosts with their UTC offsets;
 //! - `utc`: both sources carry UTC times (offset 0);
 //! - `ids`: identifiers seen at most [`MAX_ID_OCCURRENCES`] times in each source pair their
 //!   first occurrences; the median offset is used when at least [`MIN_ID_PAIRS`] agree,
@@ -49,6 +52,7 @@ pub enum AlignMethod {
     Reference,
     Explicit,
     Anchors,
+    HostClock,
     Utc,
     Ids,
     Unaligned,
@@ -78,6 +82,18 @@ pub struct Clock {
     pub untimed_events: u64,
 }
 
+/// The clock of the machine a source was collected on, against this machine's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HostClock {
+    /// The host's clock minus this machine's (0 for this machine).
+    pub offset_ns: i128,
+    pub uncertainty_ns: i128,
+    /// The host's UTC offset when probed; `None` for this machine (not known here).
+    pub utc_offset_secs: Option<i32>,
+    /// Probed over SSH; otherwise this machine.
+    pub remote: bool,
+}
+
 /// A source to merge, with what the caller knows about its clock.
 pub struct MergeSource<'a> {
     pub opened: &'a OpenedIndex,
@@ -87,6 +103,8 @@ pub struct MergeSource<'a> {
     pub pairs: Vec<(usize, usize)>,
     /// Filters of this source only, instead of the spec's (per-source filters).
     pub query: Option<QuerySpec>,
+    /// The clock of the machine it was collected on, when a live session knows it.
+    pub host_clock: Option<HostClock>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -310,6 +328,47 @@ pub fn merge(
                 note: None,
             });
             continue;
+        }
+        if let Some(h) = source.host_clock {
+            let ms = |ns: i128| ns / MS;
+            match sources[0].host_clock {
+                Some(r) if (h.remote || r.remote) && same_kind(&key, &ref_key) => {
+                    // Local times also differ by the hosts' UTC offsets.
+                    let zones = match (key.0, h.utc_offset_secs, r.utc_offset_secs) {
+                        (TimeKind::Absolute, _, _) => Some(0),
+                        (TimeKind::Partial, Some(hz), Some(rz)) => {
+                            Some(i128::from(rz - hz) * 1_000_000_000)
+                        }
+                        _ => None,
+                    };
+                    if let Some(zones) = zones {
+                        alignments.push(Alignment {
+                            method: AlignMethod::HostClock,
+                            offset_ns: r.offset_ns - h.offset_ns + zones,
+                            uncertainty_ns: (r.uncertainty_ns + h.uncertainty_ns).max(MS),
+                            pairs: 0,
+                            note: Some(format!(
+                                "host clocks {:+} ms and {:+} ms from this machine's",
+                                ms(r.offset_ns),
+                                ms(h.offset_ns)
+                            )),
+                        });
+                        continue;
+                    }
+                    warnings.push(format!(
+                        "source {}: its host clock is known, but not the UTC offset its local times need",
+                        i + 1
+                    ));
+                }
+                None if h.remote => warnings.push(format!(
+                    "source {} was collected over SSH from a host whose clock is {:+} ms (+- {} ms) from this machine's; if source 1 was written on this machine, an offset of {:+} ms aligns it (UTC clocks)",
+                    i + 1,
+                    ms(h.offset_ns),
+                    ms(h.uncertainty_ns),
+                    -ms(h.offset_ns)
+                )),
+                _ => {}
+            }
         }
         if key.0 == TimeKind::Absolute && ref_key.0 == TimeKind::Absolute {
             alignments.push(Alignment {

@@ -6,6 +6,9 @@
 //!   prints `FAKE_SSH_LINES` entries (default 20), one every 5 ms, then waits. Each entry has
 //!   a `__CURSOR`; `--after-cursor` starts after the entry it names.
 //! - The end of stdin ends the remote command, as the script's watchdog does: exit code 143.
+//! - The clock probe answers with this machine's time plus `FAKE_SSH_CLOCK_MS` (default 0),
+//!   to the nanosecond, and the UTC offset `FAKE_SSH_ZONE` (default `+0000`). Probes are not
+//!   counted as calls below.
 //! - `FAKE_SSH_EXIT=255`: the connection is refused before any output (exit code 255).
 //! - `FAKE_SSH_REFUSE=2,3`: these calls (counted in `FAKE_SSH_LOG` from 1) are refused;
 //!   `FAKE_SSH_REFUSE_FROM=N`: every call from the Nth is.
@@ -37,6 +40,21 @@ const OPTIONS: [&str; 9] = [
 const HEAD: &str = "sh -c 'exec 3<&0; ";
 const TAIL: &str = " & p=$!; { cat <&3 >/dev/null 2>&1; kill $p 2>/dev/null; } 2>/dev/null & w=$!; exec 3<&-; wait $p; s=$?; kill $w 2>/dev/null; exit $s'";
 const JOURNAL: &str = "journalctl --follow --output=json ";
+const PROBE: &str = "sh -c 'date -u +%s.%N; read x; date -u +%s.%N; date +%z'";
+
+/// The host's `date -u +%s.%N`.
+fn host_time() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos() as i128;
+    let ms: i128 = std::env::var("FAKE_SSH_CLOCK_MS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let t = now + ms * 1_000_000;
+    format!("{}.{:09}", t / 1_000_000_000, t % 1_000_000_000)
+}
 
 fn env_number(name: &str) -> Option<u64> {
     std::env::var(name).ok().and_then(|v| v.parse().ok())
@@ -114,6 +132,18 @@ fn main() -> ExitCode {
         return refuse("options");
     }
     let host = &args[9];
+    if args[10] == PROBE {
+        if std::env::var("FAKE_SSH_EXIT").is_ok_and(|v| v == "255") {
+            return ExitCode::from(255);
+        }
+        let mut out = std::io::stdout();
+        let _ = writeln!(out, "{}", host_time()).and_then(|()| out.flush());
+        let mut line = String::new();
+        let _ = std::io::stdin().read_line(&mut line);
+        let zone = std::env::var("FAKE_SSH_ZONE").unwrap_or_else(|_| "+0000".into());
+        let _ = writeln!(out, "{}\n{zone}", host_time()).and_then(|()| out.flush());
+        return ExitCode::SUCCESS;
+    }
     let Some(target) = remote(&args[10]) else {
         return refuse("remote command");
     };
@@ -122,7 +152,9 @@ fn main() -> ExitCode {
         .ok()
         .and_then(|log| std::fs::read_to_string(log).ok())
         .map_or(1, |text| {
-            text.lines().filter(|l| l.starts_with("-T")).count()
+            text.lines()
+                .filter(|l| l.starts_with("-T") && !l.ends_with(PROBE))
+                .count()
         });
     let refused = std::env::var("FAKE_SSH_REFUSE")
         .is_ok_and(|v| v.split(',').any(|n| n.parse() == Ok(call)))

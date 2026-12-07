@@ -31,6 +31,7 @@ The first source sets the axis. Each other source gets an offset (aligned time =
 |---|---|---|
 | `explicit` | the user gives an offset; only between clocks of the same kind | as given; 0 |
 | `anchors` | the user gives pairs of simultaneous events (one in the first source, one in this source) | median of the pairs' differences; half their interquartile range |
+| `host_clock` | both sources are frozen segments of live sessions whose host clocks are known, one of them at least probed over SSH (amendment of 2026-12-07, ADR-0055) | the difference of the host clocks' offsets from this machine, plus the difference of the hosts' UTC offsets for local times; the sum of the probes' uncertainties, at least 1 ms |
 | `utc` | both clocks are UTC | 0; the note says synchronisation is assumed, not checked |
 | `ids` | at least 3 identifiers (ADR-0019 tokens, from redacted text) occur at most 3 times in each source | median of the differences of their first occurrences; half the interquartile range, at least 1 ms; refused beyond 10 minutes |
 | `unaligned` | none of the above | the source is listed with the reason; none of its events is placed |

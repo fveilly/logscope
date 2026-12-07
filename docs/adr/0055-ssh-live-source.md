@@ -114,6 +114,19 @@ The journal records the source kind `ssh`, the host as typed (`host`), the remot
 - **File:** the next attempt runs the same `tail -F -n 0`, from the file's end. The gap says that lines written meanwhile are missing, with an unknown size.
 - **Stop:** unchanged from the second item. The stdin watchdog ends the remote command on every stop, without a terminal or a remote process id. The Unix test with the real script checks that no process still follows the file after a stop.
 
+### Host clock (fourth M12.1 item, 2026-12-07)
+
+- **The probe:** once, before the first connection, a second `ssh` with the same fixed options runs `sh -c 'date -u +%s.%N; read x; date -u +%s.%N; date +%z'`.
+  - LogScope sends a line after the first answer (`t2`) and reads the second time `r` at `t3`. The offset is `r - (t2 + t3) / 2`, and the uncertainty is half the round trip, at least 1 ms. This is one NTP-style exchange: the connection's own setup is not part of it.
+  - `%N` is a GNU extension. When `date` prints it as `%N` or `N`, the time is read to the second, and half a second is added to the uncertainty.
+  - The probe has 20 seconds. Its failure never stops the session: the conditions then say `clock_offset_ms=unknown` and `clock_probe` gives the reason.
+- **Recorded:** `clock_offset_ms` (the host's clock minus this machine's), `clock_uncertainty_ms` and `clock_utc_offset` (`+0100`) in the session's conditions, so snapshots and status show them. A reconnection does not probe again.
+- **Merged timelines:** a frozen segment knows the clock of the machine it came from: an SSH session's probed clock, or this machine for a followed file, the local journal or a job (ADB devices are not known). `merge` and `timeline` with `sources` use a new method, `host_clock` (ADR-0026 amendment), after explicit offsets and event pairs and before `utc`, when both sources have one and at least one was probed.
+  - UTC clocks: the offset is the difference of the two host offsets. This corrects a skew that `utc` would assume away.
+  - Local times also need both hosts' UTC offsets, which only probed hosts have: LogScope reads no time zone database. Without them, a warning says so, and the next methods apply.
+  - A probed source merged with a source of unknown origin (a plain file) gets a warning with the offset that would align it if that file was written on this machine; nothing is assumed.
+- **Markers:** they are placed by stream position and recorded with this machine's time; the probed offset converts between that time and the host's.
+
 ## Consequences
 
 - No new dependency and no network code in LogScope.

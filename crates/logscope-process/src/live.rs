@@ -382,6 +382,120 @@ fn plain(text: &str, extra: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || extra.contains(c))
 }
 
+/// The remote command of the clock probe: the time, then, once a line is read, the time again
+/// and the UTC offset. `%N` (nanoseconds) is not in every `date`: without it, the time is read
+/// to the second.
+pub const CLOCK_PROBE_SCRIPT: &str = "sh -c 'date -u +%s.%N; read x; date -u +%s.%N; date +%z'";
+/// The longest a clock probe may take, connection included.
+const CLOCK_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The `ssh` arguments of the clock probe on `host` (checked as for the follow).
+pub fn ssh_clock_args(host: &str) -> Result<Vec<OsString>> {
+    let mut args = ssh_follow_args(host, &RemoteTarget::Journal { unit: None }, None)?;
+    args.pop();
+    args.push(CLOCK_PROBE_SCRIPT.into());
+    Ok(args)
+}
+
+/// A `date -u +%s.%N` line in nanoseconds, and its resolution: 1 ns, or 1 s when `%N` was not
+/// replaced by digits.
+fn parse_remote_time(line: &str) -> Option<(i128, i128)> {
+    let line = line.trim();
+    let (secs, frac) = line.split_once('.').unwrap_or((line, ""));
+    if secs.is_empty() || !secs.bytes().all(|b| b.is_ascii_digit()) || secs.len() > 12 {
+        return None;
+    }
+    let secs: i128 = secs.parse().ok()?;
+    if frac.len() == 9 && frac.bytes().all(|b| b.is_ascii_digit()) {
+        return Some((secs * 1_000_000_000 + frac.parse::<i128>().ok()?, 1));
+    }
+    // `%N` not replaced: the time is somewhere in this second.
+    matches!(frac, "" | "N" | "%N").then_some((secs * 1_000_000_000 + 500_000_000, 1_000_000_000))
+}
+
+/// A `date +%z` line (`+0100`, `-0530`) in seconds.
+fn parse_utc_offset(line: &str) -> Option<i32> {
+    let line = line.trim();
+    let (sign, digits) = match line.as_bytes().first()? {
+        b'+' => (1, &line[1..]),
+        b'-' => (-1, &line[1..]),
+        _ => return None,
+    };
+    if digits.len() != 4 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let hours: i32 = digits[..2].parse().ok()?;
+    let minutes: i32 = digits[2..].parse().ok()?;
+    (hours < 24 && minutes < 60).then_some(sign * (hours * 3600 + minutes * 60))
+}
+
+fn local_ns() -> i128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as i128)
+}
+
+/// The host's clock against this machine's, measured like one NTP exchange: the host's time
+/// `r` is read between this machine's `t2` (a line sent) and `t3` (the answer received), so
+/// the offset is `r - (t2 + t3) / 2` within half the round trip (plus the resolution of the
+/// host's `date`). Returns the offset and its uncertainty in nanoseconds, and the host's UTC
+/// offset in seconds.
+fn probe_clock(
+    program: &OsStr,
+    host: &str,
+) -> std::result::Result<(i128, i128, Option<i32>), String> {
+    let args = ssh_clock_args(host).map_err(|e| e.to_string())?;
+    let mut child = Command::new(program)
+        .args(&args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("ssh: {e}"))?;
+    let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err("ssh pipes missing".into());
+    };
+    let (tx, rx) = std::sync::mpsc::channel::<(String, i128)>();
+    std::thread::spawn(move || {
+        use std::io::BufRead;
+        for line in std::io::BufReader::new(stdout).lines() {
+            let Ok(line) = line else { break };
+            if tx.send((line, local_ns())).is_err() {
+                break;
+            }
+        }
+    });
+    let deadline = Instant::now() + CLOCK_PROBE_TIMEOUT;
+    let next = || {
+        rx.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .map_err(|_| "no answer from the host's date".to_owned())
+    };
+    let result = (|| {
+        let (first, _) = next()?;
+        parse_remote_time(&first).ok_or_else(|| format!("unexpected date output `{first}`"))?;
+        let t2 = local_ns();
+        stdin
+            .write_all(b"\n")
+            .and_then(|()| stdin.flush())
+            .map_err(|e| format!("ssh: {e}"))?;
+        let (second, t3) = next()?;
+        let (r, resolution) = parse_remote_time(&second)
+            .ok_or_else(|| format!("unexpected date output `{second}`"))?;
+        let zone = next().ok().and_then(|(line, _)| parse_utc_offset(&line));
+        let offset = r - (t2 + t3) / 2;
+        let uncertainty = (t3 - t2) / 2 + resolution / 2;
+        Ok((offset, uncertainty.max(1_000_000), zone))
+    })();
+    drop(stdin);
+    if wait_up_to(&mut child, Duration::from_secs(2)).is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    result
+}
+
 /// Whether a journal cursor can be passed to the remote shell. The cursor's format is
 /// private to systemd: one with other characters is never sent.
 fn usable_cursor(cursor: &str) -> bool {
@@ -1319,6 +1433,30 @@ impl Session<'_> {
         reconnect_timeout: Duration,
     ) -> Result<End> {
         // When the connection was lost, and the index of its gap.
+        // The host's clock, once, before the first connection (M9 merges use it).
+        let conditions = &mut self.journal.conditions;
+        match probe_clock(program, host) {
+            Ok((offset, uncertainty, zone)) => {
+                let ms = |ns: i128| (ns as f64 / 1e6).round() as i64;
+                conditions.insert("clock_offset_ms".into(), ms(offset).to_string());
+                conditions.insert(
+                    "clock_uncertainty_ms".into(),
+                    ms(uncertainty).max(1).to_string(),
+                );
+                if let Some(zone) = zone {
+                    let sign = if zone < 0 { '-' } else { '+' };
+                    let z = zone.abs();
+                    conditions.insert(
+                        "clock_utc_offset".into(),
+                        format!("{sign}{:02}{:02}", z / 3600, z % 3600 / 60),
+                    );
+                }
+            }
+            Err(reason) => {
+                conditions.insert("clock_offset_ms".into(), "unknown".into());
+                conditions.insert("clock_probe".into(), reason);
+            }
+        }
         let mut outage: Option<(Instant, usize)> = None;
         let mut delay = FIRST_RETRY_DELAY;
         loop {
@@ -2426,5 +2564,35 @@ mod tests {
         );
         assert!(matches!(odd, Err(Error::InvalidQuery(_))), "{odd:?}");
         assert_eq!(journal_cursor(b"{\"MESSAGE\":\"no cursor\"}\n"), None);
+    }
+
+    #[test]
+    fn the_clock_probe_reads_date_and_its_resolution() {
+        assert_eq!(
+            parse_remote_time("1796645025.123456789\n"),
+            Some((1_796_645_025_123_456_789, 1))
+        );
+        // `%N` left as is, or as `N`: the time is known to the second.
+        for line in ["1796645025.%N", "1796645025.N", "1796645025"] {
+            assert_eq!(
+                parse_remote_time(line),
+                Some((1_796_645_025_500_000_000, 1_000_000_000)),
+                "{line}"
+            );
+        }
+        for bad in ["", "now", "-5.000000000", "17966.45025.1", "x.123456789"] {
+            assert_eq!(parse_remote_time(bad), None, "{bad}");
+        }
+        assert_eq!(parse_utc_offset("+0100"), Some(3600));
+        assert_eq!(parse_utc_offset("-0530\n"), Some(-19_800));
+        assert_eq!(parse_utc_offset("+0000"), Some(0));
+        for bad in ["0100", "+01:00", "+2500", "CET"] {
+            assert_eq!(parse_utc_offset(bad), None, "{bad}");
+        }
+        let args = ssh_clock_args("box").unwrap();
+        assert_eq!(args[..9], SSH_OPTIONS.map(OsString::from));
+        assert_eq!(args[9], "box");
+        assert_eq!(args[10], CLOCK_PROBE_SCRIPT);
+        assert!(ssh_clock_args("-oProxyCommand=x").is_err());
     }
 }

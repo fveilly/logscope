@@ -8,11 +8,12 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use logscope_core::engine::OpenedIndex;
+use logscope_core::engine::merge::HostClock;
 use logscope_core::engine::overview::overview;
 use logscope_core::render::Redactions;
 use logscope_model::{Error, Result};
 use logscope_process::adb;
-use logscope_process::live::{self, Frozen, GapKind, Journal, SessionState};
+use logscope_process::live::{self, Frozen, GapKind, Journal, SessionState, SourceKind};
 use serde_json::{Value, json};
 
 /// Directory of the live sessions in a state directory (private).
@@ -166,6 +167,56 @@ pub fn live_source(state_dir: &Path, source: &Path) -> Result<Option<(PathBuf, O
                 .map_err(|e| Error::Internal(format!("{}: {e}", record.display())))
         })?;
     Ok(Some((path, frozen.segment_format())))
+}
+
+/// The host clock of a frozen live segment (`<session>/snapshots/snap-NNNN/seg-NNNNNN.log`),
+/// for merged timelines: probed over SSH (`clock_offset_ms` and `clock_uncertainty_ms` in
+/// the session's conditions), or this machine for a followed file, the local journal or a
+/// job. `None` for any other source, a device (ADB) or a failed probe.
+pub fn host_clock(segment: &Path) -> Option<HostClock> {
+    let name = segment.file_name()?.to_str()?;
+    let snap_dir = segment.parent()?;
+    let snap_name = snap_dir.file_name()?.to_str()?;
+    if !numbered(name, "seg-", 6, ".log")
+        || !numbered(snap_name, "snap-", 4, "")
+        || snap_dir.parent()?.file_name()? != live::SNAPSHOTS_DIR
+    {
+        return None;
+    }
+    let text = std::fs::read_to_string(snap_dir.join(live::SNAPSHOT_FILE)).ok()?;
+    let frozen: Frozen = serde_json::from_str(&text).ok()?;
+    let number = |key: &str| -> Option<i128> { frozen.conditions.get(key)?.parse().ok() };
+    match frozen.source {
+        SourceKind::Ssh => Some(HostClock {
+            offset_ns: number("clock_offset_ms")? * 1_000_000,
+            uncertainty_ns: number("clock_uncertainty_ms")? * 1_000_000,
+            utc_offset_secs: frozen
+                .conditions
+                .get("clock_utc_offset")
+                .and_then(|z| utc_offset_secs(z)),
+            remote: true,
+        }),
+        SourceKind::File | SourceKind::Journal | SourceKind::Command => Some(HostClock {
+            offset_ns: 0,
+            uncertainty_ns: 0,
+            utc_offset_secs: None,
+            remote: false,
+        }),
+        SourceKind::Adb => None,
+    }
+}
+
+/// `+0100` or `-0530` in seconds.
+fn utc_offset_secs(text: &str) -> Option<i32> {
+    let (sign, digits) = match text.as_bytes().first()? {
+        b'+' => (1, &text[1..]),
+        b'-' => (-1, &text[1..]),
+        _ => return None,
+    };
+    if digits.len() != 4 || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Some(sign * (digits[..2].parse::<i32>().ok()? * 3600 + digits[2..].parse::<i32>().ok()? * 60))
 }
 
 /// A frozen session described for analysis.

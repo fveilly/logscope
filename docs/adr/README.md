@@ -58,6 +58,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0052](0052-followed-file-and-journal-sources.md) | Followed files and the local journal as live sources (M12) | Accepted |
 | [0053](0053-long-running-jobs.md) | Long-running commands as live jobs (M12) | Accepted |
 | [0054](0054-privacy-audit.md) | Privacy audit before 1.0 (M13) | Accepted |
+| [0055](0055-ssh-live-source.md) | Remote live sources through the system OpenSSH client (M12.1) | Accepted |
 
 ## Template
 

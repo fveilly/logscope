@@ -21,6 +21,11 @@ This document defines how LogScope measurements are produced and published (spec
 - `corpus/fetch-loghub.sh` (or `.ps1`) downloads the loghub 2k samples of 16 systems (https://github.com/logpai/loghub) into `corpus/external/loghub`, never committed, and checks `corpus/loghub.sha256`. The fetched `LICENSE` notice applies: research use, cite the loghub paper.
 - `logscope-corpus loghub-eval` measures field extraction, grouping against the ground-truth templates and alert ranking ([first report](benchmarks/2026-11-30-loghub-real-logs.md), ADR-0013).
 
+### Real build logs (LogChunks)
+
+- `corpus/fetch-logchunks.sh` (or `.ps1`) downloads LogChunks (797 failed Travis CI builds with the labelled failure chunk; Zenodo record 3632351, CC BY 4.0, credit Brandt, Panichella and Beller, MSR 2020) into `corpus/external/logchunks`, never committed, checks `corpus/logchunks.sha256` and writes the annotations with `logscope-corpus logchunks`.
+- A fresh untuned set: the labels are independent of LogScope, the holdout is drawn by repository, and the run is a record, not a gate. `logscope-corpus bench-mcp --corpus corpus/external/logchunks`, then `quality --report` for the totals ([first report](benchmarks/2026-12-07-m13.1-logchunks.md), [ADR-0065](adr/0065-logchunks-fresh-real-log-set.md)).
+
 ### Development and holdout sets
 
 - **Development:** 21 incidents, `i01` to `i21`: six from M0 and fifteen in the M10 formats ([ADR-0039](adr/0039-m10-server-container-incidents.md) to [ADR-0042](adr/0042-m10-build-test-incidents.md)). Profiles and weights were calibrated on them. Reports before M13 cover the first six.

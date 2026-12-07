@@ -1375,8 +1375,10 @@ Today a remote log can already be followed as a job (`logscope live run -- ssh -
 - [ ] Let the quality scorer credit every line of a multi-line event shown as a compact row (h01), and a coverage fact reported with an event reference (i05), without editing the frozen annotations.
 - [ ] Choose a ranked component's representative events by proximity to the anchors and by term matches, not only by severity and file order (ranking misses: i03, i07, i16, h05).
 - [ ] Implement composable outer/inner payload enrichment (section 5.5), starting with container Java/GC and Chromium-in-logcat fixtures.
-- [ ] Implement explicit source-local record-order timelines (section 8.6) and tests for untimed/mixed sources.
+- [ ] Implement explicit source-local record-order timelines (section 8.6) and tests for untimed/mixed sources. On LogChunks (no timestamps), 1822 of 1872 development `timeline` calls are refused ([report](benchmarks/2026-12-07-m13.1-logchunks.md)).
 - [ ] Improve first meaningful divergence and missing-transition comparison (section 8.7) with paired evidence, comparability and uncertainty.
+- [x] Add a fresh untuned evaluation set of real logs with independent annotations. *LogChunks: 652 failed Travis CI builds whose labelled failure chunk is found whole, split by repository into 468 development and 184 holdout incidents, fetched on demand with a pinned digest ([ADR-0065](adr/0065-logchunks-fresh-real-log-set.md)). Best development `hit` (at least one chunk line found): `symptom-window` 424 of 468; `rank-timeline` 189, its timelines refused on untimed logs ([report](benchmarks/2026-12-07-m13.1-logchunks.md)).*
+- [ ] Give plain-text lines without a parsed header the severity of a leading level word (`ERROR:`, `[ERROR]`, `error:`, `warning:`), so that `severity_min` and anomalies work on build and CI logs: on LogChunks, `severity_min: "warn"` returns nothing for 909 of 936 development searches. Check the frozen corpus for regressions.
 - [ ] Obtain authorised anonymised real captures and healthy/failing pairs; build a fresh untuned evaluation subset and independent annotations where possible.
 - [ ] Profile repeated global ranking and snapshot verification, including parallel investigations; optimise only confirmed bottlenecks (section 6.4).
 

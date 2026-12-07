@@ -76,8 +76,17 @@ pub fn wilson(k: u64, n: u64) -> (f64, f64) {
 /// Totals per split and strategy, as a text table.
 pub fn totals(scores: &[Score]) -> String {
     let mut out = format!(
-        "{:<12} {:<24} {:>4} {:>6} {:>9} {:>14} {:>6} {:>10} {:>9}\n",
-        "split", "strategy", "inc", "found", "recall", "95% interval", "calls", "bytes", "est.tok"
+        "{:<12} {:<24} {:>4} {:>9} {:>9} {:>14} {:>5} {:>6} {:>10} {:>9}\n",
+        "split",
+        "strategy",
+        "inc",
+        "found",
+        "recall",
+        "95% interval",
+        "hit",
+        "calls",
+        "bytes",
+        "est.tok"
     );
     for split in ["development", "holdout"] {
         for strategy in STRATEGIES {
@@ -91,13 +100,16 @@ pub fn totals(scores: &[Score]) -> String {
             let found: u64 = rows.iter().map(|s| s.essential_found).sum();
             let total: u64 = rows.iter().map(|s| s.essential_total).sum();
             let (lo, hi) = wilson(found, total);
+            // Incidents with at least one essential line found.
+            let hit = rows.iter().filter(|s| s.essential_found > 0).count();
             out.push_str(&format!(
-                "{split:<12} {strategy:<24} {:>4} {:>6} {:>8.1}% {:>5.1}%-{:>5.1}% {:>6} {:>10} {:>9}\n",
+                "{split:<12} {strategy:<24} {:>4} {:>9} {:>8.1}% {:>5.1}%-{:>5.1}% {:>5} {:>6} {:>10} {:>9}\n",
                 rows.len(),
                 format!("{found}/{total}"),
                 100.0 * found as f64 / total.max(1) as f64,
                 100.0 * lo,
                 100.0 * hi,
+                hit,
                 rows.iter().map(|s| s.calls).sum::<u64>(),
                 rows.iter().map(|s| s.total_bytes).sum::<u64>(),
                 rows.iter().map(|s| s.estimated_tokens).sum::<u64>(),

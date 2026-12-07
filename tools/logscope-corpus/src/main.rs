@@ -9,6 +9,7 @@ mod bench_mcp;
 mod compare_eval;
 mod generate;
 mod incidents;
+mod logchunks;
 mod loghub;
 mod model;
 mod noise;
@@ -141,6 +142,12 @@ enum Cmd {
         dir: PathBuf,
         #[arg(long, default_value = "bench-out/loghub-eval.json")]
         out: PathBuf,
+    },
+    /// Real failing build logs (LogChunks, fetched by corpus/fetch-logchunks.*): writes a
+    /// `bench-mcp` annotation for every labelled chunk found whole in its log.
+    Logchunks {
+        #[arg(long, default_value = "corpus/external/logchunks")]
+        dir: PathBuf,
     },
     /// M5: renders representative outputs for token counting (`tokens` left empty).
     TokenSamples {
@@ -389,6 +396,13 @@ fn main() -> Result<()> {
                 println!("wrote {} (logs/{name})", path.display());
             }
             println!("logs copied to {}", logs.display());
+        }
+        Cmd::Logchunks { dir } => {
+            let s = logchunks::prepare(&dir)?;
+            println!(
+                "{} labelled chunks: {} found whole ({} lines; {} development, {} holdout), {} not found",
+                s.labelled, s.found, s.essential_lines, s.development, s.holdout, s.not_found
+            );
         }
         Cmd::LoghubEval { dir, out } => {
             let report = loghub::evaluate(&dir)?;

@@ -18,6 +18,9 @@ No version has been released yet. The entries below cover the development toward
 
 ### Added
 
+**Quality (M13.1):**
+- A fresh evaluation set of real logs: 652 failed Travis CI builds from LogChunks with their labelled failure chunk, fetched on demand with a pinned digest and split by repository into development and holdout. The quality table gains a `hit` column, the incidents with at least one essential line found ([ADR-0065](docs/adr/0065-logchunks-fresh-real-log-set.md)).
+
 **Hardening and distribution (M13):**
 - `logscope purge`: lists, then with `--yes` removes, everything LogScope stored for the user. Added with an uninstall procedure ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
 - The repository is a Claude Code plugin marketplace (`claude plugin marketplace add fveilly/logscope`) ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).

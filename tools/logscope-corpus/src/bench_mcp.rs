@@ -37,12 +37,18 @@ pub struct EvidenceAnn {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Annotation {
     pub id: String,
+    #[serde(default = "development")]
+    pub split: String,
     pub log_file: String,
     pub question: String,
     pub naive_queries: Vec<String>,
     #[serde(default)]
     pub relevant_components: Vec<String>,
     pub evidence: Vec<EvidenceAnn>,
+}
+
+fn development() -> String {
+    "development".to_owned()
 }
 
 impl Annotation {
@@ -264,6 +270,7 @@ pub struct CallRecord {
 #[derive(Debug, Serialize)]
 pub struct StrategyResult {
     pub incident: String,
+    pub split: String,
     pub strategy: String,
     pub calls: usize,
     pub total_bytes: usize,
@@ -332,7 +339,9 @@ impl Run<'_> {
             }),
             essential_found: hits,
         });
-        if is_error {
+        // A time window on a source without timestamps (build and test outputs) is refused:
+        // the call is recorded and the strategy goes on without it.
+        if is_error && envelope["error"]["code"] != "CLOCK_UNALIGNED" {
             bail!("{tool} failed: {text}");
         }
         Ok(envelope)
@@ -629,6 +638,7 @@ pub fn mcp_benchmark(
                 .collect();
             results.push(StrategyResult {
                 incident: ann.id.clone(),
+                split: ann.split.clone(),
                 strategy: (*strategy).to_owned(),
                 calls: run.log.len(),
                 total_bytes: run.log.iter().map(|c| c.bytes).sum(),

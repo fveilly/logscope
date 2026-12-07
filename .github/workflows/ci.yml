@@ -32,6 +32,8 @@ jobs:
       - run: cargo test --workspace --locked
       - name: Reproducible corpus
         run: cargo run --release --locked -p logscope-corpus -- verify
+      - name: Quality benchmark (no regression against the baseline)
+        run: bash docs/benchmarks/scripts/quality.sh "GitHub Actions ubuntu-24.04"
 
   msrv:
     name: MSRV 1.89

@@ -27,6 +27,7 @@ fn annotation_for(
     let to_vec = |items: &[&str]| items.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
     Annotation {
         id: incident.id.to_owned(),
+        split: incidents::split(incident.id).to_owned(),
         title: incident.title.to_owned(),
         format: incident.format.to_owned(),
         log_file: format!("logs/{}.{}", incident.id, incident.extension()),

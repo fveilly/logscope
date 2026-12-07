@@ -10,7 +10,7 @@ use crate::model::{Body, Role};
 use crate::noise::{LineNoise, fill};
 use crate::rng::Rng;
 
-const SYSLOG_NOISE: &[(&str, &str)] = &[
+pub(super) const SYSLOG_NOISE: &[(&str, &str)] = &[
     (
         "CRON",
         "CRON[#]: (www-data) CMD (php /var/www/shop/bin/console messenger:consume async --time-limit=55)",
@@ -176,7 +176,13 @@ pub(super) fn syslog_oom_kill() -> Incident {
 }
 
 /// One `journalctl -o json` entry, with the realtime placeholder.
-fn journal(ident: &str, pid: u32, priority: u8, unit: Option<&str>, message: &str) -> String {
+pub(super) fn journal(
+    ident: &str,
+    pid: u32,
+    priority: u8,
+    unit: Option<&str>,
+    message: &str,
+) -> String {
     let mut entry = json!({
         "__REALTIME_TIMESTAMP": "{epoch_us}",
         "_HOSTNAME": "app02",
@@ -461,7 +467,7 @@ pub(super) fn journald_restart_loop() -> Incident {
 }
 
 /// One json-file entry of the Docker logging driver.
-fn docker(stream: &str, text: &str) -> String {
+pub(super) fn docker(stream: &str, text: &str) -> String {
     json!({"log": format!("{text}\n"), "stream": stream, "time": "{rfc3339_ns}"}).to_string()
 }
 
@@ -614,7 +620,7 @@ pub(super) fn docker_heap_crash() -> Incident {
 }
 
 /// One CRI log line (containerd, CRI-O).
-fn cri(stream: &str, tag: char, content: &str) -> String {
+pub(super) fn cri(stream: &str, tag: char, content: &str) -> String {
     format!("{{rfc3339_ns}} {stream} {tag} {content}")
 }
 

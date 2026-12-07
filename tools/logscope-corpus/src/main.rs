@@ -12,6 +12,7 @@ mod incidents;
 mod loghub;
 mod model;
 mod noise;
+mod quality;
 mod render;
 mod rng;
 mod tokens;
@@ -113,6 +114,17 @@ enum Cmd {
         machine: String,
         #[arg(long, default_value = "bench-out/m35-mcp.json")]
         out: PathBuf,
+    },
+    /// M13: totals of a `bench-mcp` report per split (development, holdout) and strategy;
+    /// fails on a regression against the baseline, or writes it with `--update`.
+    Quality {
+        #[arg(long, default_value = "bench-out/m35-mcp.json")]
+        report: PathBuf,
+        #[arg(long, default_value = "docs/benchmarks/data/quality-baseline.json")]
+        baseline: PathBuf,
+        /// Writes the report's scores as the new baseline (after review).
+        #[arg(long)]
+        update: bool,
     },
     /// M3.5: prepares live Claude Code runs: one prompt per incident in `<out>/prompts`, and
     /// `<out>/workdir` holding the logs only (never the annotations, which give the answers).
@@ -318,6 +330,49 @@ fn main() -> Result<()> {
                 );
             }
             write_json(&out, &report)?;
+        }
+        Cmd::Quality {
+            report,
+            baseline,
+            update,
+        } => {
+            let text = fs::read_to_string(&report).with_context(|| report.display().to_string())?;
+            let current = quality::scores(&serde_json::from_str(&text)?)?;
+            print!("{}", quality::totals(&current));
+            if update {
+                let mut scores = current;
+                scores.sort_by(|a, b| (&a.incident, &a.strategy).cmp(&(&b.incident, &b.strategy)));
+                write_json(
+                    &baseline,
+                    &quality::Baseline {
+                        schema_version: 1,
+                        scores,
+                    },
+                )?;
+                return Ok(());
+            }
+            let text =
+                fs::read_to_string(&baseline).with_context(|| baseline.display().to_string())?;
+            let base: quality::Baseline = serde_json::from_str(&text)?;
+            let (regressions, improvements) = quality::compare(&base.scores, &current);
+            for line in &improvements {
+                println!("better: {line}");
+            }
+            for line in &regressions {
+                println!("REGRESSION: {line}");
+            }
+            if !regressions.is_empty() {
+                bail!(
+                    "{} regression(s) against {}",
+                    regressions.len(),
+                    baseline.display()
+                );
+            }
+            println!(
+                "no regression against {} ({} scores)",
+                baseline.display(),
+                base.scores.len()
+            );
         }
         Cmd::AgenticPrompts { corpus, out } => {
             let prompts = out.join("prompts");

@@ -269,15 +269,17 @@ pub fn rank(
 
     let mut anchors = Vec::new();
     let mut anchor_rows = Vec::new();
+    let mut untimed = Vec::new();
     for a in &spec.anchors {
         let reference: EventRef = a.parse()?;
         let row = index.resolve(&reference)?;
         anchor_rows.push(row);
         let d = c.time_domain[row];
+        // Without a timestamp the anchor still brings its identifiers; time proximity is
+        // left out (spec section 7.3).
         if d == NONE_U16 {
-            return Err(Error::ClockUnaligned(format!(
-                "anchor {a} has no timestamp"
-            )));
+            untimed.push(a.as_str());
+            continue;
         }
         anchors.push((
             d,
@@ -455,7 +457,13 @@ pub fn rank(
     let groups_total = ranked.len();
     let selected = select(ranked, spec, profile_set, &profiles);
     let mut warnings = Vec::new();
-    if !spec.anchors.is_empty() && all_in_window == 0 {
+    if !untimed.is_empty() {
+        warnings.push(format!(
+            "anchor(s) without a timestamp, time proximity left out: {}",
+            untimed.join(", ")
+        ));
+    }
+    if !anchors.is_empty() && all_in_window == 0 {
         warnings.push("no event falls within the anchor windows".into());
     }
     Ok(RankOutcome {

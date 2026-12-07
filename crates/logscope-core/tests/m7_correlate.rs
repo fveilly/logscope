@@ -161,3 +161,68 @@ fn ranking_uses_shared_identifiers_with_the_anchors() {
             .all(|g| !g.features.contains_key("correlation"))
     );
 }
+
+#[test]
+fn an_anchor_without_timestamp_keeps_its_identifiers() {
+    let mut f = tempfile::NamedTempFile::new().unwrap();
+    f.write_all(
+        b"running 3 tests\n\
+          test api::tests::accepts ... ok\n\
+          test pool::tests::resets ... FAILED\n\
+          test cache::tests::evicts ... ok\n\
+          \n\
+          failures:\n\
+          \n\
+          ---- pool::tests::resets stdout ----\n\
+          connection conn=c55e02b reset by peer\n\
+          thread 'pool::tests::resets' (100) panicked at src/pool.rs:10:5:\n\
+          request req=r7f3a91 failed on conn=c55e02b\n\
+          \n\
+          failures:\n\
+          \x20   pool::tests::resets\n\
+          \n\
+          test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n",
+    )
+    .unwrap();
+    f.flush().unwrap();
+    let opened = open_index(
+        f.path(),
+        &FormatRegistry::with_builtin(),
+        &OpenOptions::default(),
+        &CancelToken::new(),
+    )
+    .unwrap();
+    let bytes = std::fs::read(f.path()).unwrap();
+    let row = (0..opened.index.len())
+        .find(|&r| {
+            let e = opened.index.event(r);
+            bytes[e.byte_start() as usize..][..e.byte_len() as usize]
+                .windows(7)
+                .any(|w| w == b"r7f3a91")
+        })
+        .unwrap();
+    let spec = RankSpec {
+        anchors: vec![opened.index.event(row).id().to_string()],
+        ..RankSpec::default()
+    };
+    let out = rank(
+        &opened.snapshot,
+        &opened.index,
+        &ProfileSet::builtin(),
+        &spec,
+        &CancelToken::new(),
+    )
+    .unwrap();
+    assert!(
+        out.warnings
+            .iter()
+            .any(|w| w.contains("without a timestamp")),
+        "{:?}",
+        out.warnings
+    );
+    assert!(
+        out.groups
+            .iter()
+            .all(|g| !g.features.contains_key("temporal"))
+    );
+}

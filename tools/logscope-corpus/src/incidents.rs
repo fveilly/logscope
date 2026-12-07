@@ -1,6 +1,7 @@
 //! The annotated incidents of the corpus (spec M0 and section 15.1): six Android and JSONL
 //! incidents from M0, then incidents in the M10 formats ([`servers`], [`media`],
-//! [`exports`], [`builds`]).
+//! [`exports`], [`builds`]): the development set. The M13 [`holdout`] set is kept apart: it
+//! is never used to tune profiles, weights or strategies (ADR-0060).
 //!
 //! Each incident combines deterministic background noise with injected events whose role
 //! (essential evidence, context, consequence, distractor) is annotated. The "naive" queries
@@ -16,6 +17,7 @@ use crate::render::Clock;
 
 mod builds;
 mod exports;
+mod holdout;
 mod media;
 mod servers;
 
@@ -761,5 +763,23 @@ pub fn all() -> Vec<Incident> {
         builds::ctest_expired_cert(),
         builds::junit_default_locale(),
         builds::cargo_json_patch_break(),
+        holdout::logcat_native_lib_crash(),
+        holdout::logcat_hdmi_no_audio(),
+        holdout::jsonl_retry_storm(),
+        holdout::jsonl_empty_search_index(),
+        holdout::syslog_disk_full(),
+        holdout::journald_nfs_backup(),
+        holdout::docker_worker_timeout(),
+        holdout::cri_gc_restart(),
+        holdout::libtest_missing_env(),
     ]
+}
+
+/// Holdout incidents have ids starting with `h`; development ones with `i`.
+pub fn split(id: &str) -> &'static str {
+    if id.starts_with('h') {
+        "holdout"
+    } else {
+        "development"
+    }
 }

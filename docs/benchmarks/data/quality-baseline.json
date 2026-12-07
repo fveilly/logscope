@@ -1,0 +1,3425 @@
+{
+  "schema_version": 1,
+  "scores": [
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 6102,
+      "estimated_tokens": 2194
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 11620,
+      "estimated_tokens": 4112
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 17065,
+      "estimated_tokens": 6007
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 8042,
+      "estimated_tokens": 3000
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 8045,
+      "estimated_tokens": 3000
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 8026,
+      "estimated_tokens": 2994
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 6720,
+      "estimated_tokens": 2559
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 12206,
+      "estimated_tokens": 4387
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3040,
+      "estimated_tokens": 1173
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3040,
+      "estimated_tokens": 1173
+    },
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3625,
+      "estimated_tokens": 1448
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 4527,
+      "estimated_tokens": 1669
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 3,
+      "components_in_top10": [
+        1,
+        2
+      ],
+      "total_bytes": 11530,
+      "estimated_tokens": 4083
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 16767,
+      "estimated_tokens": 5908
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 8196,
+      "estimated_tokens": 3051
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 33,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 178821,
+      "estimated_tokens": 62168
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 8890,
+      "estimated_tokens": 3281
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 9580,
+      "estimated_tokens": 3513
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 13424,
+      "estimated_tokens": 4794
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 4730,
+      "estimated_tokens": 1816
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 14620,
+      "estimated_tokens": 5193
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 23328,
+      "estimated_tokens": 8254
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 4430,
+      "estimated_tokens": 1637
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 9692,
+      "estimated_tokens": 3470
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 13204,
+      "estimated_tokens": 4721
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 10334,
+      "estimated_tokens": 3764
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 36,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 180208,
+      "estimated_tokens": 62864
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 13704,
+      "estimated_tokens": 4887
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 10141,
+      "estimated_tokens": 3700
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 11539,
+      "estimated_tokens": 4165
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 4500,
+      "estimated_tokens": 1740
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 12715,
+      "estimated_tokens": 4558
+    },
+    {
+      "incident": "h03-jsonl-retry-storm",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 26561,
+      "estimated_tokens": 9332
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5563,
+      "estimated_tokens": 2014
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 9677,
+      "estimated_tokens": 3465
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 13766,
+      "estimated_tokens": 4908
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 8722,
+      "estimated_tokens": 3227
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 6,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 29539,
+      "estimated_tokens": 10324
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 8673,
+      "estimated_tokens": 3210
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 4104,
+      "estimated_tokens": 1687
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 10263,
+      "estimated_tokens": 3740
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2629,
+      "estimated_tokens": 1036
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2629,
+      "estimated_tokens": 1036
+    },
+    {
+      "incident": "h04-jsonl-empty-search-index",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3214,
+      "estimated_tokens": 1311
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3628,
+      "estimated_tokens": 1369
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 9255,
+      "estimated_tokens": 3324
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 13592,
+      "estimated_tokens": 4849
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 8962,
+      "estimated_tokens": 3306
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 9837,
+      "estimated_tokens": 3598
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 8948,
+      "estimated_tokens": 3302
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3432,
+      "estimated_tokens": 1464
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11128,
+      "estimated_tokens": 4028
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4126,
+      "estimated_tokens": 1614
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 12821,
+      "estimated_tokens": 4592
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 10602,
+      "estimated_tokens": 3933
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 5104,
+      "estimated_tokens": 1861
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 8848,
+      "estimated_tokens": 3189
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 11817,
+      "estimated_tokens": 4258
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 9187,
+      "estimated_tokens": 3381
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 9501,
+      "estimated_tokens": 3486
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 9171,
+      "estimated_tokens": 3376
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 5181,
+      "estimated_tokens": 2046
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 10700,
+      "estimated_tokens": 3886
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 4339,
+      "estimated_tokens": 1686
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 10756,
+      "estimated_tokens": 3905
+    },
+    {
+      "incident": "h06-journald-nfs-backup",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 7648,
+      "estimated_tokens": 2868
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 3975,
+      "estimated_tokens": 1484
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        0,
+        0
+      ],
+      "total_bytes": 4474,
+      "estimated_tokens": 1731
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 9163,
+      "estimated_tokens": 3373
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 8258,
+      "estimated_tokens": 3072
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 11,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 93166,
+      "estimated_tokens": 31918
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 9212,
+      "estimated_tokens": 3390
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2933,
+      "estimated_tokens": 1298
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5621,
+      "estimated_tokens": 2193
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 3146,
+      "estimated_tokens": 1288
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 9599,
+      "estimated_tokens": 3518
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 6181,
+      "estimated_tokens": 2460
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 3337,
+      "estimated_tokens": 1272
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "components_in_top10": [
+        0,
+        0
+      ],
+      "total_bytes": 4346,
+      "estimated_tokens": 1689
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 8704,
+      "estimated_tokens": 3222
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3703,
+      "estimated_tokens": 1554
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3706,
+      "estimated_tokens": 1555
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3687,
+      "estimated_tokens": 1548
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2929,
+      "estimated_tokens": 1297
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 5711,
+      "estimated_tokens": 2223
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3285,
+      "estimated_tokens": 1334
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 9218,
+      "estimated_tokens": 3392
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 6188,
+      "estimated_tokens": 2462
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2564,
+      "estimated_tokens": 1014
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 1,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 9544,
+      "estimated_tokens": 3420
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 5143,
+      "estimated_tokens": 1773
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 6313,
+      "estimated_tokens": 2424
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 6316,
+      "estimated_tokens": 2424
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 6297,
+      "estimated_tokens": 2418
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 5162,
+      "estimated_tokens": 2040
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 11076,
+      "estimated_tokens": 4010
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4285,
+      "estimated_tokens": 1667
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3835,
+      "estimated_tokens": 1337
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4311,
+      "estimated_tokens": 1624
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 3,
+      "essential_total": 5,
+      "total_bytes": 6410,
+      "estimated_tokens": 2296
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 5,
+      "essential_total": 5,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 12158,
+      "estimated_tokens": 4292
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 5,
+      "essential_total": 5,
+      "total_bytes": 17822,
+      "estimated_tokens": 6260
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 3,
+      "essential_found": 4,
+      "essential_total": 5,
+      "total_bytes": 9453,
+      "estimated_tokens": 3390
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 32,
+      "essential_found": 5,
+      "essential_total": 5,
+      "total_bytes": 174015,
+      "estimated_tokens": 60484
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 5,
+      "total_bytes": 8444,
+      "estimated_tokens": 3054
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 5,
+      "total_bytes": 9364,
+      "estimated_tokens": 3360
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 5,
+      "essential_total": 5,
+      "total_bytes": 14094,
+      "estimated_tokens": 5017
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 5,
+      "total_bytes": 4840,
+      "estimated_tokens": 1852
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 5,
+      "total_bytes": 15456,
+      "estimated_tokens": 5471
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 3,
+      "essential_total": 5,
+      "total_bytes": 23651,
+      "estimated_tokens": 8361
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 4816,
+      "estimated_tokens": 1765
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 11750,
+      "estimated_tokens": 4156
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 16961,
+      "estimated_tokens": 5973
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 5989,
+      "estimated_tokens": 2235
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 5991,
+      "estimated_tokens": 2236
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 5978,
+      "estimated_tokens": 2232
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 5448,
+      "estimated_tokens": 2055
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 13727,
+      "estimated_tokens": 4895
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 4745,
+      "estimated_tokens": 1821
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 15020,
+      "estimated_tokens": 5326
+    },
+    {
+      "incident": "i02-drm-renewal",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 19029,
+      "estimated_tokens": 6821
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 4,
+      "total_bytes": 4516,
+      "estimated_tokens": 1665
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 4,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 11572,
+      "estimated_tokens": 4097
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 4,
+      "total_bytes": 17537,
+      "estimated_tokens": 6165
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 4,
+      "total_bytes": 11403,
+      "estimated_tokens": 4120
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 62,
+      "essential_found": 3,
+      "essential_total": 4,
+      "total_bytes": 251832,
+      "estimated_tokens": 88787
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 4,
+      "total_bytes": 11170,
+      "estimated_tokens": 4041
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 4,
+      "total_bytes": 8268,
+      "estimated_tokens": 3076
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 4,
+      "total_bytes": 13498,
+      "estimated_tokens": 4819
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 4,
+      "total_bytes": 4634,
+      "estimated_tokens": 1784
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 4,
+      "total_bytes": 14992,
+      "estimated_tokens": 5317
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 0,
+      "essential_total": 4,
+      "total_bytes": 20170,
+      "estimated_tokens": 7202
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 5127,
+      "estimated_tokens": 1868
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 11905,
+      "estimated_tokens": 4207
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 16558,
+      "estimated_tokens": 5838
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 5048,
+      "estimated_tokens": 2001
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 5051,
+      "estimated_tokens": 2003
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 5032,
+      "estimated_tokens": 1997
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 4717,
+      "estimated_tokens": 1892
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 13112,
+      "estimated_tokens": 4690
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 4044,
+      "estimated_tokens": 1587
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 14050,
+      "estimated_tokens": 5002
+    },
+    {
+      "incident": "i04-hbbtv-info-only",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 19060,
+      "estimated_tokens": 6831
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3448,
+      "estimated_tokens": 1309
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        1,
+        1
+      ],
+      "total_bytes": 11168,
+      "estimated_tokens": 3962
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 16086,
+      "estimated_tokens": 5681
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 7583,
+      "estimated_tokens": 2847
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 7,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 44956,
+      "estimated_tokens": 15542
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 7604,
+      "estimated_tokens": 2854
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 4020,
+      "estimated_tokens": 1658
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 11753,
+      "estimated_tokens": 4237
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2853,
+      "estimated_tokens": 1111
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2853,
+      "estimated_tokens": 1111
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3437,
+      "estimated_tokens": 1385
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 3834,
+      "estimated_tokens": 1438
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 9194,
+      "estimated_tokens": 3304
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 13043,
+      "estimated_tokens": 4666
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 11608,
+      "estimated_tokens": 4188
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 35,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 184299,
+      "estimated_tokens": 64154
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 19153,
+      "estimated_tokens": 6704
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 10714,
+      "estimated_tokens": 3891
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11268,
+      "estimated_tokens": 4075
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4651,
+      "estimated_tokens": 1789
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 12729,
+      "estimated_tokens": 4561
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 6,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 25823,
+      "estimated_tokens": 9086
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 5301,
+      "estimated_tokens": 1926
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 3,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 9380,
+      "estimated_tokens": 3366
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 12905,
+      "estimated_tokens": 4620
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 13898,
+      "estimated_tokens": 4951
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 11,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 89161,
+      "estimated_tokens": 30583
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 13948,
+      "estimated_tokens": 4968
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 3429,
+      "estimated_tokens": 1463
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 3,
+      "total_bytes": 10835,
+      "estimated_tokens": 3931
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 3618,
+      "estimated_tokens": 1445
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 12163,
+      "estimated_tokens": 4374
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 6341,
+      "estimated_tokens": 2513
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 7696,
+      "estimated_tokens": 2725
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 3,
+      "essential_total": 3,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 9159,
+      "estimated_tokens": 3292
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 14333,
+      "estimated_tokens": 5096
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 5512,
+      "estimated_tokens": 2156
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 5515,
+      "estimated_tokens": 2157
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 5496,
+      "estimated_tokens": 2151
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 5506,
+      "estimated_tokens": 2154
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 3,
+      "essential_total": 3,
+      "total_bytes": 10910,
+      "estimated_tokens": 3956
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 3,
+      "total_bytes": 4299,
+      "estimated_tokens": 1672
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 13475,
+      "estimated_tokens": 4811
+    },
+    {
+      "incident": "i08-journald-restart-loop",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 3,
+      "total_bytes": 10047,
+      "estimated_tokens": 3667
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5785,
+      "estimated_tokens": 2088
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        0,
+        0
+      ],
+      "total_bytes": 3071,
+      "estimated_tokens": 1263
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 10260,
+      "estimated_tokens": 3739
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 7854,
+      "estimated_tokens": 2938
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 12398,
+      "estimated_tokens": 4453
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 7771,
+      "estimated_tokens": 2910
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2935,
+      "estimated_tokens": 1299
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 3656,
+      "estimated_tokens": 1538
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 1774,
+      "estimated_tokens": 752
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 1774,
+      "estimated_tokens": 752
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2356,
+      "estimated_tokens": 1026
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 4936,
+      "estimated_tokens": 1805
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        0,
+        0
+      ],
+      "total_bytes": 6782,
+      "estimated_tokens": 2501
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11106,
+      "estimated_tokens": 4022
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 17844,
+      "estimated_tokens": 6268
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 9,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 77661,
+      "estimated_tokens": 26587
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 17250,
+      "estimated_tokens": 6068
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2929,
+      "estimated_tokens": 1297
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 9172,
+      "estimated_tokens": 3377
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 5511,
+      "estimated_tokens": 2077
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 12675,
+      "estimated_tokens": 4545
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 11592,
+      "estimated_tokens": 4264
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 4846,
+      "estimated_tokens": 1775
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 10184,
+      "estimated_tokens": 3635
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 14287,
+      "estimated_tokens": 5082
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 9979,
+      "estimated_tokens": 3646
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 5,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 19090,
+      "estimated_tokens": 6763
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 9750,
+      "estimated_tokens": 3569
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 9662,
+      "estimated_tokens": 3540
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11786,
+      "estimated_tokens": 4248
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4437,
+      "estimated_tokens": 1718
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 14382,
+      "estimated_tokens": 5113
+    },
+    {
+      "incident": "i11-chromium-gpu-crash",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 7253,
+      "estimated_tokens": 2737
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 1951,
+      "estimated_tokens": 810
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 8545,
+      "estimated_tokens": 3087
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3362,
+      "estimated_tokens": 1180
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 4738,
+      "estimated_tokens": 1899
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 4741,
+      "estimated_tokens": 1899
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 4722,
+      "estimated_tokens": 1893
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 3209,
+      "estimated_tokens": 1390
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 9270,
+      "estimated_tokens": 3409
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2867,
+      "estimated_tokens": 1195
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2415,
+      "estimated_tokens": 865
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4772,
+      "estimated_tokens": 1859
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 1734,
+      "estimated_tokens": 738
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 1,
+      "components_in_top10": [
+        1,
+        1
+      ],
+      "total_bytes": 2618,
+      "estimated_tokens": 1113
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2152,
+      "estimated_tokens": 779
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 8020,
+      "estimated_tokens": 2994
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 6,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 32555,
+      "estimated_tokens": 11331
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 8005,
+      "estimated_tokens": 2987
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2992,
+      "estimated_tokens": 1318
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3203,
+      "estimated_tokens": 1388
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 1831,
+      "estimated_tokens": 771
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 1831,
+      "estimated_tokens": 771
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2413,
+      "estimated_tokens": 1045
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 4362,
+      "estimated_tokens": 1614
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 1,
+      "components_in_top10": [
+        1,
+        1
+      ],
+      "total_bytes": 9567,
+      "estimated_tokens": 3429
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 12141,
+      "estimated_tokens": 4367
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 6163,
+      "estimated_tokens": 2374
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 6166,
+      "estimated_tokens": 2374
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 6147,
+      "estimated_tokens": 2368
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 5394,
+      "estimated_tokens": 2117
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 10498,
+      "estimated_tokens": 3818
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 9590,
+      "estimated_tokens": 3436
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 11338,
+      "estimated_tokens": 4099
+    },
+    {
+      "incident": "i14-winevt-service-logon",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 6592,
+      "estimated_tokens": 2516
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5518,
+      "estimated_tokens": 1999
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "components_in_top10": [
+        3,
+        3
+      ],
+      "total_bytes": 9121,
+      "estimated_tokens": 3280
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11875,
+      "estimated_tokens": 4278
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 13562,
+      "estimated_tokens": 4839
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 9,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 65954,
+      "estimated_tokens": 22686
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 13766,
+      "estimated_tokens": 4908
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 13551,
+      "estimated_tokens": 4835
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11535,
+      "estimated_tokens": 4164
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 5033,
+      "estimated_tokens": 1917
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 11651,
+      "estimated_tokens": 4203
+    },
+    {
+      "incident": "i15-winevt-json-sql-log-full",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 13894,
+      "estimated_tokens": 4950
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4500,
+      "estimated_tokens": 1659
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 8288,
+      "estimated_tokens": 3001
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 11304,
+      "estimated_tokens": 4086
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 12913,
+      "estimated_tokens": 4623
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 18,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 140191,
+      "estimated_tokens": 48110
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 13918,
+      "estimated_tokens": 4958
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 12910,
+      "estimated_tokens": 4622
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 10946,
+      "estimated_tokens": 3967
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 6081,
+      "estimated_tokens": 2266
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 11821,
+      "estimated_tokens": 4258
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 10583,
+      "estimated_tokens": 3846
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2246,
+      "estimated_tokens": 908
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 1,
+      "components_in_top10": [
+        1,
+        1
+      ],
+      "total_bytes": 8410,
+      "estimated_tokens": 3043
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 3756,
+      "estimated_tokens": 1311
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3921,
+      "estimated_tokens": 1626
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3924,
+      "estimated_tokens": 1626
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3905,
+      "estimated_tokens": 1620
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3504,
+      "estimated_tokens": 1488
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 9481,
+      "estimated_tokens": 3480
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3507,
+      "estimated_tokens": 1408
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3057,
+      "estimated_tokens": 1078
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 5,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4613,
+      "estimated_tokens": 1805
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2674,
+      "estimated_tokens": 1051
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 1,
+      "components_in_top10": [
+        5,
+        5
+      ],
+      "total_bytes": 10358,
+      "estimated_tokens": 3692
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 5458,
+      "estimated_tokens": 1878
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 8285,
+      "estimated_tokens": 3081
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 8288,
+      "estimated_tokens": 3082
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 8269,
+      "estimated_tokens": 3075
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 6499,
+      "estimated_tokens": 2486
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 11971,
+      "estimated_tokens": 4310
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4476,
+      "estimated_tokens": 1731
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4026,
+      "estimated_tokens": 1401
+    },
+    {
+      "incident": "i18-libtest-port-in-use",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4695,
+      "estimated_tokens": 1753
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 2327,
+      "estimated_tokens": 935
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 1,
+      "components_in_top10": [
+        2,
+        2
+      ],
+      "total_bytes": 8588,
+      "estimated_tokens": 3102
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4999,
+      "estimated_tokens": 1725
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 5233,
+      "estimated_tokens": 2063
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 5236,
+      "estimated_tokens": 2064
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 5217,
+      "estimated_tokens": 2058
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4039,
+      "estimated_tokens": 1666
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 10147,
+      "estimated_tokens": 3701
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 4076,
+      "estimated_tokens": 1597
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 0,
+      "essential_total": 1,
+      "total_bytes": 3626,
+      "estimated_tokens": 1267
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 1,
+      "total_bytes": 4434,
+      "estimated_tokens": 1665
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 1803,
+      "estimated_tokens": 761
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        1,
+        1
+      ],
+      "total_bytes": 5953,
+      "estimated_tokens": 2224
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 2423,
+      "estimated_tokens": 867
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 6712,
+      "estimated_tokens": 2557
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 6715,
+      "estimated_tokens": 2557
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 6696,
+      "estimated_tokens": 2550
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4384,
+      "estimated_tokens": 1781
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 8608,
+      "estimated_tokens": 3189
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 5553,
+      "estimated_tokens": 2091
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 4091,
+      "estimated_tokens": 1423
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5578,
+      "estimated_tokens": 2047
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "anomalies",
+      "calls": 2,
+      "essential_found": 0,
+      "essential_total": 2,
+      "total_bytes": 2414,
+      "estimated_tokens": 964
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "rank-evidence",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "components_in_top10": [
+        1,
+        1
+      ],
+      "total_bytes": 10837,
+      "estimated_tokens": 3851
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "rank-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5533,
+      "estimated_tokens": 1902
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "same-queries",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 10084,
+      "estimated_tokens": 3680
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "calls": 4,
+      "essential_found": 2,
+      "essential_total": 2,
+      "total_bytes": 12118,
+      "estimated_tokens": 4357
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "same-queries-file",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 9423,
+      "estimated_tokens": 3459
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 5766,
+      "estimated_tokens": 2241
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "symptom-rank",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 12912,
+      "estimated_tokens": 4623
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "symptom-related",
+      "calls": 3,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4678,
+      "estimated_tokens": 1798
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 4230,
+      "estimated_tokens": 1468
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "strategy": "symptom-window",
+      "calls": 4,
+      "essential_found": 1,
+      "essential_total": 2,
+      "total_bytes": 3862,
+      "estimated_tokens": 1474
+    }
+  ]
+}

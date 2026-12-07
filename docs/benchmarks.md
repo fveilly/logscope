@@ -21,9 +21,16 @@ This document defines how LogScope measurements are produced and published (spec
 - `corpus/fetch-loghub.sh` (or `.ps1`) downloads the loghub 2k samples of 16 systems (https://github.com/logpai/loghub) into `corpus/external/loghub`, never committed, and checks `corpus/loghub.sha256`. The fetched `LICENSE` notice applies: research use, cite the loghub paper.
 - `logscope-corpus loghub-eval` measures field extraction, grouping against the ground-truth templates and alert ranking ([first report](benchmarks/2026-11-30-loghub-real-logs.md), ADR-0013).
 
-### Known limits of the M0 corpus
+### Development and holdout sets
 
-- Synthetic incidents written by the author of the naive queries (six from M0; fifteen in M10 formats, [ADR-0039](adr/0039-m10-server-container-incidents.md) to [ADR-0042](adr/0042-m10-build-test-incidents.md)): an accepted design bias. Reports before M10 cover the first six. Quality targets stay indicative until the conditions of spec section 15.1 are met (at least 25 incidents, at least 30 % from anonymised real captures, a separate validation set).
+- **Development:** 21 incidents, `i01` to `i21`: six from M0 and fifteen in the M10 formats ([ADR-0039](adr/0039-m10-server-container-incidents.md) to [ADR-0042](adr/0042-m10-build-test-incidents.md)). Profiles and weights were calibrated on them. Reports before M13 cover the first six.
+- **Holdout:** 9 incidents, `h01` to `h09`, written after the freeze and never used to tune profiles, weights, budgets or strategies ([ADR-0060](adr/0060-holdout-corpus-and-quality-baseline.md)). An incident used for tuning moves to the development set and is replaced.
+- The `split` field of each annotation says which set an incident belongs to.
+
+### Known limits of the corpus
+
+- All incidents are synthetic and written by the author of the naive queries: an accepted design bias, which the holdout does not remove.
+- No incident comes from an anonymised real capture, so the condition of spec section 15.1 (at least 30 %) is not met and the quality targets stay indicative.
 - The noise is stationary (no regime change); activity anomalies will be covered in M7.
 
 ## Baselines
@@ -36,6 +43,7 @@ This document defines how LogScope measurements are produced and published (spec
 
 | MCP slice (M3.5, M4) | `logscope-corpus bench-mcp` | Scripted investigations through `logscope mcp`, several fixed strategies per incident (file and relevance order, component ranking then evidence): calls, bytes and estimated tokens returned, essential evidence surfaced by any response, component recall@10 |
 | Token estimator (M5) | `logscope-corpus token-samples`, then `calibrate-tokens` | Representative rendered outputs; once their `tokens` are filled with a real tokenizer: underestimates, estimate/real ratios per output kind, safe bytes per token |
+| Quality check (M13) | `logscope-corpus quality` | Totals of a `bench-mcp` report per split and strategy, with a 95 % Wilson interval; fails on a regression against `docs/benchmarks/data/quality-baseline.json` (fewer essential lines or relevant components per incident and strategy, more than 10 % more bytes, a missing row) |
 | Live Claude Code runs (M3.5) | `logscope-corpus agentic-prompts`, then `agentic-report` | See [agentic-protocol.md](benchmarks/agentic-protocol.md): tool calls, tool result bytes, model usage, direct log reads, evidence cited, hand-graded diagnosis |
 
 The naive queries are derived from the wording of the question only (`naive_queries` field of the annotations). The 30,000-character window approximates the output truncation of Claude Code's Bash tool; it is not a measurement of the client. "Rough tokens" (bytes/4) are not a tokenizer measurement.
@@ -55,4 +63,16 @@ cargo build --release -p logscope-corpus -p fixture-cmd
 ./target/release/logscope-corpus baseline-commands --fixture ./target/release/fixture-cmd --grep "$(command -v grep)" --runs 3 --machine "<description>"
 cargo build --release -p logscope-cli
 ./target/release/logscope-corpus bench-mcp --logscope ./target/release/logscope --machine "<description>"
+```
+
+The quality benchmark in one command, as CI runs it on Linux ([latest report](benchmarks/2026-12-07-m13-windows-quality.md)):
+
+```bash
+bash docs/benchmarks/scripts/quality.sh "<description>"
+```
+
+After a reviewed change of results, write the new baseline in the same commit:
+
+```bash
+./target/release/logscope-corpus quality --report bench-out/quality-mcp.json --update
 ```

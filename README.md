@@ -40,6 +40,7 @@ Measured on the project's reproducible corpus of six incidents, which holds 19 "
 
 - They come from one Windows desktop (Ryzen 7 7800X3D), not the Linux reference machine.
 - The six incidents are synthetic and written by the author, and the investigations are scripted query strategies, not live assistant sessions.
+- The result does not carry over to every format. On all 30 incidents of the corpus, the same strategy finds 76 % of the essential lines on the development set and 75 % on nine incidents held out from tuning ([report](docs/benchmarks/2026-12-07-m13-windows-quality.md)).
 - Runs with Claude Code itself are specified ([protocol](docs/benchmarks/agentic-protocol.md)) but not done yet.
 
 ## Quick start

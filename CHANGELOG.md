@@ -6,6 +6,10 @@ No version has been released yet. The entries below cover the development toward
 
 ## Unreleased
 
+### Fixed
+
+- **Ranking with an anchor without timestamp:** `rank` and MCP `rank_components` failed with `CLOCK_UNALIGNED` when an anchor came from an output without timestamps (build and test outputs, FFmpeg). They now keep the anchor's identifiers, leave time proximity out and say so in a warning ([ADR-0060](docs/adr/0060-holdout-corpus-and-quality-baseline.md)).
+
 ### Changed
 
 - **Live session JSON:** `logscope adb|live status|mark|stop|purge --json` now name their version field `schema_version`, like every other command. They used `output_schema_version` before. The CLI JSON schema version stays 1, since no release used the old name.
@@ -17,6 +21,7 @@ No version has been released yet. The entries below cover the development toward
 - The repository is a Claude Code plugin marketplace (`claude plugin marketplace add thehiddenworkshop/logscope`) ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
 - Release archives now include third-party license notices and a CycloneDX SBOM. Releases list every file in `SHA256SUMS`, and tags must match the plugin version. The update policy is written ([ADR-0057](docs/adr/0057-release-files-and-update-policy.md)).
 - User guide, extension guide, API reference generated from the binary and checked by the tests, Android and non-Android examples, and this changelog ([ADR-0059](docs/adr/0059-user-docs-and-versioned-api.md)).
+- Nine holdout incidents never used for tuning, a quality check against a committed baseline run in CI, and a report of regressions and limitations ([ADR-0060](docs/adr/0060-holdout-corpus-and-quality-baseline.md)).
 
 **Live sessions (M12, M12.1):**
 - `logscope adb devices|dump|follow` for Android devices (read-only) ([ADR-0048](docs/adr/0048-read-only-adb-source.md), [ADR-0049](docs/adr/0049-live-adb-spool.md)).

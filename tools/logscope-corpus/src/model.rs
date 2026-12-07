@@ -88,6 +88,8 @@ pub struct Evidence {
 #[derive(Debug, Clone, Serialize)]
 pub struct Annotation {
     pub id: String,
+    /// `development` or `holdout` (ADR-0060).
+    pub split: String,
     pub title: String,
     pub format: String,
     pub log_file: String,

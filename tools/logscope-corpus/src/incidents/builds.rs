@@ -11,18 +11,23 @@ use crate::rng::Rng;
 
 /// Output without timestamps, record after record.
 #[derive(Default)]
-struct Out {
-    s: Script,
+pub(super) struct Out {
+    pub(super) s: Script,
     t: u64,
 }
 
 impl Out {
-    fn line(&mut self, component: &str, text: impl Into<String>, ann: Option<(Role, &str)>) {
+    pub(super) fn line(
+        &mut self,
+        component: &str,
+        text: impl Into<String>,
+        ann: Option<(Role, &str)>,
+    ) {
         self.t += 1;
         self.s.line(self.t, component, text, ann);
     }
 
-    fn lines(&mut self, lines: &[&str]) {
+    pub(super) fn lines(&mut self, lines: &[&str]) {
         for line in lines {
             self.line("", *line, None);
         }

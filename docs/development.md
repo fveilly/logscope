@@ -48,6 +48,8 @@ cargo run --release -p logscope-corpus -- generate --noise-mib 100
 
 Generated logs go to `corpus/generated/logs/`; annotations, which must never be given to the system under test, go to `corpus/generated/annotations/`. See [docs/benchmarks.md](benchmarks.md).
 
+Quality benchmark: `bash docs/benchmarks/scripts/quality.sh "<machine>"` replays the scripted investigations of every incident and fails on a regression against `docs/benchmarks/data/quality-baseline.json`. CI runs it. The holdout incidents (`h01` to `h09`) must never be used to tune profiles, weights, budgets or strategies ([ADR-0060](adr/0060-holdout-corpus-and-quality-baseline.md)).
+
 Real logs: `sh corpus/fetch-loghub.sh` (or `corpus/fetch-loghub.ps1`) downloads the loghub 2k samples of 16 systems into `corpus/external/loghub` (not committed; research use, see the fetched `LICENSE`), then `cargo run --release -p logscope-corpus -- loghub-eval` measures parsing and grouping against their ground truth ([ADR-0013](adr/0013-real-log-evaluation.md)).
 
 ## MCP server and Claude Code plugin

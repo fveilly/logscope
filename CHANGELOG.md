@@ -1,0 +1,52 @@
+# Changelog
+
+Notable changes to LogScope. Versions follow Semantic Versioning; incompatible changes to the command line, the JSON outputs, the MCP tools or the configuration are listed under "Changed" or "Removed", with the schema version they bump ([docs/api.md](docs/api.md)). Each entry links to the decision record that explains it.
+
+No version has been released yet. The entries below cover the development towards 1.0, milestone by milestone (spec section 16).
+
+## Unreleased
+
+### Changed
+
+- **Live session JSON:** `logscope adb|live status|mark|stop|purge --json` now name their version field `schema_version`, like every other command. They used `output_schema_version` before. The CLI JSON schema version stays 1, since no release used the old name.
+
+### Added
+
+**Hardening and distribution (M13):**
+- `logscope purge`: lists, then with `--yes` removes, everything LogScope stored for the user. Added with an uninstall procedure ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
+- The repository is a Claude Code plugin marketplace (`claude plugin marketplace add thehiddenworkshop/logscope`) ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
+- Release archives now include third-party license notices and a CycloneDX SBOM. Releases list every file in `SHA256SUMS`, and tags must match the plugin version. The update policy is written ([ADR-0057](docs/adr/0057-release-files-and-update-policy.md)).
+- User guide, extension guide, API reference generated from the binary and checked by the tests, Android and non-Android examples, and this changelog ([ADR-0059](docs/adr/0059-user-docs-and-versioned-api.md)).
+
+**Live sessions (M12, M12.1):**
+- `logscope adb devices|dump|follow` for Android devices (read-only) ([ADR-0048](docs/adr/0048-read-only-adb-source.md), [ADR-0049](docs/adr/0049-live-adb-spool.md)).
+- `logscope live file|journal|run|ssh|source`: follow a file, the local journal, a long-running command, or a remote file or journal over the system OpenSSH client ([ADR-0053](docs/adr/0053-long-running-jobs.md), [ADR-0055](docs/adr/0055-ssh-live-source.md)).
+- Common to every session: rotating segments, markers, snapshots, capture gaps and incremental indexing ([ADR-0050](docs/adr/0050-live-snapshots-and-incremental-indexing.md)).
+- Opt-in MCP tools `adb_live` and `source_live`.
+
+**Source code awareness (M11):** `logscope code` and `inspect view=source` find the statements that may have written a message, with a confidence level and the Git revision ([ADR-0043](docs/adr/0043-source-code-literal-search.md) to [ADR-0047](docs/adr/0047-rust-logging-statements.md)).
+
+**Formats (M10):** journald, syslog, Chromium, FFmpeg (with progress), Docker json-file, Kubernetes CRI, Windows event exports, OpenTelemetry logs, compiler diagnostics (GCC, Clang, MSVC, javac, Gradle, Kotlin), Cargo JSON, CMake and Ninja, libtest, CTest and JUnit reports. Also mapping files for line formats without code ([ADR-0027](docs/adr/0027-journald-and-syslog-backends.md) to [ADR-0042](docs/adr/0042-m10-build-test-incidents.md)).
+
+**Several sources (M9):** `logscope compare` (a good run against a failing one) and `logscope merge` (several sources on one timeline, with clock alignment) ([ADR-0025](docs/adr/0025-run-comparison.md), [ADR-0026](docs/adr/0026-merged-timeline-and-clock-alignment.md)).
+
+**Large volumes (M8, M8.1):** mapped index files, builds spilled to disk, an index cache with quota and retention, a bounded wrapper output, `logscope stats` and `logscope hook explain` ([ADR-0022](docs/adr/0022-mapped-index-and-bounded-memory.md) to [ADR-0024](docs/adr/0024-output-economy-and-hook-ergonomics.md)).
+
+**Analytics (M7):** `activity`, `anomalies` and `related`; broken sequences, metrics and critical transitions in timeline summaries ([ADR-0018](docs/adr/0018-activity-anomalies.md) to [ADR-0020](docs/adr/0020-sequences-metrics-transitions.md)).
+
+**Claude Code integration (M3.5 to M6.2):**
+- The MCP server with eight tools, and the `investigate` Skill ([ADR-0015](docs/adr/0015-mcp-surface-and-packaging.md)).
+- `logscope run` command capture ([ADR-0014](docs/adr/0014-command-capture.md)).
+- Opt-in hooks ([ADR-0016](docs/adr/0016-transparent-capture-hooks.md)).
+- Windows support ([ADR-0017](docs/adr/0017-windows-support.md)).
+- Linux and Windows release archives.
+
+**Engine (M0 to M5):** lossless ingestion, logcat, JSON Lines and text backends, a columnar index, search, relevance ranking with profiles, compact timelines, output budgets and redaction ([ADR-0001](docs/adr/0001-separation-of-concerns.md) to [ADR-0013](docs/adr/0013-real-log-evaluation.md)).
+
+### Fixed
+
+- **Privacy audit (M13):** run conditions and live marker labels are now redacted. A `LOGSCOPE_HOME` outside the profile is made private on Windows, the Unix cache directory is created only after the state directory is private, and live sessions have a retention ([ADR-0054](docs/adr/0054-privacy-audit.md)).
+- **Hardening (M13):**
+  - a forged session journal can no longer make a snapshot copy files from outside its session;
+  - a session that fails on its spool is recorded as failed;
+  - a session given up on an error stops its program ([ADR-0056](docs/adr/0056-hardening-tests.md)).

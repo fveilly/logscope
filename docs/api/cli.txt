@@ -1,0 +1,887 @@
+$ logscope --help
+Context-efficient log and command output investigation engine
+
+Usage: logscope <COMMAND>
+
+Commands:
+  overview   Summary of a log file: format, time coverage, severities, top components
+  search     Search events with structured filters and terms; paginated and bounded
+  evidence   Exact original lines of events, with surrounding context
+  rank       Ranks components (or processes) by relevance to symptoms, profiles and anchors
+  timeline   Time window around anchor events: raw, compact (grouped) or summary
+  activity   Time histogram of a source (or of some components), with ASCII bars
+  anomalies  Activity anomalies (bursts, rate changes, silences, new patterns) with evidence
+  related    Events sharing identifiers (session, request, segment ids...) with anchor events
+  compare    Compares a baseline (good run, capture before) with a target (failing run, capture after): new, missing, more and fewer patterns, changed components
+  merge      One timeline of several sources, their clocks aligned by offset, event pairs, UTC or shared identifiers; unaligned sources are reported, never interleaved
+  code       Code statements that may have written a log message (with confidence and Git revision), or lines holding a literal: references and one-line excerpts
+  profiles   Lists the available domain profiles
+  formats    Formats: the built-in ones and the mapping files, with the trust of project mapping files (`trust`, `untrust`)
+  run        Runs a command, captures stdout and stderr, prints a bounded preview; exits with the command's code (125/126/127: wrapper failure, not executable, not found)
+  adb        Android devices (read-only): the attached devices, and a dump of one device's log buffers captured like `run`, with its properties as conditions
+  live       Live sessions following a file or the local journal into a segmented, rotating spool, and the commands on any session (mark, stop, status, snapshot, purge)
+  captures   Captures of the project: list, status, purge
+  cache      Persisted index cache: status, purge
+  purge      Removes what LogScope stored for the user (registry, captures, live sessions, index cache), before an uninstall. Lists it; `--yes` removes it
+  stats      Bytes captured, printed and delivered by the wrapper, the hooks and the investigations of the project (local registry only; estimates, not a bill)
+  hook       Claude Code hook handler (reads the event on stdin); inert unless `[capture] transparent_mode` is `observe` or `wrap`
+  config     Configuration helpers
+  mcp        Serves the MCP protocol on stdin/stdout (diagnostics go to stderr)
+  version    Prints the version
+  help       Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version
+
+$ logscope overview --help
+Summary of a log file: format, time coverage, severities, top components
+
+Usage: logscope overview [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>       Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache                 Neither read nor write the persistent index cache
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+      --top <TOP>                Number of components listed [default: 20]
+  -h, --help                     Print help
+
+$ logscope search --help
+Search events with structured filters and terms; paginated and bounded
+
+Usage: logscope search [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>
+          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>
+          Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache
+          Neither read nor write the persistent index cache
+      --json
+          Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>
+          Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>
+          Lower or set the output token budget (capped by policy)
+  -t, --term <TERMS>
+          Term to search for (repeatable; any term matches unless --all)
+      --all
+          Require every term
+      --regex
+          Treat terms as regular expressions
+      --case-sensitive
+          
+      --raw
+          Match terms against the whole raw record (same as `--target raw`)
+      --target <TARGET>
+          What terms match: message_or_component (default), message, component or raw [possible values: message_or_component, message, component, raw]
+      --sort <SORT>
+          Result order: file (default) or relevance [default: file] [possible values: file, relevance]
+  -c, --component <COMPONENTS>
+          Only these components (repeatable, exact name)
+      --exclude-component <EXCLUDE_COMPONENTS>
+          
+      --severity-min <SEVERITY_MIN>
+          Minimum severity: trace, debug, info, warn, error, fatal
+      --pid <PIDS>
+          
+      --tid <TIDS>
+          
+      --attr <KEY=VALUE>
+          Attribute filter KEY=VALUE (repeatable, exact match)
+      --around <AROUND>
+          Anchor event for a time window (`<snapshot>:<offset>`)
+      --before <BEFORE>
+          Window before the anchor (`500ms`, `10s`, `2m`) [default: 0]
+      --after <AFTER>
+          Window after the anchor [default: 0]
+      --limit <LIMIT>
+          Page size (1 to 100) [default: 30]
+      --cursor <CURSOR>
+          Cursor returned by the previous page
+      --query <FILE>
+          Read the whole QuerySpec as JSON from this file (`-` for stdin) instead of flags
+  -h, --help
+          Print help
+
+$ logscope evidence --help
+Exact original lines of events, with surrounding context
+
+Usage: logscope evidence [OPTIONS] --event <EVENTS> <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>       Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache                 Neither read nor write the persistent index cache
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+  -e, --event <EVENTS>           Event id (repeatable, at most 20)
+      --context-lines <CONTEXT>  Context lines before and after each event (at most 50) [default: 3]
+  -h, --help                     Print help
+
+$ logscope rank --help
+Ranks components (or processes) by relevance to symptoms, profiles and anchors
+
+Usage: logscope rank [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>       Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache                 Neither read nor write the persistent index cache
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+  -t, --terms <TERMS>            Symptom or keyword (repeatable or comma-separated; literal, case-insensitive)
+  -p, --profile <PROFILES>       Profile id (repeatable or comma-separated); see `logscope profiles`
+      --anchor <ANCHORS>         Event id known to be part of the incident (repeatable)
+      --window <WINDOW>          Half-width of the window around each anchor (`500ms`, `10s`, `2m`) [default: 30s]
+      --by <GROUP_BY>            Rank components or processes [default: component] [possible values: component, pid]
+      --top <TOP>                Number of groups returned (1 to 50) [default: 12]
+      --no-explore               No exploratory reserve for candidates unknown to the profiles
+  -h, --help                     Print help
+
+$ logscope timeline --help
+Time window around anchor events: raw, compact (grouped) or summary
+
+Usage: logscope timeline [OPTIONS] --anchor <ANCHORS> <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>
+          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>
+          Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache
+          Neither read nor write the persistent index cache
+      --json
+          Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>
+          Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>
+          Lower or set the output token budget (capped by policy)
+      --anchor <ANCHORS>
+          Anchor event id (repeatable, 1 to 10, same clock)
+      --before <BEFORE>
+          Window before the earliest anchor (`500ms`, `10s`, `2m`) [default: 30s]
+      --after <AFTER>
+          Window after the latest anchor [default: 10s]
+      --mode <MODE>
+          raw (every event), compact (repetitions grouped) or summary (aggregates) [default: compact] [possible values: raw, compact, summary]
+  -t, --term <TERMS>
+          Only events matching one of these terms (message or component)
+      --regex
+          
+  -c, --component <COMPONENTS>
+          
+      --exclude-component <EXCLUDE_COMPONENTS>
+          
+      --severity-min <SEVERITY_MIN>
+          
+  -p, --profile <PROFILES>
+          Profiles whose metrics and transitions the summary extracts (all by default)
+      --max-gap <MAX_GAP>
+          Largest gap between two grouped occurrences [default: 10s]
+      --limit <LIMIT>
+          Entries per page (1 to 100) [default: 30]
+      --cursor <CURSOR>
+          
+  -h, --help
+          Print help
+
+$ logscope activity --help
+Time histogram of a source (or of some components), with ASCII bars
+
+Usage: logscope activity [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>       Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache                 Neither read nor write the persistent index cache
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+  -c, --component <COMPONENTS>   Only these components (repeatable, exact name)
+      --buckets <BUCKETS>        Number of time buckets (10 to 500); the width is rounded to 1, 2, 5, 10, 15, 30... [default: 60]
+  -h, --help                     Print help
+
+$ logscope anomalies --help
+Activity anomalies (bursts, rate changes, silences, new patterns) with evidence
+
+Usage: logscope anomalies [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>       Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache                 Neither read nor write the persistent index cache
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+      --buckets <BUCKETS>        Number of time buckets (10 to 500) [default: 60]
+  -h, --help                     Print help
+
+$ logscope related --help
+Events sharing identifiers (session, request, segment ids...) with anchor events
+
+Usage: logscope related [OPTIONS] --anchor <ANCHORS> <FILE>
+
+Arguments:
+  <FILE>  Log file to analyse
+
+Options:
+      --format <FORMAT>          Format id (text, logcat, jsonl); detected from the content when omitted
+      --option <KEY=VALUE>       Parser option as KEY=VALUE (repeatable), for example `--option group=none`
+      --no-cache                 Neither read nor write the persistent index cache
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+      --anchor <ANCHORS>         Event to expand from (`<snapshot>:<offset>`, repeatable, at most 10)
+      --depth <DEPTH>            1: identifiers of the anchors; 2: also those of the related events [default: 1]
+      --limit <LIMIT>            Events listed (1 to 100) [default: 30]
+  -h, --help                     Print help
+
+$ logscope compare --help
+Compares a baseline (good run, capture before) with a target (failing run, capture after): new, missing, more and fewer patterns, changed components
+
+Usage: logscope compare [OPTIONS] <BASELINE> <TARGET>
+
+Arguments:
+  <BASELINE>  Baseline: the good run, or the capture before a fix (a file, `cap_<id>` for its stdout or `cap_<id>:stderr`)
+  <TARGET>    Target: the failing run, or the capture after
+
+Options:
+      --format <FORMAT>              Format id of both sources; detected from the content when omitted
+      --no-cache                     Neither read nor write the persistent index cache
+      --json                         Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>        Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>      Lower or set the output token budget (capped by policy)
+  -c, --component <COMPONENTS>       Only these components, on both sides (repeatable, exact name)
+      --severity-min <SEVERITY_MIN>  Minimum severity on both sides: trace, debug, info, warn, error, fatal
+  -t, --term <TERMS>                 Only events matching one of these terms, on both sides (repeatable)
+      --limit <LIMIT>                Changes listed (1 to 100) [default: 20]
+  -h, --help                         Print help
+
+$ logscope merge --help
+One timeline of several sources, their clocks aligned by offset, event pairs, UTC or shared identifiers; unaligned sources are reported, never interleaved
+
+Usage: logscope merge [OPTIONS] <SOURCES> <SOURCES>...
+
+Arguments:
+  <SOURCES> <SOURCES>...  Two to eight files or captures (`cap_<id>`, `cap_<id>:stderr`); the first one sets the time axis
+
+Options:
+      --format <FORMAT>              Format id of every source; detected from the content when omitted
+      --no-cache                     
+      --json                         Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>        Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>      Lower or set the output token budget (capped by policy)
+      --offset <OFFSETS>             Offset added to a source's times: `2=+3.2s`, `3=-500ms` (sources numbered from 1; same kind of clock as the first source only)
+      --pair <PAIRS>                 Simultaneous events of the first source and of another one: `<id>=<id>` (repeatable)
+      --no-ids                       Do not align sources by their shared identifiers
+      --filter <FILTERS>             Filter of one source, replacing the common one for that field: `2:component=Api`, `2:severity=warn`, `2:term=timeout` (repeatable; sources numbered from 1)
+      --around <AROUND>              Window around this event (of any aligned source)
+      --before <BEFORE>              [default: 30s]
+      --after <AFTER>                [default: 10s]
+  -t, --term <TERMS>                 Only events matching one of these terms, in every source (repeatable)
+  -c, --component <COMPONENTS>       
+      --severity-min <SEVERITY_MIN>  
+      --limit <LIMIT>                Rows per page (1 to 200) [default: 50]
+      --start <START>                Position of the first row (`next` of the previous page) [default: 0]
+  -h, --help                         Print help
+
+$ logscope code --help
+Code statements that may have written a log message (with confidence and Git revision), or lines holding a literal: references and one-line excerpts
+
+Usage: logscope code [OPTIONS] [MESSAGE]
+
+Arguments:
+  [MESSAGE]  Log message to locate (its first line)
+
+Options:
+      --tag <TAG>                Tag (component) of the message
+      --level <LEVEL>            Level of the message: trace, debug, info, warn, error, fatal
+      --literal <LITERAL>        Search this text as is instead of locating a message
+      --root <DIR>               Directory to search (repeatable; default: the current directory)
+      --revision <REVISION>      Commit id or prefix of the binary that wrote the log; roots at another commit are reported
+      --limit <LIMIT>            Most results (1 to 100) [default: 30]
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+  -h, --help                     Print help
+
+$ logscope profiles --help
+Lists the available domain profiles
+
+Usage: logscope profiles [OPTIONS]
+
+Options:
+      --json                     Print the versioned JSON envelope instead of text
+      --max-bytes <MAX_BYTES>    Lower the output byte cap (it can never exceed the policy cap)
+      --max-tokens <MAX_TOKENS>  Lower or set the output token budget (capped by policy)
+  -h, --help                     Print help
+
+$ logscope formats --help
+Formats: the built-in ones and the mapping files, with the trust of project mapping files (`trust`, `untrust`)
+
+Usage: logscope formats [OPTIONS] [COMMAND]
+
+Commands:
+  list     Lists the built-in formats and the mapping files with their status (the default)
+  trust    Trusts a project mapping file with its current content (its digest is recorded)
+  untrust  Withdraws the trust of a mapping file
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --json  JSON output
+  -h, --help  Print help
+
+$ logscope formats list --help
+Lists the built-in formats and the mapping files with their status (the default)
+
+Usage: logscope formats list [OPTIONS]
+
+Options:
+      --json  JSON output
+  -h, --help  Print help
+
+$ logscope formats trust --help
+Trusts a project mapping file with its current content (its digest is recorded)
+
+Usage: logscope formats trust [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  
+
+Options:
+      --json  JSON output
+  -h, --help  Print help
+
+$ logscope formats untrust --help
+Withdraws the trust of a mapping file
+
+Usage: logscope formats untrust [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>  
+
+Options:
+      --json  JSON output
+  -h, --help  Print help
+
+$ logscope run --help
+Runs a command, captures stdout and stderr, prints a bounded preview; exits with the command's code (125/126/127: wrapper failure, not executable, not found)
+
+Usage: logscope run [OPTIONS] -- <COMMAND>...
+
+Arguments:
+  <COMMAND>...  The program and its arguments, after `--`
+
+Options:
+      --investigation <INVESTIGATION>  Attach the capture to this investigation (manual use and scripts; Claude attaches through `manage_captures`)
+      --format <FORMAT>                Format of the outputs (text, logcat, jsonl); hinted from the command otherwise
+      --timeout <TIMEOUT>              Stop the command after this duration (`30s`, `10m`)
+      --json                           Print the preview as JSON
+      --max-tokens <MAX_TOKENS>        Output target of the preview in estimated tokens
+      --condition <KEY=VALUE>          Run condition recorded with the capture (`version=1.3`, `device=pixel8`; repeatable, at most 20), shown when captures are compared. Values are redacted
+  -h, --help                           Print help
+
+$ logscope adb --help
+Android devices (read-only): the attached devices, and a dump of one device's log buffers captured like `run`, with its properties as conditions
+
+Usage: logscope adb <COMMAND>
+
+Commands:
+  devices   Attached devices and their state (`adb devices -l`)
+  dump      Captures a dump of a device's log buffers (`logcat -d -v threadtime -b all`), with its properties as conditions; prints a bounded preview and exits like `logscope run`
+  follow    Follows a device's log buffers (`logcat -v threadtime -b all`) into a segmented, rotating spool until stopped (Ctrl-C, `logscope adb stop`, `--duration`), reconnecting when the device comes back. Prints the session's summary at the end
+  mark      Records a marker (`reproduction start`) at the current position of a running session
+  stop      Asks a running session to stop
+  status    State, segments, gaps and markers of a session
+  snapshot  Freezes a session (running or not) for analysis: its segments are indexed (once: sealed segments are indexed while the session runs), and listed in stream order with their events, the gaps between and inside them, and the markers as event ids
+  purge     Deletes a session that is not running: its segments, snapshots and journal
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+$ logscope adb devices --help
+Attached devices and their state (`adb devices -l`)
+
+Usage: logscope adb devices [OPTIONS]
+
+Options:
+      --adb <ADB>  The adb program (default: `adb` from PATH)
+      --json       
+  -h, --help       Print help
+
+$ logscope adb dump --help
+Captures a dump of a device's log buffers (`logcat -d -v threadtime -b all`), with its properties as conditions; prints a bounded preview and exits like `logscope run`
+
+Usage: logscope adb dump [OPTIONS]
+
+Options:
+  -s, --serial <SERIAL>                Serial of the device (`adb devices`); needed when several are attached
+      --adb <ADB>                      The adb program (default: `adb` from PATH)
+      --investigation <INVESTIGATION>  Attach the capture to this investigation
+      --timeout <TIMEOUT>              Stop the dump after this duration (`30s`, `10m`)
+      --condition <KEY=VALUE>          More run conditions (`build=1.3.0`; repeatable), after the device's
+      --json                           
+      --max-tokens <MAX_TOKENS>        Output target of the preview in estimated tokens
+  -h, --help                           Print help
+
+$ logscope adb follow --help
+Follows a device's log buffers (`logcat -v threadtime -b all`) into a segmented, rotating spool until stopped (Ctrl-C, `logscope adb stop`, `--duration`), reconnecting when the device comes back. Prints the session's summary at the end
+
+Usage: logscope adb follow [OPTIONS]
+
+Options:
+  -s, --serial <SERIAL>
+          Serial of the device (`adb devices`); needed when several are attached
+      --adb <ADB>
+          The adb program (default: `adb` from PATH)
+      --reconnect-timeout <RECONNECT_TIMEOUT>
+          How long a lost device is waited for (`30s`, `10m`) [default: 5m]
+      --duration <DURATION>
+          Stop after this duration (`30s`, `10m`); otherwise on Ctrl-C or `logscope live stop`
+      --segment-size <SEGMENT_SIZE>
+          Size of a segment (`16m`, `512k`, bytes) [default: 16m]
+      --max-size <MAX_SIZE>
+          Bytes kept in segments; the oldest are deleted beyond (`256m`, `1g`) [default: 256m]
+      --condition <KEY=VALUE>
+          More conditions (`build=1.3.0`; repeatable)
+      --json
+          
+  -h, --help
+          Print help
+
+$ logscope adb mark --help
+Records a marker (`reproduction start`) at the current position of a running session
+
+Usage: logscope adb mark [OPTIONS] <SESSION> <LABEL>
+
+Arguments:
+  <SESSION>  
+  <LABEL>    
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope adb stop --help
+Asks a running session to stop
+
+Usage: logscope adb stop [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope adb status --help
+State, segments, gaps and markers of a session
+
+Usage: logscope adb status [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope adb snapshot --help
+Freezes a session (running or not) for analysis: its segments are indexed (once: sealed segments are indexed while the session runs), and listed in stream order with their events, the gaps between and inside them, and the markers as event ids
+
+Usage: logscope adb snapshot [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json                     
+      --max-tokens <MAX_TOKENS>  Output target in estimated tokens
+  -h, --help                     Print help
+
+$ logscope adb purge --help
+Deletes a session that is not running: its segments, snapshots and journal
+
+Usage: logscope adb purge [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope live --help
+Live sessions following a file or the local journal into a segmented, rotating spool, and the commands on any session (mark, stop, status, snapshot, purge)
+
+Usage: logscope live <COMMAND>
+
+Commands:
+  file      Follows a file from its end into a segmented, rotating spool until stopped (Ctrl-C, `logscope live stop`, `--duration`). A file replaced by rotation is read to its end, then the new one from its start; a truncation is recorded as a gap
+  journal   Follows the local systemd journal (`journalctl --follow --output=json --since=now --quiet`) into a segmented, rotating spool until stopped
+  run       Runs a long-running command (a server, a daemon in the foreground) as a job: its stdout and stderr, line by line, into a segmented, rotating spool until it exits or is stopped (Ctrl-C, `logscope live stop`, `--duration`), which stops its descendants too. The session id is the job id. Exits with the command's code when it exits on its own
+  ssh       Follows a file or the journal of a remote host through the system `ssh` (key or agent authentication, `BatchMode=yes`, fixed remote commands) into a segmented, rotating spool until stopped; a stop ends the remote command too, and a lost connection is retried
+  source    Starts a remote source declared once in the user configuration (`[[live.sources]]`: name, SSH host, file or journal, unit, format), as `logscope live ssh` would. Sources are never read from the project
+  mark      Records a marker (`reproduction start`) at the current position of a running session
+  stop      Asks a running session to stop
+  status    State, segments, gaps and markers of a session
+  snapshot  Freezes a session (running or not) for analysis: its segments are indexed (once: sealed segments are indexed while the session runs), and listed in stream order with their events, the gaps between and inside them, and the markers as event ids
+  purge     Deletes a session that is not running: its segments, snapshots and journal
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+$ logscope live file --help
+Follows a file from its end into a segmented, rotating spool until stopped (Ctrl-C, `logscope live stop`, `--duration`). A file replaced by rotation is read to its end, then the new one from its start; a truncation is recorded as a gap
+
+Usage: logscope live file [OPTIONS] <PATH>
+
+Arguments:
+  <PATH>  The file to follow
+
+Options:
+      --format <FORMAT>              Format id the segments are read as; detected from the content when omitted
+      --duration <DURATION>          Stop after this duration (`30s`, `10m`); otherwise on Ctrl-C or `logscope live stop`
+      --segment-size <SEGMENT_SIZE>  Size of a segment (`16m`, `512k`, bytes) [default: 16m]
+      --max-size <MAX_SIZE>          Bytes kept in segments; the oldest are deleted beyond (`256m`, `1g`) [default: 256m]
+      --condition <KEY=VALUE>        More conditions (`build=1.3.0`; repeatable)
+      --json                         
+  -h, --help                         Print help
+
+$ logscope live journal --help
+Follows the local systemd journal (`journalctl --follow --output=json --since=now --quiet`) into a segmented, rotating spool until stopped
+
+Usage: logscope live journal [OPTIONS]
+
+Options:
+      --journalctl <JOURNALCTL>      The journalctl program (default: `journalctl` from PATH)
+      --duration <DURATION>          Stop after this duration (`30s`, `10m`); otherwise on Ctrl-C or `logscope live stop`
+      --segment-size <SEGMENT_SIZE>  Size of a segment (`16m`, `512k`, bytes) [default: 16m]
+      --max-size <MAX_SIZE>          Bytes kept in segments; the oldest are deleted beyond (`256m`, `1g`) [default: 256m]
+      --condition <KEY=VALUE>        More conditions (`build=1.3.0`; repeatable)
+      --json                         
+  -h, --help                         Print help
+
+$ logscope live run --help
+Runs a long-running command (a server, a daemon in the foreground) as a job: its stdout and stderr, line by line, into a segmented, rotating spool until it exits or is stopped (Ctrl-C, `logscope live stop`, `--duration`), which stops its descendants too. The session id is the job id. Exits with the command's code when it exits on its own
+
+Usage: logscope live run [OPTIONS] -- <COMMAND>...
+
+Arguments:
+  <COMMAND>...  The program and its arguments, after `--` (no shell, closed stdin, no terminal)
+
+Options:
+      --format <FORMAT>              Format id the segments are read as; detected from the content when omitted
+      --duration <DURATION>          Stop after this duration (`30s`, `10m`); otherwise on Ctrl-C or `logscope live stop`
+      --segment-size <SEGMENT_SIZE>  Size of a segment (`16m`, `512k`, bytes) [default: 16m]
+      --max-size <MAX_SIZE>          Bytes kept in segments; the oldest are deleted beyond (`256m`, `1g`) [default: 256m]
+      --condition <KEY=VALUE>        More conditions (`build=1.3.0`; repeatable)
+      --json                         
+  -h, --help                         Print help
+
+$ logscope live ssh --help
+Follows a file or the journal of a remote host through the system `ssh` (key or agent authentication, `BatchMode=yes`, fixed remote commands) into a segmented, rotating spool until stopped; a stop ends the remote command too, and a lost connection is retried
+
+Usage: logscope live ssh [OPTIONS] <HOST>
+
+Arguments:
+  <HOST>  An alias of `~/.ssh/config` or `[user@]host`; ports, keys and jump hosts belong in `~/.ssh/config`
+
+Options:
+      --file <FILE>
+          An absolute path on the host, followed from its end with `tail -F`
+      --journal
+          The host's systemd journal, read as `journald`
+      --unit <UNIT>
+          Only this unit of the journal
+      --format <FORMAT>
+          Format id a followed file's segments are read as; detected when omitted
+      --ssh <SSH>
+          The ssh program (default: `[ssh] program` of the user configuration, otherwise `ssh` from PATH)
+      --reconnect-timeout <RECONNECT_TIMEOUT>
+          How long a lost connection is retried (`30s`, `10m`); a file is then followed again from its end, the journal after the last entry received [default: 5m]
+      --duration <DURATION>
+          Stop after this duration (`30s`, `10m`); otherwise on Ctrl-C or `logscope live stop`
+      --segment-size <SEGMENT_SIZE>
+          Size of a segment (`16m`, `512k`, bytes) [default: 16m]
+      --max-size <MAX_SIZE>
+          Bytes kept in segments; the oldest are deleted beyond (`256m`, `1g`) [default: 256m]
+      --condition <KEY=VALUE>
+          More conditions (`build=1.3.0`; repeatable)
+      --json
+          
+  -h, --help
+          Print help
+
+$ logscope live source --help
+Starts a remote source declared once in the user configuration (`[[live.sources]]`: name, SSH host, file or journal, unit, format), as `logscope live ssh` would. Sources are never read from the project
+
+Usage: logscope live source [OPTIONS] <NAME>
+
+Arguments:
+  <NAME>  The name of a `[[live.sources]]` entry of the user configuration
+
+Options:
+      --ssh <SSH>
+          The ssh program (default: `[ssh] program` of the user configuration, otherwise `ssh` from PATH)
+      --reconnect-timeout <RECONNECT_TIMEOUT>
+          How long a lost connection is retried (`30s`, `10m`) [default: 5m]
+      --duration <DURATION>
+          Stop after this duration (`30s`, `10m`); otherwise on Ctrl-C or `logscope live stop`
+      --segment-size <SEGMENT_SIZE>
+          Size of a segment (`16m`, `512k`, bytes) [default: 16m]
+      --max-size <MAX_SIZE>
+          Bytes kept in segments; the oldest are deleted beyond (`256m`, `1g`) [default: 256m]
+      --condition <KEY=VALUE>
+          More conditions (`build=1.3.0`; repeatable)
+      --json
+          
+  -h, --help
+          Print help
+
+$ logscope live mark --help
+Records a marker (`reproduction start`) at the current position of a running session
+
+Usage: logscope live mark [OPTIONS] <SESSION> <LABEL>
+
+Arguments:
+  <SESSION>  
+  <LABEL>    
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope live stop --help
+Asks a running session to stop
+
+Usage: logscope live stop [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope live status --help
+State, segments, gaps and markers of a session
+
+Usage: logscope live status [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope live snapshot --help
+Freezes a session (running or not) for analysis: its segments are indexed (once: sealed segments are indexed while the session runs), and listed in stream order with their events, the gaps between and inside them, and the markers as event ids
+
+Usage: logscope live snapshot [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json                     
+      --max-tokens <MAX_TOKENS>  Output target in estimated tokens
+  -h, --help                     Print help
+
+$ logscope live purge --help
+Deletes a session that is not running: its segments, snapshots and journal
+
+Usage: logscope live purge [OPTIONS] <SESSION>
+
+Arguments:
+  <SESSION>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope captures --help
+Captures of the project: list, status, purge
+
+Usage: logscope captures <COMMAND>
+
+Commands:
+  list    Recent captures of the project
+  status  State of one capture, with the paths of its spool files
+  purge   Deletes the project's captures older than a duration (`7d`, `12h`, `30m`)
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+$ logscope captures list --help
+Recent captures of the project
+
+Usage: logscope captures list [OPTIONS]
+
+Options:
+      --limit <LIMIT>  [default: 20]
+      --json           
+  -h, --help           Print help
+
+$ logscope captures status --help
+State of one capture, with the paths of its spool files
+
+Usage: logscope captures status [OPTIONS] <CAPTURE_ID>
+
+Arguments:
+  <CAPTURE_ID>  
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope captures purge --help
+Deletes the project's captures older than a duration (`7d`, `12h`, `30m`)
+
+Usage: logscope captures purge [OPTIONS] --older-than <OLDER_THAN>
+
+Options:
+      --older-than <OLDER_THAN>  
+      --json                     
+  -h, --help                     Print help
+
+$ logscope cache --help
+Persisted index cache: status, purge
+
+Usage: logscope cache <COMMAND>
+
+Commands:
+  status  Size of the index cache, its quota and retention (`[index]` in config.toml)
+  purge   Deletes index files not used for a duration (`7d`, `12h`, `30m`; `0d` for all). They are rebuilt on demand; captures and their evidence are not touched
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+$ logscope cache status --help
+Size of the index cache, its quota and retention (`[index]` in config.toml)
+
+Usage: logscope cache status [OPTIONS]
+
+Options:
+      --json  
+  -h, --help  Print help
+
+$ logscope cache purge --help
+Deletes index files not used for a duration (`7d`, `12h`, `30m`; `0d` for all). They are rebuilt on demand; captures and their evidence are not touched
+
+Usage: logscope cache purge [OPTIONS] --older-than <OLDER_THAN>
+
+Options:
+      --older-than <OLDER_THAN>  
+      --json                     
+  -h, --help                     Print help
+
+$ logscope purge --help
+Removes what LogScope stored for the user (registry, captures, live sessions, index cache), before an uninstall. Lists it; `--yes` removes it
+
+Usage: logscope purge [OPTIONS]
+
+Options:
+      --yes   Removes the listed entries; without it nothing is removed
+      --json  
+  -h, --help  Print help
+
+$ logscope stats --help
+Bytes captured, printed and delivered by the wrapper, the hooks and the investigations of the project (local registry only; estimates, not a bill)
+
+Usage: logscope stats [OPTIONS]
+
+Options:
+      --since <SINCE>  Only captures and budget debits younger than this (`7d`, `12h`, `30m`)
+      --json           
+  -h, --help           Print help
+
+$ logscope hook --help
+Claude Code hook handler (reads the event on stdin); inert unless `[capture] transparent_mode` is `observe` or `wrap`
+
+Usage: logscope hook <EVENT> [-- <COMMAND>...]
+
+Arguments:
+  <EVENT>
+          Possible values:
+          - pre-tool-use
+          - post-tool-use
+          - post-tool-use-failure
+          - explain:               Not a host event: `logscope hook explain -- <command>` prints what the hooks would do with a Bash command. Writes nothing
+
+  [COMMAND]...
+          The command to explain (`explain` only), after `--`
+
+Options:
+  -h, --help
+          Print help (see a summary with '-h')
+
+$ logscope config --help
+Configuration helpers
+
+Usage: logscope config <COMMAND>
+
+Commands:
+  permissions  Suggests the Claude Code permission rules matching the wrap candidates; writes nothing
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help  Print help
+
+$ logscope config permissions --help
+Suggests the Claude Code permission rules matching the wrap candidates; writes nothing
+
+Usage: logscope config permissions
+
+Options:
+  -h, --help  Print help
+
+$ logscope mcp --help
+Serves the MCP protocol on stdin/stdout (diagnostics go to stderr)
+
+Usage: logscope mcp
+
+Options:
+  -h, --help  Print help
+
+$ logscope version --help
+Prints the version
+
+Usage: logscope version
+
+Options:
+  -h, --help  Print help
+

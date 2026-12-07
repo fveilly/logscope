@@ -1,0 +1,1157 @@
+{
+  "schema_version": 2,
+  "tools": [
+    {
+      "description": "Live Android logs during a reproduction, enabled by the user: devices (attached devices), start (follow one device's logcat into a rotating spool, for at most the configured duration; returns a session id), status, mark (record a reproduction step), stop, snapshot (freeze the session and attach its segments to the investigation as sources, listing segments, gaps in the capture and markers as event ids). Fixed adb commands only; never clears buffers or runs a shell.",
+      "inputSchema": {
+        "$defs": {
+          "LiveAction": {
+            "enum": [
+              "devices",
+              "start",
+              "status",
+              "mark",
+              "stop",
+              "snapshot"
+            ],
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/LiveAction",
+            "description": "devices: attached devices; start: follow a device; status, mark, stop and snapshot:\nof `session`. snapshot attaches the frozen segments to the investigation."
+          },
+          "conditions": {
+            "default": [],
+            "description": "start: more conditions recorded with the session (`build=1.3.0`), at most 10.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "duration_secs": {
+            "default": null,
+            "description": "start: stop after this many seconds (default and maximum: the user's\n`[adb] max_duration_secs`).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "label": {
+            "default": null,
+            "description": "mark: label of the step (`tap play`), at most 200 bytes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "serial": {
+            "default": null,
+            "description": "start: device serial (from devices); needed when several devices are attached.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "session": {
+            "default": null,
+            "description": "Session id (`live_...`, returned by start), for status, mark, stop and snapshot.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "investigation_id",
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "adb_live"
+    },
+    {
+      "description": "Release the in-memory resources of an investigation and mark it closed. Its evidence stays available; open_investigation with its id resumes it.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "investigation_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "investigation_id"
+        ],
+        "type": "object"
+      },
+      "name": "close_investigation"
+    },
+    {
+      "description": "Bounded views of an investigation: overview (per source), components (all, by events or errors), patterns (message templates, frequent or rare, with counts and first/last events), activity (time histogram with an ASCII chart, optionally per component), anomalies (bursts, rate changes relative to the source, silences, new patterns; observations with evidence event ids, not causes), related (events sharing identifiers such as session, request or segment ids with anchor events, 1 or 2 hops, with per-component lift), source (the code statements that may have written an anchor event or a message, with confidence, reasons and Git revision; or the lines holding a literal; references and one-line excerpts, never whole files), session (goal, budget, sources, captures).",
+      "inputSchema": {
+        "$defs": {
+          "InspectSort": {
+            "oneOf": [
+              {
+                "const": "events",
+                "description": "components: most events first (default).",
+                "type": "string"
+              },
+              {
+                "const": "errors",
+                "description": "components: most errors, then warnings, first.",
+                "type": "string"
+              },
+              {
+                "const": "frequent",
+                "description": "patterns: most frequent first (default).",
+                "type": "string"
+              },
+              {
+                "const": "rare",
+                "description": "patterns: rarest first.",
+                "type": "string"
+              }
+            ]
+          },
+          "SeverityParam": {
+            "enum": [
+              "trace",
+              "debug",
+              "info",
+              "warn",
+              "error",
+              "fatal"
+            ],
+            "type": "string"
+          },
+          "ViewParam": {
+            "enum": [
+              "overview",
+              "components",
+              "patterns",
+              "session",
+              "anomalies",
+              "activity",
+              "related",
+              "compare",
+              "source"
+            ],
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "anchors": {
+            "default": [],
+            "description": "related: event ids to expand from (1 to 10); source: the one event to locate.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "baseline": {
+            "default": null,
+            "description": "compare: label of the baseline source (the good run, or the capture before a fix);\n`source` is the run to explain.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buckets": {
+            "default": null,
+            "description": "activity and anomalies: number of time buckets, 10 to 120 (default 60).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "components": {
+            "default": [],
+            "description": "patterns, activity and compare: only these components.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cursor": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "depth": {
+            "default": null,
+            "description": "related: 1 (identifiers of the anchors) or 2 (also those of the related events).",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SeverityParam"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "source: the level of `message`."
+          },
+          "limit": {
+            "default": null,
+            "description": "Rows per page, 1 to 100 (default 30).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "literal": {
+            "default": null,
+            "description": "source: a text searched as is in the code, instead of locating a message.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "message": {
+            "default": null,
+            "description": "source: a log message to locate in the code, instead of an anchor event.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paths": {
+            "default": [],
+            "description": "source: directories searched, under the allowed roots (default: the project).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "default": null,
+            "description": "source: commit id or prefix of the binary that wrote the log; roots at another\ncommit are reported.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "severity_min": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SeverityParam"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "patterns and compare: minimum severity."
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/InspectSort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "Source label; overview shows every source when omitted.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tag": {
+            "default": null,
+            "description": "source: the tag (component) of `message`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "terms": {
+            "default": [],
+            "description": "patterns and compare: only events matching one of these terms.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "view": {
+            "$ref": "#/$defs/ViewParam",
+            "description": "overview, components, patterns, activity (histogram), anomalies (bursts, rate\nchanges, silences, new patterns), related (events sharing identifiers with\n`anchors`), compare (`source` against `baseline`), source (the code statements that\nmay have written one anchor event or `message`, or the lines holding `literal`) or\nsession."
+          }
+        },
+        "required": [
+          "investigation_id",
+          "view"
+        ],
+        "type": "object"
+      },
+      "name": "inspect"
+    },
+    {
+      "description": "Captures made by `logscope run -- <command>` in this project: list them, show their status (exit code, completeness, streams), or attach them to the investigation so that their stdout/stderr become searchable sources. Never runs anything.",
+      "inputSchema": {
+        "$defs": {
+          "CaptureAction": {
+            "enum": [
+              "list",
+              "status",
+              "attach"
+            ],
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/CaptureAction",
+            "description": "list: recent captures of the project; status: details; attach: add the capture's\nstreams to the investigation as sources."
+          },
+          "capture_ids": {
+            "default": [],
+            "description": "Capture ids (`cap_...`, printed by `logscope run`), for status and attach; at most 10.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "investigation_id",
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "manage_captures"
+    },
+    {
+      "description": "Open local log files as an investigation (or resume one by id). Returns the investigation id and, per source (s1, s2...): format, size, time coverage, severities, top components and the components with most warnings/errors. Call first.",
+      "inputSchema": {
+        "$defs": {
+          "SourceParam": {
+            "additionalProperties": false,
+            "properties": {
+              "format": {
+                "default": null,
+                "description": "Format: `text`, `logcat` or `jsonl`. Detected when omitted.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "options": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "default": {},
+                "description": "Parser options, e.g. {\"group\": \"none\"} (logcat) or {\"message_field\": \"msg\"} (jsonl).",
+                "type": "object"
+              },
+              "path": {
+                "description": "Log file path, relative to the project directory (or absolute inside it).",
+                "type": "string"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "budget_tokens": {
+            "default": null,
+            "description": "Soft budget of the whole investigation in estimated tokens (default 40000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "goal": {
+            "default": null,
+            "description": "What is being investigated (new investigations only).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "investigation_id": {
+            "default": null,
+            "description": "Resume this investigation instead of creating one; `sources` are added to it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sources": {
+            "description": "Log files to open (at most 8).",
+            "items": {
+              "$ref": "#/$defs/SourceParam"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "name": "open_investigation"
+    },
+    {
+      "description": "Rank the components (or processes) of a source by relevance to symptoms/keywords, domain profiles and anchor events (time proximity and shared identifiers). Returns scores, features, reasons, representative event ids, and a few exploratory candidates unknown to the profiles.",
+      "inputSchema": {
+        "$defs": {
+          "GroupByParam": {
+            "enum": [
+              "component",
+              "pid"
+            ],
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "anchors": {
+            "default": [],
+            "description": "Event ids known to be part of the incident.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/GroupByParam"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "profiles": {
+            "default": [],
+            "description": "Domain profile ids (see open_investigation `profiles`); they add terms and patterns.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source": {
+            "default": null,
+            "description": "Source label (s1, s2...); needed only when the investigation has several sources.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "terms": {
+            "default": [],
+            "description": "Symptoms and keywords (literal, case-insensitive), e.g. [\"freeze\", \"no key\"].",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "top_k": {
+            "default": null,
+            "description": "Groups returned, 1 to 50 (default 12); 20 % are exploratory candidates.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "window_ms": {
+            "default": null,
+            "description": "Half-width of the window around anchors, in milliseconds (default 30000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "investigation_id"
+        ],
+        "type": "object"
+      },
+      "name": "rank_components"
+    },
+    {
+      "description": "Read the exact original lines of up to 20 events (ids from search_events) with surrounding context lines. Bounded and redacted; results follow the request order.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "context_lines": {
+            "default": null,
+            "description": "Context lines before and after each event (default 3, max 50).",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "events": {
+            "description": "Event ids (from search_events), at most 20. Returned in this order.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "investigation_id",
+          "events"
+        ],
+        "type": "object"
+      },
+      "name": "read_evidence"
+    },
+    {
+      "description": "Search events of a source with filters (severity_min, components, pids, attributes, time window `around` an event id) and terms (matched on message and component). Relevance order by default (or file order), compact rows, paginated with next_cursor, bounded and redacted.",
+      "inputSchema": {
+        "$defs": {
+          "OrderParam": {
+            "enum": [
+              "relevance",
+              "file"
+            ],
+            "type": "string"
+          },
+          "SeverityParam": {
+            "enum": [
+              "trace",
+              "debug",
+              "info",
+              "warn",
+              "error",
+              "fatal"
+            ],
+            "type": "string"
+          },
+          "TargetParam": {
+            "enum": [
+              "message_or_component",
+              "message",
+              "component",
+              "raw"
+            ],
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "after_ms": {
+            "default": null,
+            "description": "Window after `around`, in milliseconds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "all_terms": {
+            "default": false,
+            "type": "boolean"
+          },
+          "around": {
+            "default": null,
+            "description": "Event id: restrict to a time window around this event (same clock).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attributes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "description": "Exact attribute values, e.g. {\"route\": \"/api/orders\"}.",
+            "type": "object"
+          },
+          "before_ms": {
+            "default": null,
+            "description": "Window before `around`, in milliseconds.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "case_sensitive": {
+            "default": false,
+            "type": "boolean"
+          },
+          "components": {
+            "default": [],
+            "description": "Only these components (exact names, as listed by open_investigation).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cursor": {
+            "default": null,
+            "description": "`next_cursor` of the previous page, with the same filters.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exclude_components": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "include_seen": {
+            "default": false,
+            "description": "Return full content for events already sent earlier in this investigation.",
+            "type": "boolean"
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "limit": {
+            "default": null,
+            "description": "Page size, 1 to 100 (default 30).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/OrderParam"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "relevance (default: severe, rare and first occurrences first) or file order."
+          },
+          "pids": {
+            "default": [],
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "regex": {
+            "default": false,
+            "description": "Terms are regular expressions (Rust syntax).",
+            "type": "boolean"
+          },
+          "severity_min": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SeverityParam"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "Source label (s1, s2...); needed only when the investigation has several sources.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/TargetParam"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What terms match (default message_or_component)."
+          },
+          "terms": {
+            "default": [],
+            "description": "Terms; an event matches any of them (all of them with `all_terms`). Case-insensitive.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tids": {
+            "default": [],
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "investigation_id"
+        ],
+        "type": "object"
+      },
+      "name": "search_events"
+    },
+    {
+      "description": "Live remote logs during a reproduction, from the named sources the user declared, enabled by the user: sources (declared names and kinds), start (follow one source by its name into a rotating spool, for at most the configured duration; returns a session id), status, mark (record a reproduction step), stop, snapshot (freeze the session and attach its segments to the investigation as sources, listing segments, gaps in the capture and markers as event ids). Never takes a host, a path or a command.",
+      "inputSchema": {
+        "$defs": {
+          "SourceLiveAction": {
+            "enum": [
+              "sources",
+              "start",
+              "status",
+              "mark",
+              "stop",
+              "snapshot"
+            ],
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/SourceLiveAction",
+            "description": "sources: the sources the user declared; start: follow one; status, mark, stop and\nsnapshot: of `session`. snapshot attaches the frozen segments to the investigation."
+          },
+          "conditions": {
+            "default": [],
+            "description": "start: more conditions recorded with the session (`build=1.3.0`), at most 10.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "duration_secs": {
+            "default": null,
+            "description": "start: stop after this many seconds (default and maximum: the user's\n`[live] max_duration_secs`).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "label": {
+            "default": null,
+            "description": "mark: label of the step (`tap play`), at most 200 bytes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "session": {
+            "default": null,
+            "description": "Session id (`live_...`, returned by start), for status, mark, stop and snapshot.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "start: name of a declared source (from sources).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "investigation_id",
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "source_live"
+    },
+    {
+      "description": "Time window around anchor event ids: compact (repetitions grouped with counts, intervals, varying values and error codes kept), raw (every event) or summary (profile metrics with first zero/extremes, state transitions, first errors, gaps). Paginated, bounded, redacted.",
+      "inputSchema": {
+        "$defs": {
+          "ModeParam": {
+            "enum": [
+              "raw",
+              "compact",
+              "summary"
+            ],
+            "type": "string"
+          },
+          "SeverityParam": {
+            "enum": [
+              "trace",
+              "debug",
+              "info",
+              "warn",
+              "error",
+              "fatal"
+            ],
+            "type": "string"
+          },
+          "SourceFilter": {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "severity_min": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SeverityParam"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "terms": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "after_ms": {
+            "default": null,
+            "description": "Window after the latest anchor, in milliseconds (default 10000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "align_by_ids": {
+            "default": null,
+            "description": "Merged timeline: align by shared identifiers when nothing else does (default true).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "anchors": {
+            "default": [],
+            "description": "Event ids (1 to 10, same clock); the window spans them. With `sources`, the first\none centres the window (optional).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "before_ms": {
+            "default": null,
+            "description": "Window before the earliest anchor, in milliseconds (default 30000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "components": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cursor": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exclude_components": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "investigation_id": {
+            "type": "string"
+          },
+          "limit": {
+            "default": null,
+            "description": "Entries per page, 1 to 100 (default 30).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_gap_ms": {
+            "default": null,
+            "description": "Largest gap between two grouped occurrences, in milliseconds (default 10000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "max_tokens": {
+            "default": null,
+            "description": "Output target of this call in estimated tokens (default 2000, max 4000).",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ModeParam"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "compact (default: repetitions grouped with counts and varying values), raw (every\nevent) or summary (severities, profile metrics and state transitions, first errors,\ngaps, frequent templates, components)."
+          },
+          "offsets_ms": {
+            "additionalProperties": {
+              "format": "double",
+              "type": "number"
+            },
+            "default": {},
+            "description": "Merged timeline: milliseconds added to a source's times (label -> offset).",
+            "type": "object"
+          },
+          "pairs": {
+            "default": [],
+            "description": "Merged timeline: simultaneous events, [event of the first source, event of another].",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "profiles": {
+            "default": [],
+            "description": "Profiles whose metrics and transitions the summary extracts (all by default).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "regex": {
+            "default": false,
+            "type": "boolean"
+          },
+          "severity_min": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SeverityParam"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "Source label; by default the anchors' source.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_filters": {
+            "additionalProperties": {
+              "$ref": "#/$defs/SourceFilter"
+            },
+            "description": "Merged timeline: filters of one source (label -> filters) replacing the common\n`components`, `severity_min` and `terms` for the fields it sets.",
+            "type": "object"
+          },
+          "sources": {
+            "default": [],
+            "description": "Merged timeline of 2 to 8 source labels; the first sets the time axis. Raw rows only;\neach other source is aligned by `offsets_ms`, `pairs`, the host clocks of live\nsessions (probed over SSH), UTC or shared identifiers, or reported as unaligned (never\ninterleaved).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "terms": {
+            "default": [],
+            "description": "Only events matching one of these terms (message or component).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "investigation_id"
+        ],
+        "type": "object"
+      },
+      "name": "timeline"
+    }
+  ]
+}

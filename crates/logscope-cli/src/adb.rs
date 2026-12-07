@@ -414,7 +414,7 @@ fn render(journal: &Journal, interrupted: bool, json_output: bool) -> String {
     if json_output {
         let mut value = serde_json::to_value(journal).unwrap_or(Value::Null);
         if let Some(map) = value.as_object_mut() {
-            map.insert("output_schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
+            map.insert("schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
             map.insert("state".into(), json!(state));
             map.insert("kept_bytes".into(), json!(journal.kept_bytes()));
         }
@@ -756,7 +756,8 @@ pub fn run_session(action: &SessionAction) -> Result<String> {
         }
         std::fs::remove_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
         return Ok(if json_output {
-            json!({"output_schema_version": OUTPUT_SCHEMA_VERSION, "session": session, "result": "purged"}).to_string()
+            json!({"schema_version": OUTPUT_SCHEMA_VERSION, "session": session, "result": "purged"})
+                .to_string()
         } else {
             format!("session {session}: purged")
         });
@@ -781,7 +782,7 @@ pub fn run_session(action: &SessionAction) -> Result<String> {
         "marker requested"
     };
     Ok(if json_output {
-        json!({"output_schema_version": OUTPUT_SCHEMA_VERSION, "session": session, "request": request, "result": what}).to_string()
+        json!({"schema_version": OUTPUT_SCHEMA_VERSION, "session": session, "request": request, "result": what}).to_string()
     } else {
         format!("session {session}: {what}")
     })

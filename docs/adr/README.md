@@ -57,6 +57,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0051](0051-opt-in-live-adb-mcp-tool.md) | Opt-in `adb_live` MCP tool with fixed commands (M12) | Accepted |
 | [0052](0052-followed-file-and-journal-sources.md) | Followed files and the local journal as live sources (M12) | Accepted |
 | [0053](0053-long-running-jobs.md) | Long-running commands as live jobs (M12) | Accepted |
+| [0054](0054-privacy-audit.md) | Privacy audit before 1.0 (M13) | Accepted |
 
 ## Template
 

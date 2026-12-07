@@ -22,6 +22,47 @@ pub fn live_dir(state_dir: &Path) -> Result<PathBuf> {
     Ok(dir)
 }
 
+/// Creates the directory of a new session, after deleting the sessions that ended more than
+/// `[capture] retention_days` ago, as captures are (best effort).
+pub fn new_session_dir(state_dir: &Path) -> Result<(String, PathBuf)> {
+    let retention = logscope_core::config::current().capture.retention_days;
+    if retention > 0 {
+        let cutoff = logscope_process::now_unix_ms() - (retention as i64) * 86_400_000;
+        purge_ended(state_dir, cutoff);
+    }
+    let id = live::new_session_id()?;
+    let dir = live_dir(state_dir)?.join(&id);
+    logscope_registry::ensure_private_dir(&dir)?;
+    Ok((id, dir))
+}
+
+/// Deletes the sessions that are no longer running and were last updated before
+/// `cutoff_ms`: their segments, snapshots and journal. Returns how many were deleted.
+pub fn purge_ended(state_dir: &Path, cutoff_ms: i64) -> usize {
+    let Ok(entries) =
+        live_dir(state_dir).and_then(|d| std::fs::read_dir(&d).map_err(|e| Error::io(&d, e)))
+    else {
+        return 0;
+    };
+    let mut purged = 0;
+    for entry in entries.flatten() {
+        if !entry.file_name().to_str().is_some_and(live::is_session_id) {
+            continue;
+        }
+        let path = entry.path();
+        let Ok((journal, interrupted)) = live::read_journal(&path) else {
+            continue;
+        };
+        if is_running(&journal, interrupted) || journal.updated_at_ms >= cutoff_ms {
+            continue;
+        }
+        if std::fs::remove_dir_all(&path).is_ok() {
+            purged += 1;
+        }
+    }
+    purged
+}
+
 /// Directory of an existing session; the id is checked before it becomes a path.
 pub fn session_dir(state_dir: &Path, session: &str) -> Result<PathBuf> {
     if !live::is_session_id(session) {

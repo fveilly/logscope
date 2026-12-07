@@ -1221,7 +1221,7 @@ Not taken from RTK: rewriting by default and command denylists (LogScope only wr
 
 **Dependencies:** M6–M12 for the chosen 1.0 scope; no feature that is not ready may be announced as available.
 
-- [ ] Privacy audit: redaction, permissions, cache, injections, paths, quotas and disabled telemetry.
+- [x] Privacy audit: redaction, permissions, cache, injections, paths, quotas and disabled telemetry. *Four findings fixed: run conditions and live marker labels were printed unredacted (live status and snapshot, capture summaries, the MCP snapshot); a `LOGSCOPE_HOME` outside the Windows profile had no private ACL (now a protected DACL for the user and SYSTEM); on Unix the index cache could be created before the state directory was made private; live sessions had no retention (now `[capture] retention_days`). Checked without finding: redaction of every command and MCP view, no way to turn it off, untrusted-content framing, path checks, quotas, no network code. Leak and permission tests in `privacy_audit.rs` ([ADR-0054](adr/0054-privacy-audit.md)).*
 - [ ] In-depth fuzzing, load tests, concurrency, cancellation, snapshot integrity and disk failures.
 - [ ] Release CI, cross-platform binaries, checksums, SBOM, license notices, update policy.
 - [ ] Claude Code distribution through a private or public marketplace depending on the decision; uninstall and purge procedure.

@@ -165,9 +165,10 @@ Budgets and redaction come from the user configuration (`LOGSCOPE_CONFIG`, by de
 `config.toml` in the same configuration directory; see the repository README). Extra redaction
 rules in the project's `.logscope/redaction.toml` are always applied: they can only add masking.
 
-State (registry, index cache, capture spools, redaction salt) lives under `LOGSCOPE_HOME`, by
-default `$XDG_STATE_HOME/logscope` (`~/.local/state/logscope`) on Linux and
-`%LOCALAPPDATA%\LogScope` on Windows.
+State (registry, index cache, capture spools, live sessions, redaction salt) lives under
+`LOGSCOPE_HOME`, by default `$XDG_STATE_HOME/logscope` (`~/.local/state/logscope`) on Linux and
+`%LOCALAPPDATA%\LogScope` on Windows. It is private to the user: permissions 0700 on Unix, and
+on Windows an ACL that grants only the user and `SYSTEM`.
 
 ## When the server is unavailable
 

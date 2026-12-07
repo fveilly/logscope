@@ -290,6 +290,8 @@ pub async fn serve_stdio(version: impl Into<String>) -> anyhow::Result<()> {
     let user = logscope_core::config::load(logscope_core::config::config_path().as_deref())?;
     config.add_roots(&user.access.allowed_roots);
     let rules = logscope_core::config::load_project_rules(&config.project().canonical)?;
+    // Indexes, captures and sessions hold log text: the state directory is private first.
+    logscope_registry::ensure_private_dir(&config.state_dir)?;
     let salt = if user.redaction.stable_substitutions {
         Some(logscope_registry::load_or_create_salt(&config.state_dir)?)
     } else {

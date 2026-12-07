@@ -25,3 +25,12 @@ Logs and command outputs contain secrets (tokens, cookies, licence keys), person
 ## Rejected alternatives
 
 - Redaction only on MCP output (spec v0.2): the CLI and the `run` preview also reach the model through Bash.
+
+## Amendment (2026-12-07): the M13 audit
+
+The M13 privacy audit ([ADR-0054](0054-privacy-audit.md)) applied this ADR to the surfaces added since M5. Fixes:
+
+- conditions and live markers are redacted on output;
+- Windows directories get a private ACL;
+- the index cache is created in a private directory;
+- live sessions have a retention.

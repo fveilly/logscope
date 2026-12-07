@@ -167,7 +167,8 @@ stable_substitutions = true         # [REDACTED:kind#tag]: same value, same tag 
 [capture]
 max_stream_bytes = 1073741824       # per stream; beyond, drained and discarded (partial)
 timeout_secs = 600                  # optional default timeout of `logscope run`
-retention_days = 14                 # older captures of the project purged at the next run
+retention_days = 14                 # older captures of the project purged at the next run,
+                                    # and ended live sessions at the next session
 transparent_mode = "off"            # Claude Code hooks: off | observe | wrap (plugin/README.md)
 
 [index]

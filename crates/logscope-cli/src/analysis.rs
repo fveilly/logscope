@@ -200,9 +200,11 @@ fn open(
     let cache = if source.no_cache {
         None
     } else {
-        Some(IndexCache::new(
-            logscope_registry::default_state_dir()?.join("index"),
-        ))
+        // Cached indexes hold the log's text: the state directory is private before any is
+        // written, even when no other command created it.
+        let state_dir = logscope_registry::default_state_dir()?;
+        logscope_registry::ensure_private_dir(&state_dir)?;
+        Some(IndexCache::new(state_dir.join("index")))
     };
     // A frozen live segment is read in its session's format: the same as its incremental
     // indexing, so the same cached index.

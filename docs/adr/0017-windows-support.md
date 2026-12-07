@@ -44,3 +44,7 @@ The `PostToolUse` hook also matches the PowerShell tool, for `observe` only: its
 - `PROC_THREAD_ATTRIBUTE_JOB_LIST` with a hand-written `CreateProcessW`: it would bypass the standard library's batch-file escaping.
 - Sending Ctrl-Break for a graceful stop: it needs `CREATE_NEW_PROCESS_GROUP` and a console shared with the child, which a wrapper started by Claude Code may not have.
 - Running `.ps1` through `powershell.exe -File` automatically: it would turn any script on `PATH` into an implicitly executable program.
+
+## Amendment (2026-12-07): private ACLs
+
+The private ACL of a `LOGSCOPE_HOME` outside the user profile, listed above as not verified, is now set: a protected DACL that grants full access to the current user and `SYSTEM` only ([ADR-0054](0054-privacy-audit.md)).

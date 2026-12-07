@@ -16,9 +16,9 @@ use std::time::Duration;
 use clap::{Args, Subcommand};
 use logscope_core::formats::FormatRegistry;
 use logscope_core::render::{Limits, Page, Redactions, json_page, text_page};
-use logscope_mcp::captures::parse_conditions;
+use logscope_mcp::captures::{parse_conditions, redacted_conditions};
 use logscope_mcp::live::{
-    SnapshotSummary, is_running, live_dir, probe, session_dir, state_name, summarise,
+    SnapshotSummary, is_running, new_session_dir, probe, session_dir, state_name, summarise,
 };
 use logscope_model::{CancelToken, Error, Result};
 use logscope_process::adb;
@@ -339,17 +339,20 @@ fn parse_size(text: &str) -> Result<u64> {
 /// The session as JSON or as a few lines of text.
 fn render(journal: &Journal, interrupted: bool, json_output: bool) -> String {
     let state = state_name(journal.state, interrupted);
+    // A command's arguments, the conditions and the markers' labels may hold secrets.
+    let mut redactions = Redactions::default();
+    let mut journal = journal.clone();
+    for arg in &mut journal.command {
+        *arg = redactions.clean(arg);
+    }
+    journal.conditions = redacted_conditions(&journal.conditions, &mut redactions);
+    for marker in &mut journal.markers {
+        marker.label = redactions.clean(&marker.label);
+    }
+    let journal = &journal;
     if json_output {
         let mut value = serde_json::to_value(journal).unwrap_or(Value::Null);
         if let Some(map) = value.as_object_mut() {
-            // A command's arguments may hold secrets.
-            let mut redactions = Redactions::default();
-            let command: Vec<String> = journal
-                .command
-                .iter()
-                .map(|a| redactions.clean(a))
-                .collect();
-            map.insert("command".into(), json!(command));
             map.insert("output_schema_version".into(), json!(OUTPUT_SCHEMA_VERSION));
             map.insert("state".into(), json!(state));
             map.insert("kept_bytes".into(), json!(journal.kept_bytes()));
@@ -423,9 +426,7 @@ fn run_session_follow(
     cancel: &CancelToken,
 ) -> Result<(String, i32)> {
     let (segment_bytes, max_bytes, duration) = spool_limits(spool)?;
-    let session = live::new_session_id()?;
-    let dir = live_dir(&default_state_dir()?)?.join(&session);
-    logscope_registry::ensure_private_dir(&dir)?;
+    let (session, dir) = new_session_dir(&default_state_dir()?)?;
     let target = match &source {
         LiveSource::Adb { serial, .. } => serial.clone(),
         LiveSource::File { path } => path
@@ -665,7 +666,10 @@ pub fn run_snapshot(
         e.insert("snapshot".into(), json!(frozen.name));
         e.insert("state".into(), json!(state));
         e.insert("serial".into(), json!(frozen.serial));
-        e.insert("conditions".into(), json!(frozen.conditions));
+        e.insert(
+            "conditions".into(),
+            json!(redacted_conditions(&frozen.conditions, &mut redactions)),
+        );
         e.insert("written".into(), json!(frozen.written));
         e.insert("kept_bytes".into(), json!(kept));
         e.insert("missing_bytes".into(), json!(missing));

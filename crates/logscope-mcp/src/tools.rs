@@ -39,7 +39,7 @@ use serde_json::{Map, Value, json};
 
 use crate::SCHEMA_VERSION;
 use crate::captures::parse_conditions;
-use crate::live::{is_running, live_dir, probe, session_dir, state_name, summarise};
+use crate::live::{is_running, probe, session_dir, state_name, summarise};
 use crate::state::{LoadedSource, ServerState, Session, SourceRequest};
 
 /// Sources opened by one call.
@@ -2530,9 +2530,7 @@ pub fn adb_live(
             let (serial, all_buffers, all) =
                 probe(&program, params.serial.as_deref(), &params.conditions)?;
             let conditions = parse_conditions(&all)?;
-            let id = live::new_session_id()?;
-            let dir = live_dir(state_dir)?.join(&id);
-            logscope_registry::ensure_private_dir(&dir)?;
+            let (id, dir) = crate::live::new_session_dir(state_dir)?;
             state.start_live(LiveOptions {
                 source: LiveSource::Adb {
                     adb: program,
@@ -2625,7 +2623,13 @@ pub fn adb_live(
                 json!(state_name(frozen.state, frozen.interrupted)),
             );
             e.insert("serial".into(), json!(frozen.serial));
-            e.insert("conditions".into(), json!(frozen.conditions));
+            e.insert(
+                "conditions".into(),
+                json!(crate::captures::redacted_conditions(
+                    &frozen.conditions,
+                    &mut redactions
+                )),
+            );
             e.insert("written".into(), json!(frozen.written));
             e.insert("kept_bytes".into(), json!(summary.kept));
             e.insert("missing_bytes".into(), json!(summary.missing));

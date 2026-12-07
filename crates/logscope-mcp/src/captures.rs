@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use logscope_core::engine::display::redact_attribute;
 use logscope_core::ingest::Snapshot;
 use logscope_core::render::{Redactions, redact, truncate};
 use logscope_model::process::{CaptureCompleteness, StreamKind};
@@ -61,6 +62,17 @@ fn completeness_json(c: &CaptureCompleteness) -> Value {
     }
 }
 
+/// Run conditions, each value redacted in the context of its key.
+pub fn redacted_conditions(
+    conditions: &BTreeMap<String, String>,
+    redactions: &mut Redactions,
+) -> BTreeMap<String, String> {
+    conditions
+        .iter()
+        .map(|(k, v)| (k.clone(), redact_attribute(k, v, redactions)))
+        .collect()
+}
+
 /// Compact, redacted description of a capture, without any local path.
 pub fn summary(record: &CaptureRecord, redactions: &mut Redactions) -> Value {
     let m = &record.manifest;
@@ -94,7 +106,7 @@ pub fn summary(record: &CaptureRecord, redactions: &mut Redactions) -> Value {
         "exit_code": finished.then(|| logscope_process::exit_code(&m.outcome)),
         "completeness": completeness_json(&m.completeness),
         "investigation_id": record.investigation_id.as_ref().map(|i| i.as_str().to_owned()),
-        "conditions": m.conditions,
+        "conditions": redacted_conditions(&m.conditions, redactions),
         "streams": streams,
     })
 }

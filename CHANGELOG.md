@@ -23,6 +23,12 @@ No version has been released yet. The entries below cover the development toward
 - User guide, extension guide, API reference generated from the binary and checked by the tests, Android and non-Android examples, and this changelog ([ADR-0059](docs/adr/0059-user-docs-and-versioned-api.md)).
 - Nine holdout incidents never used for tuning, a quality check against a committed baseline run in CI, and a report of regressions and limitations ([ADR-0060](docs/adr/0060-holdout-corpus-and-quality-baseline.md)).
 - A compatibility matrix with the validation procedure for Claude Code versions, and tests of the capture guarantees: no double execution, exit codes, hook fallback, permissions and retention ([ADR-0061](docs/adr/0061-compatibility-matrix-and-capture-guarantees.md)).
+- First live validation, on Claude Code 2.1.335 (Windows):
+  - the plugin, the MCP tools, the Skill and `wrap` work;
+  - `observe` captures at most the first 30,000 characters of an output the host saves to a file;
+  - real token counts per command scenario.
+
+  See [ADR-0062](docs/adr/0062-first-live-validation.md) and the [report](docs/benchmarks/2026-12-07-m13-windows-live.md).
 
 **Live sessions (M12, M12.1):**
 - `logscope adb devices|dump|follow` for Android devices (read-only) ([ADR-0048](docs/adr/0048-read-only-adb-source.md), [ADR-0049](docs/adr/0049-live-adb-spool.md)).

@@ -19,7 +19,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0013](0013-real-log-evaluation.md) | Evaluation on real logs (loghub) and the fixes it led to | Accepted |
 | [0014](0014-command-capture.md) | Explicit command capture (`logscope run`, M5.1) | Accepted |
 | [0015](0015-mcp-surface-and-packaging.md) | Complete MCP surface, capabilities and Linux packaging (M6) | Accepted (live runs pending) |
-| [0016](0016-transparent-capture-hooks.md) | Transparent capture through Claude Code hooks (M6.1) | Accepted (live host validation pending) |
+| [0016](0016-transparent-capture-hooks.md) | Transparent capture through Claude Code hooks (M6.1) | Accepted (validated live on Windows only, ADR-0062) |
 | [0017](0017-windows-support.md) | Windows support (M6.2) | Accepted |
 | [0018](0018-activity-anomalies.md) | Activity histograms and explainable anomalies (M7, first part) | Accepted |
 | [0019](0019-correlation-identifiers.md) | Correlation identifiers, bounded expansion and the correlation feature (M7) | Accepted |
@@ -65,6 +65,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0059](0059-user-docs-and-versioned-api.md) | User docs, extension guide, versioned API, examples and changelog (M13) | Accepted |
 | [0060](0060-holdout-corpus-and-quality-baseline.md) | Holdout corpus, reproducible quality benchmark and regression baseline (M13) | Accepted |
 | [0061](0061-compatibility-matrix-and-capture-guarantees.md) | Compatibility matrix and capture guarantees tested without the host (M13) | Accepted |
+| [0062](0062-first-live-validation.md) | First live validation on Claude Code 2.1.335 (Windows) (M13) | Accepted |
 
 ## Template
 

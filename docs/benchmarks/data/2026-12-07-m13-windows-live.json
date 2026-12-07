@@ -1,0 +1,420 @@
+{
+ "schema_version": 1,
+ "date": "2026-12-07",
+ "claude_code": "2.1.335",
+ "os": "Windows 11 Home 10.0.26300",
+ "shell_tool": "the Bash tool",
+ "setup": "headless child sessions (claude -p), --setting-sources project, --plugin-dir plugin/, isolated LOGSCOPE_HOME",
+ "context_growth_tokens": "input + cache creation + cache read of the second API call minus the first: the Bash call and its result as the model received them, in real tokens counted by the API",
+ "agentic": [
+  {
+   "incident": "i01-playback-freeze",
+   "condition": "logscope",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "tool_calls": {
+    "Skill": 1,
+    "mcp__plugin_logscope_logscope__open_investigation": 2,
+    "mcp__plugin_logscope_logscope__search_events": 4,
+    "mcp__plugin_logscope_logscope__timeline": 1
+   },
+   "tool_result_bytes": 22129,
+   "largest_tool_result_bytes": 5662,
+   "direct_log_accesses": 0,
+   "essential_cited": [
+    14289,
+    14593,
+    14818,
+    14994
+   ],
+   "essential_total": 5,
+   "cause_keywords_cited": [
+    "seg_00015",
+    "buffer",
+    "timeout"
+   ],
+   "host_usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 28265,
+    "cache_read_input_tokens": 321286,
+    "output_tokens": 2636
+   },
+   "turns": 10,
+   "duration_ms": 25790,
+   "cost_usd": 0.1716,
+   "permission_denials": []
+  },
+  {
+   "incident": "i01-playback-freeze",
+   "condition": "native",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "tool_calls": {
+    "Bash": 3,
+    "Grep": 3,
+    "Read": 1
+   },
+   "tool_result_bytes": 33770,
+   "largest_tool_result_bytes": 14281,
+   "direct_log_accesses": 7,
+   "essential_cited": [
+    14289,
+    14593,
+    14817,
+    14818,
+    14994
+   ],
+   "essential_total": 5,
+   "cause_keywords_cited": [
+    "seg_00015",
+    "buffer",
+    "timeout"
+   ],
+   "host_usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 25726,
+    "cache_read_input_tokens": 277181,
+    "output_tokens": 3348
+   },
+   "turns": 8,
+   "duration_ms": 30502,
+   "cost_usd": 0.1641,
+   "permission_denials": []
+  },
+  {
+   "incident": "i06-jsonl-pool-exhaustion",
+   "condition": "logscope",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "tool_calls": {
+    "ToolSearch": 1,
+    "mcp__plugin_logscope_logscope__inspect": 1,
+    "mcp__plugin_logscope_logscope__open_investigation": 1,
+    "mcp__plugin_logscope_logscope__search_events": 8
+   },
+   "tool_result_bytes": 12818,
+   "largest_tool_result_bytes": 2767,
+   "direct_log_accesses": 0,
+   "essential_cited": [
+    11756,
+    12976
+   ],
+   "essential_total": 2,
+   "cause_keywords_cited": [
+    "pool",
+    "max_size",
+    "50"
+   ],
+   "host_usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 26498,
+    "cache_read_input_tokens": 299737,
+    "output_tokens": 3749
+   },
+   "turns": 12,
+   "duration_ms": 30706,
+   "cost_usd": 0.1735,
+   "permission_denials": [
+    "mcp__plugin_logscope_logscope__inspect"
+   ]
+  },
+  {
+   "incident": "i06-jsonl-pool-exhaustion",
+   "condition": "native",
+   "models": [
+    "claude-sonnet-5-5"
+   ],
+   "tool_calls": {
+    "Bash": 4
+   },
+   "tool_result_bytes": 5060,
+   "largest_tool_result_bytes": 1859,
+   "direct_log_accesses": 4,
+   "essential_cited": [
+    11756,
+    12976
+   ],
+   "essential_total": 2,
+   "cause_keywords_cited": [
+    "pool",
+    "max_size",
+    "50"
+   ],
+   "host_usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 10567,
+    "cache_read_input_tokens": 173102,
+    "output_tokens": 3029
+   },
+   "turns": 5,
+   "duration_ms": 26196,
+   "cost_usd": 0.0899,
+   "permission_denials": []
+  }
+ ],
+ "active": [
+  {
+   "scenario": "small-exit-0",
+   "condition": "native",
+   "result_bytes": 55,
+   "is_error": false,
+   "cost_usd": 0.003,
+   "duration_ms": 3294,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "raw output",
+   "context_growth_tokens": 2255
+  },
+  {
+   "scenario": "small-exit-0",
+   "condition": "run",
+   "result_bytes": 121,
+   "is_error": false,
+   "cost_usd": 0.0031,
+   "duration_ms": 3677,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2292
+  },
+  {
+   "scenario": "small-exit-0",
+   "condition": "observe",
+   "result_bytes": 55,
+   "is_error": false,
+   "cost_usd": 0.0026,
+   "duration_ms": 3662,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "raw output",
+   "context_growth_tokens": 2255
+  },
+  {
+   "scenario": "small-exit-0",
+   "condition": "wrap",
+   "result_bytes": 121,
+   "is_error": false,
+   "cost_usd": 0.0025,
+   "duration_ms": 4193,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2292
+  },
+  {
+   "scenario": "failing-test",
+   "condition": "native",
+   "result_bytes": 484,
+   "is_error": true,
+   "cost_usd": 0.0026,
+   "duration_ms": 5263,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "raw output",
+   "context_growth_tokens": 2470
+  },
+  {
+   "scenario": "failing-test",
+   "condition": "run",
+   "result_bytes": 552,
+   "is_error": true,
+   "cost_usd": 0.0026,
+   "duration_ms": 4205,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2500
+  },
+  {
+   "scenario": "failing-test",
+   "condition": "observe",
+   "result_bytes": 484,
+   "is_error": true,
+   "cost_usd": 0.0027,
+   "duration_ms": 5145,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "raw output",
+   "context_growth_tokens": 2467
+  },
+  {
+   "scenario": "failing-test",
+   "condition": "wrap",
+   "result_bytes": 552,
+   "is_error": true,
+   "cost_usd": 0.0026,
+   "duration_ms": 4425,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2583
+  },
+  {
+   "scenario": "interleave-10k",
+   "condition": "native",
+   "result_bytes": 2326,
+   "is_error": false,
+   "cost_usd": 0.0029,
+   "duration_ms": 5191,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "host persisted-output wrapper with a 2 KB preview",
+   "context_growth_tokens": 3473
+  },
+  {
+   "scenario": "interleave-10k",
+   "condition": "run",
+   "result_bytes": 559,
+   "is_error": false,
+   "cost_usd": 0.0026,
+   "duration_ms": 3726,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2510
+  },
+  {
+   "scenario": "interleave-10k",
+   "condition": "observe",
+   "result_bytes": 845,
+   "is_error": false,
+   "cost_usd": 0.0028,
+   "duration_ms": 6500,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview inside the host persisted-output wrapper",
+   "context_growth_tokens": 2647
+  },
+  {
+   "scenario": "interleave-10k",
+   "condition": "wrap",
+   "result_bytes": 559,
+   "is_error": false,
+   "cost_usd": 0.0026,
+   "duration_ms": 4030,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2507
+  },
+  {
+   "scenario": "stderr-only-info",
+   "condition": "native",
+   "result_bytes": 2334,
+   "is_error": false,
+   "cost_usd": 0.0029,
+   "duration_ms": 5332,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "host persisted-output wrapper with a 2 KB preview",
+   "context_growth_tokens": 3678
+  },
+  {
+   "scenario": "stderr-only-info",
+   "condition": "run",
+   "result_bytes": 1118,
+   "is_error": false,
+   "cost_usd": 0.0026,
+   "duration_ms": 4357,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2875
+  },
+  {
+   "scenario": "stderr-only-info",
+   "condition": "observe",
+   "result_bytes": 1143,
+   "is_error": false,
+   "cost_usd": 0.0029,
+   "duration_ms": 5556,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview inside the host persisted-output wrapper",
+   "context_growth_tokens": 2832
+  },
+  {
+   "scenario": "stderr-only-info",
+   "condition": "wrap",
+   "result_bytes": 1118,
+   "is_error": false,
+   "cost_usd": 0.0026,
+   "duration_ms": 4055,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2868
+  },
+  {
+   "scenario": "flood-stdout-40mib",
+   "condition": "native",
+   "result_bytes": 2287,
+   "is_error": false,
+   "cost_usd": 0.0028,
+   "duration_ms": 5478,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "host persisted-output wrapper with a 2 KB preview",
+   "context_growth_tokens": 3425
+  },
+  {
+   "scenario": "flood-stdout-40mib",
+   "condition": "run",
+   "result_bytes": 731,
+   "is_error": false,
+   "cost_usd": 0.0026,
+   "duration_ms": 5304,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2666
+  },
+  {
+   "scenario": "flood-stdout-40mib",
+   "condition": "observe",
+   "result_bytes": 1079,
+   "is_error": false,
+   "cost_usd": 0.0028,
+   "duration_ms": 8193,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview inside the host persisted-output wrapper",
+   "context_growth_tokens": 2743
+  },
+  {
+   "scenario": "flood-stdout-40mib",
+   "condition": "wrap",
+   "result_bytes": 731,
+   "is_error": false,
+   "cost_usd": 0.0027,
+   "duration_ms": 4910,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "shown": "logscope preview",
+   "context_growth_tokens": 2567
+  }
+ ]
+}

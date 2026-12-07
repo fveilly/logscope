@@ -1,6 +1,6 @@
 # Compatibility and validation matrix
 
-What LogScope is built and tested on, what has been validated with Claude Code itself, and how a new Claude Code version or platform gets validated. State on 2026-12-07: binary 0.0.1, plugin 0.1.0, no release yet. Decision record: [ADR-0061](adr/0061-compatibility-matrix-and-capture-guarantees.md).
+What LogScope is built and tested on, what has been validated with Claude Code itself, and how a new Claude Code version or platform gets validated. State on 2026-12-07: binary 0.0.1, plugin 0.1.0, no release yet. Decision records: [ADR-0061](adr/0061-compatibility-matrix-and-capture-guarantees.md) and, for the first live validation, [ADR-0062](adr/0062-first-live-validation.md).
 
 ## Operating systems
 
@@ -15,22 +15,24 @@ The minimum Rust version (1.89) is checked on Linux. Release archives are built 
 
 ## Claude Code
 
-No Claude Code version has been validated yet. The plugin declares no minimum version: a version is listed below only after the procedure of the next section has passed on it.
+One Claude Code version has been validated, on Windows only and in part. The plugin declares no minimum version: a version is listed below only after the procedure of the next section has run on it.
 
 | Plugin part | What it relies on | Tested without the host | Validated live |
 |---|---|---|---|
-| Marketplace and plugin manifest | `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` | layout (`plugin_layout.rs`) | no |
-| MCP server | `logscope mcp` over stdio, eight tools (ten with the opt-ins) | protocol, tools and schemas through the binary (`mcp_smoke.rs`, `mcp_tools.rs`, `api_contract.rs`) | no |
-| `investigate` Skill | `plugin/skills/investigate/SKILL.md` | layout | no |
-| Hooks, `off` (default) | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` handlers that answer nothing | `hooks.rs`, `capture_guarantees.rs` | no |
-| Hooks, `observe` | `PostToolUse` `updatedToolOutput` replaces a Bash (or PowerShell) output | our answers (`hooks.rs`) | no: spike H3, H6, H7, H9 |
-| Hooks, `wrap` | `PreToolUse` `updatedInput` rewrites the command; permission rules apply to the rewritten input | our answers and a full round trip through the binaries | no: spike H4, H5 |
+| Marketplace and plugin manifest | `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` | layout (`plugin_layout.rs`) | plugin manifest through `--plugin-dir`; marketplace install not run |
+| MCP server | `logscope mcp` over stdio, eight tools (ten with the opt-ins) | protocol, tools and schemas through the binary (`mcp_smoke.rs`, `mcp_tools.rs`, `api_contract.rs`) | yes, 2.1.335 (Windows): eight tools, two investigations |
+| `investigate` Skill | `plugin/skills/investigate/SKILL.md` | layout | offered and used, 2.1.335 (Windows) |
+| Hooks, `off` (default) | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` handlers that answer nothing | `hooks.rs`, `capture_guarantees.rs` | yes, 2.1.335 (Windows) |
+| Hooks, `observe` | `PostToolUse` `updatedToolOutput` replaces a Bash (or PowerShell) output | our answers (`hooks.rs`) | partly, 2.1.335 (Windows): replacement applied (H6); the host passes at most 30,000 characters of a large output (H9), so captures are partial |
+| Hooks, `wrap` | `PreToolUse` `updatedInput` rewrites the command; permission rules apply to the rewritten input | our answers and a full round trip through the binaries | yes, 2.1.335 (Windows): H4, H5, exit status kept |
 
 **Validated versions:**
 
 | Claude Code | OS | Install | MCP tools | Skill | Hooks off | `observe` | `wrap` | Date |
 |---|---|---|---|---|---|---|---|---|
-| none yet | | | | | | | | |
+| 2.1.335 | Windows 11 | `--plugin-dir` only | yes | yes | yes | partial (30,000-character input) | yes | 2026-12-07 |
+
+Not run on 2.1.335: Linux, the marketplace install, the `PowerShell` tool, spike H7, H10 and H12, `auto` mode, a missing `logscope`. Results: [live report](benchmarks/2026-12-07-m13-windows-live.md), [spike results](../spikes/hooks/RESULTS.md).
 
 ## Validation procedure
 
@@ -39,9 +41,9 @@ For one Claude Code version (`claude --version`) on one platform, record a row a
 1. **Install:** from a release archive or `cargo install`, check `logscope --version`. Then `claude plugin marketplace add fveilly/logscope` and `claude plugin install logscope@logscope` ([plugin/README.md](../plugin/README.md)).
 2. **MCP tools and Skill:** in a new session, the LogScope tools are listed and an investigation of a corpus log (`logscope-corpus generate`) opens, ranks and cites event ids.
 3. **Hooks:** the spike in [spikes/hooks/README.md](../spikes/hooks/README.md), assumptions H1 to H12, with results in `spikes/hooks/RESULTS.md`. `observe` and `wrap` are announced as compatible only with H3 to H7 confirmed.
-4. **Token measurements:** the live runs of [benchmarks/agentic-protocol.md](benchmarks/agentic-protocol.md), plus one active scenario: a failing `cargo test` run natively, then through `logscope run`, then through `wrap`, with the usage reported by the transcript.
+4. **Token measurements:** the live runs of [benchmarks/agentic-protocol.md](benchmarks/agentic-protocol.md), plus the command scenarios: each `fixture-cmd` scenario run natively, through `logscope run`, under `observe` and under `wrap`, with the usage reported by the host.
 
-Steps 2 to 4 consume model usage on the operator's account, and the spike logs every Bash command while it is active.
+Steps 2 to 4 consume model usage on the operator's account, and the spike logs every Bash command while it is active. They can run from headless sessions (`claude -p --plugin-dir plugin --setting-sources project --max-budget-usd <cap> --output-format stream-json --verbose`), which leave the operator's own settings alone. The 2.1.335 run cost 0.67 USD ([ADR-0062](adr/0062-first-live-validation.md)).
 
 ## Guarantees tested without the host
 
@@ -58,24 +60,27 @@ These hold for LogScope's side of each exchange, on Linux and Windows in CI:
 Not covered without the host:
 
 - what Claude Code does when `logscope` is missing from `PATH`: the hooks reference describes a non-blocking error;
-- whether it applies `updatedInput` and `updatedToolOutput` as documented;
+- whether it applies `updatedInput` and `updatedToolOutput` as documented: confirmed live on 2.1.335 (Windows);
 - managed settings, which `wrap` cannot read: do not enable it under them.
 
 ## Token measurements per active scenario
 
-**Available:** bytes, measured on Windows ([M8.1 report](benchmarks/2026-12-01-m81-windows-output-economy.md)). Estimated tokens use the conservative estimator (bytes / 3).
+Measured on Claude Code 2.1.335, Windows, `claude-haiku-5-5` ([live report](benchmarks/2026-12-07-m13-windows-live.md)). Each cell gives:
 
-| Scenario | Native output | Through `logscope run` (text) | Estimated tokens through `logscope run` |
-|---|---:|---:|---:|
-| Short command, exit 0 | 56 B | 122 B | 41 |
-| `cargo test`-like failure, exit 101 | 471 B | 539 B | 180 |
-| 10,000 interleaved lines | 88,890 B | 581 B | 194 |
-| FFmpeg-like progress on stderr | 142,179 B | 1,131 B | 377 |
-| 40 MiB on stdout | 41,943,040 B | 753 B | 251 |
+- the bytes the model received;
+- the context growth of the call, in real tokens counted by the API: the Bash call plus its result.
 
-**Not available yet:**
+About 2,240 tokens of each cell are the fixed cost of a call.
 
-- real token counts, which need the `token-samples` outputs counted with a real tokenizer (ADR-0012);
-- the usage Claude Code reports for these scenarios, which needs step 4 of the procedure.
+| Scenario | Native | `logscope run` | `observe` | `wrap` |
+|---|---|---|---|---|
+| Short command, exit 0 | 55 B, 2,255 tok | 121 B, 2,292 tok | 55 B, 2,255 tok | 121 B, 2,292 tok |
+| `cargo test`-like failure, exit 101 | 484 B, 2,470 tok | 552 B, 2,500 tok | 484 B, 2,467 tok | 552 B, 2,583 tok |
+| 10,000 interleaved lines | 2,326 B, 3,473 tok | 559 B, 2,510 tok | 845 B, 2,647 tok | 559 B, 2,507 tok |
+| FFmpeg-like progress on stderr | 2,334 B, 3,678 tok | 1,118 B, 2,875 tok | 1,143 B, 2,832 tok | 1,118 B, 2,868 tok |
+| 40 MiB on stdout | 2,287 B, 3,425 tok | 731 B, 2,666 tok | 1,079 B, 2,743 tok | 731 B, 2,567 tok |
 
-This table gets the real figures once they are measured.
+- **Native outputs above the host's limit are not passed whole:** the host saves them to a file and shows a 2 KB preview. The native bytes measured without the host ([M8.1](benchmarks/2026-12-01-m81-windows-output-economy.md)), up to 41,943,040 B, are not what the model reads.
+- **Still not measured:**
+  - the `token-samples` outputs counted with a real tokenizer (ADR-0012);
+  - Linux.

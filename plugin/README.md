@@ -224,7 +224,7 @@ until it exits or is stopped, and a stop reaches its descendants. The job id pri
 first stderr line is a session id: `logscope live status|mark|stop|snapshot ID`, or `adb_live`
 when it is enabled. The transparent hook never wraps background calls.
 
-## Transparent capture (opt-in, not validated on a live host yet)
+## Transparent capture (opt-in, validated live on Windows only)
 
 The plugin declares three Bash hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, 10 s
 timeout); `PostToolUse` also matches the PowerShell tool, for `observe` only (PowerShell
@@ -249,7 +249,9 @@ args_prefix = ["test"]
   first errors, last lines). The exit status and the completeness of an imported output are
   reported as unknown: the host may already have truncated it. Small outputs, other tools and
   unknown response shapes are left unchanged. The original output may already be in the
-  transcript or the host's logs: hooks are not a privacy guarantee.
+  transcript or the host's logs: hooks are not a privacy guarantee. When Claude Code saves a
+  large output to a file of its own, the hook receives only its first 30,000 characters
+  (Claude Code 2.1.335), so the capture is partial: use `wrap` to capture whole outputs.
 - `wrap`: before a Bash command runs, a simple command matching a candidate (exact program,
   leading arguments; no pipe, redirection, substitution, variable, glob, background job or
   leading assignment) is rewritten to `logscope run -- <command>`, every other input field

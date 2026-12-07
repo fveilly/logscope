@@ -1,6 +1,6 @@
 # ADR-0016: Transparent capture through Claude Code hooks (M6.1)
 
-- Status: Accepted (live host validation pending)
+- Status: Accepted (validated live on Claude Code 2.1.335, Windows only: [ADR-0062](0062-first-live-validation.md))
 - Date: 2026-12-01
 - Spec: sections 11.5, 11.6, 16 (M6.1); ADR-0005, ADR-0014, ADR-0015
 

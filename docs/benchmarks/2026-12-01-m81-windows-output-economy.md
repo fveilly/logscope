@@ -65,4 +65,4 @@ Without this line, the preview of that build showed only the last five lines, an
 - Non-reference platform; one machine.
 - Only Cargo's human output is recognised for the outcome line; pytest, go test, jest and vitest need real output fixtures first.
 - The byte counts are not tokens; the change reported by `logscope stats` is a raw gain against printing the whole output, not against a realistic baseline (spec section 15.2.1).
-- Whether Claude Code applies the hook answers still needs a live host run (M6.1).
+- Whether Claude Code applies the hook answers still needed a live host run (M6.1). It does, on 2.1.335 (Windows); the bytes above are larger than what the model reads natively, since the host shows a 2 KB preview of large outputs ([live report](2026-12-07-m13-windows-live.md)).

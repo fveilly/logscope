@@ -370,22 +370,34 @@ fn timeline_tool_compacts_summarises_and_paginates() {
     assert!(summary["trend_method"].is_string());
     assert!(summary.to_string().contains("first_error"), "{summary}");
 
-    // Tight budget, raw mode: every page under the cap, every event exactly once.
+    // Tight budget, raw mode: every page under the cap, every event exactly once. The first
+    // page starts near the anchor; `earlier_cursor` pages through the events before it.
     let mut events = 0;
-    let mut cursor: Option<String> = None;
-    for _ in 0..200 {
-        let mut args = json!({"investigation_id": inv, "anchors": [ids(&errors)[0]], "before_ms": 60000, "after_ms": 60000, "mode": "raw", "max_tokens": 500, "limit": 100});
-        if let Some(c) = &cursor {
-            args["cursor"] = json!(c);
-        }
-        let (page, len) = server.ok("timeline", args);
-        assert!(len <= 1_500, "{len}");
-        events += page["data"].as_array().unwrap().len();
-        match page["next_cursor"].as_str() {
-            Some(c) => cursor = Some(c.to_owned()),
-            None => break,
+    let mut earlier: Option<String> = None;
+    for start in [None, Some("earlier")] {
+        let mut cursor = start.and(earlier.clone());
+        for _ in 0..200 {
+            let mut args = json!({"investigation_id": inv, "anchors": [ids(&errors)[0]], "before_ms": 60000, "after_ms": 60000, "mode": "raw", "max_tokens": 500, "limit": 100});
+            if let Some(c) = &cursor {
+                args["cursor"] = json!(c);
+            }
+            let (page, len) = server.ok("timeline", args);
+            assert!(len <= 1_500, "{len}");
+            events += page["data"].as_array().unwrap().len();
+            if cursor.is_none() {
+                // The byte cap keeps the anchor: the entries cut before it become earlier ones.
+                let rows = page["data"].as_array().unwrap();
+                assert!(rows.iter().any(|r| r[8]["anchor"] == true), "{page}");
+                assert_eq!(page["complete"], false);
+                earlier = page["earlier_cursor"].as_str().map(str::to_owned);
+            }
+            match page["next_cursor"].as_str() {
+                Some(c) => cursor = Some(c.to_owned()),
+                None => break,
+            }
         }
     }
+    assert!(earlier.is_some());
     assert_eq!(events, 200);
     assert_eq!(
         server.err("timeline", json!({"investigation_id": inv, "anchors": []})),

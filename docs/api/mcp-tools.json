@@ -913,7 +913,7 @@
       "name": "source_live"
     },
     {
-      "description": "Time window around anchor event ids: compact (repetitions grouped with counts, intervals, varying values and error codes kept), raw (every event) or summary (profile metrics with first zero/extremes, state transitions, first errors, gaps). Paginated, bounded, redacted.",
+      "description": "Time window around anchor event ids: compact (repetitions grouped with counts, intervals, varying values and error codes kept), raw (every event) or summary (profile metrics with first zero/extremes, state transitions, first errors, gaps). The first page starts just before the first anchor; earlier_cursor pages back. Bounded, redacted.",
       "inputSchema": {
         "$defs": {
           "ModeParam": {
@@ -1014,6 +1014,7 @@
           },
           "cursor": {
             "default": null,
+            "description": "`next_cursor` or `earlier_cursor` of a previous page.",
             "type": [
               "string",
               "null"

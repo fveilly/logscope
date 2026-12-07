@@ -959,8 +959,10 @@ pub fn run_timeline(
     registry: &FormatRegistry,
     cancel: &CancelToken,
 ) -> Result<Page> {
-    use logscope_core::engine::timeline::{TimelineMode, TimelineSpec, timeline, timeline_cursor};
-    use logscope_core::engine::views::{ROW_COLUMNS, fit_page, summary_items, timeline_row};
+    use logscope_core::engine::timeline::{TimelineMode, TimelineSpec, timeline};
+    use logscope_core::engine::views::{
+        Earlier, ROW_COLUMNS, fit_timeline_page, summary_items, timeline_row,
+    };
     let spec = TimelineSpec {
         anchors: args.anchors.clone(),
         before_ms: parse_duration_ms(&args.before)?,
@@ -1016,7 +1018,7 @@ pub fn run_timeline(
         )
     });
     let summary = tl.summary.is_some();
-    let render = |items: Vec<Value>, state: &PageState| -> Page {
+    let render = |items: Vec<Value>, state: &PageState, earlier: &Earlier| -> Page {
         let mut all = warnings.clone();
         all.extend(state.warning.clone());
         let warnings = bounded_warnings(&all, &mut redactions);
@@ -1031,6 +1033,8 @@ pub fn run_timeline(
                 e.insert("columns".into(), json!(ROW_COLUMNS));
                 e.insert("entries_total".into(), json!(tl.entries_total));
                 e.insert("next_cursor".into(), json!(state.next_cursor));
+                e.insert("earlier_cursor".into(), json!(earlier.cursor));
+                e.insert("earlier".into(), json!(earlier.count));
                 e.insert("complete".into(), json!(state.complete));
             }
             return json_page(finish(e, &redactions, warnings), items, &limits);
@@ -1070,13 +1074,14 @@ pub fn run_timeline(
         if let Some(c) = &state.next_cursor {
             footer.push(format!("next page: --cursor {c}"));
         }
+        if let Some(c) = &earlier.cursor {
+            footer.push(format!("{} earlier entries: --cursor {c}", earlier.count));
+        }
         footer.extend(warnings.iter().map(|w| format!("warning: {w}")));
         text_page(&header, &lines, &footer, &limits)
     };
-    let (page, _) = fit_page(
-        tl.next_cursor.clone(),
-        &tl.positions,
-        |p| timeline_cursor(&tl.query_hash, p),
+    let (page, ..) = fit_timeline_page(
+        &tl,
         args.cursor.as_deref(),
         items,
         limits.byte_cap(),

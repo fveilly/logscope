@@ -45,6 +45,9 @@ const SUMMARY_CHANGES: usize = 20;
 const SUMMARY_GAPS: usize = 3;
 /// Smallest gap reported by the summary.
 const MIN_GAP_NANOS: i128 = 2_000_000_000;
+/// Share of the first page given to the entries before the earliest anchor (1/4): the
+/// anchor stays near the top, so a page cut by the byte cap still shows it and what follows.
+const LEAD_DIVISOR: usize = 4;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -210,10 +213,33 @@ pub struct Timeline {
     pub entries: Vec<Entry>,
     /// Position of each entry of the page, for cursors.
     pub positions: Vec<usize>,
+    /// End (exclusive) of the range this page belongs to: `entries_total`, or the first
+    /// page's start for the pages of `earlier_cursor`.
+    pub range_end: usize,
     pub summary: Option<Summary>,
     pub query_hash: String,
     pub next_cursor: Option<String>,
+    /// First page without a cursor: it starts shortly before the earliest anchor, and this
+    /// cursor pages through the `earlier` entries before it, up to it.
+    pub earlier_cursor: Option<String>,
+    pub earlier: usize,
     pub warnings: Vec<String>,
+}
+
+impl Timeline {
+    /// Cursor continuing after the entry at `position` of this page's range.
+    pub fn cursor_after(&self, position: usize) -> String {
+        if self.range_end == self.entries_total {
+            timeline_cursor(&self.query_hash, position)
+        } else {
+            range_cursor(&self.query_hash, position + 1, self.range_end)
+        }
+    }
+
+    /// Cursor for the entries before `start` (none when `start` is the first entry).
+    pub fn earlier_cursor_to(&self, start: usize) -> Option<String> {
+        (start > 0).then(|| range_cursor(&self.query_hash, 0, start))
+    }
 }
 
 impl TimelineSpec {
@@ -256,23 +282,31 @@ impl TimelineSpec {
     }
 }
 
-fn decode_cursor(cursor: &str, hash: &str) -> Result<usize> {
-    let mut parts = cursor.split('.');
-    match (parts.next(), parts.next(), parts.next(), parts.next()) {
-        (Some("t1"), Some(h), Some(pos), None) => {
-            if h != hash {
-                return Err(Error::StaleCursor);
-            }
-            pos.parse()
-                .map_err(|_| Error::InvalidQuery("malformed cursor".into()))
-        }
-        _ => Err(Error::InvalidQuery("malformed cursor".into())),
+/// Range of entries a cursor asks for: `t1.<hash>.<pos>` continues after `pos` to the end,
+/// `t2.<hash>.<start>.<end>` covers `start..end` (the entries before a first page).
+fn decode_cursor(cursor: &str, hash: &str) -> Result<(usize, Option<usize>)> {
+    let malformed = || Error::InvalidQuery("malformed cursor".into());
+    let number = |s: &str| s.parse::<usize>().map_err(|_| malformed());
+    let parts: Vec<&str> = cursor.split('.').collect();
+    let range = match parts.as_slice() {
+        ["t1", _, pos] => (number(pos)?.saturating_add(1), None),
+        ["t2", _, start, end] => (number(start)?, Some(number(end)?)),
+        _ => return Err(malformed()),
+    };
+    if parts[1] != hash {
+        return Err(Error::StaleCursor);
     }
+    Ok(range)
 }
 
 /// Cursor continuing after the entry at `position`.
 pub fn timeline_cursor(hash: &str, position: usize) -> String {
     format!("t1.{hash}.{position}")
+}
+
+/// Cursor for the entries `start..end`.
+fn range_cursor(hash: &str, start: usize, end: usize) -> String {
+    format!("t2.{hash}.{start}.{end}")
 }
 
 /// A numeric field of a message: its text (bounded) and, for a decimal run, its value.
@@ -373,7 +407,7 @@ pub fn timeline(
     spec.validate()?;
     let c = &index.columns;
     let hash = spec.result_hash(index);
-    let after_position = spec
+    let requested = spec
         .cursor
         .as_deref()
         .map(|cur| decode_cursor(cur, &hash))
@@ -541,12 +575,19 @@ pub fn timeline(
         TimelineMode::Summary => (Vec::new(), Some(summarise(index, &data, &profiles))),
     };
     let entries_total = all_entries.len();
-    let start = after_position.map_or(0, |p| p.saturating_add(1));
-    let positions: Vec<usize> = (start..entries_total).take(spec.limit as usize).collect();
+    let limit = spec.limit as usize;
+    // Without a cursor, the page starts shortly before the earliest anchor: on a dense
+    // source a page from the window start would end long before it.
+    let (start, range_end) = match requested {
+        Some((start, end)) => (start, end.unwrap_or(entries_total).min(entries_total)),
+        None => {
+            let anchor = all_entries.iter().position(|e| e.anchor).unwrap_or(0);
+            (anchor.saturating_sub(limit / LEAD_DIVISOR), entries_total)
+        }
+    };
+    let positions: Vec<usize> = (start..range_end).take(limit).collect();
     let entries: Vec<Entry> = positions.iter().map(|p| all_entries[*p].clone()).collect();
-    let next_cursor = (start + positions.len() < entries_total && !positions.is_empty())
-        .then(|| timeline_cursor(&hash, positions[positions.len() - 1]));
-    Ok(Timeline {
+    let mut tl = Timeline {
         mode: spec.mode,
         window,
         events,
@@ -554,11 +595,24 @@ pub fn timeline(
         entries_total,
         entries,
         positions,
+        range_end,
         summary,
         query_hash: hash,
-        next_cursor,
+        next_cursor: None,
+        earlier_cursor: None,
+        earlier: 0,
         warnings,
-    })
+    };
+    if let Some(&last) = tl.positions.last()
+        && last + 1 < range_end
+    {
+        tl.next_cursor = Some(tl.cursor_after(last));
+    }
+    if requested.is_none() {
+        tl.earlier = start;
+        tl.earlier_cursor = tl.earlier_cursor_to(start);
+    }
+    Ok(tl)
 }
 
 /// Groups repetitions (same component, process, severity and template, or same exact message

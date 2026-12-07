@@ -117,19 +117,38 @@ fn run(opened: &OpenedIndex, spec: &TimelineSpec) -> logscope_core::engine::time
     .unwrap()
 }
 
+/// Every entry in time order: the pages before the first page, then the first page and
+/// the pages after it.
 fn all_entries(
     opened: &OpenedIndex,
     spec: &TimelineSpec,
 ) -> Vec<logscope_core::engine::timeline::Entry> {
-    let mut spec = spec.clone();
+    let first = run(opened, spec);
     let mut out = Vec::new();
-    loop {
-        let tl = run(opened, &spec);
+    let mut cursor = first.earlier_cursor.clone();
+    while let Some(c) = cursor {
+        let tl = run(
+            opened,
+            &TimelineSpec {
+                cursor: Some(c),
+                ..spec.clone()
+            },
+        );
         out.extend(tl.entries.clone());
-        match tl.next_cursor {
-            Some(c) => spec.cursor = Some(c),
-            None => break,
-        }
+        cursor = tl.next_cursor;
+    }
+    out.extend(first.entries.clone());
+    let mut cursor = first.next_cursor;
+    while let Some(c) = cursor {
+        let tl = run(
+            opened,
+            &TimelineSpec {
+                cursor: Some(c),
+                ..spec.clone()
+            },
+        );
+        out.extend(tl.entries.clone());
+        cursor = tl.next_cursor;
     }
     out
 }
@@ -373,23 +392,68 @@ fn gaps_split_groups_and_pages_are_complete() {
         ..spec.clone()
     };
     let paged = all_entries(&opened, &spec);
-    assert_eq!(paged, run(&opened, &one_page).entries);
+    assert_eq!(paged, all_entries(&opened, &one_page));
+    assert_eq!(paged.len(), run(&opened, &one_page).entries_total);
     let first = run(&opened, &spec);
-    let other = TimelineSpec {
-        max_gap_ms: 1,
-        cursor: first.next_cursor.clone(),
-        ..spec
+    let cursors: Vec<String> = [first.next_cursor, first.earlier_cursor]
+        .into_iter()
+        .flatten()
+        .collect();
+    assert!(!cursors.is_empty());
+    for cursor in cursors {
+        let other = TimelineSpec {
+            max_gap_ms: 1,
+            cursor: Some(cursor),
+            ..spec.clone()
+        };
+        assert!(matches!(
+            timeline(
+                &opened.snapshot,
+                &opened.index,
+                &ProfileSet::builtin(),
+                &other,
+                &CancelToken::new()
+            ),
+            Err(Error::StaleCursor)
+        ));
+    }
+}
+
+#[test]
+fn the_first_page_starts_near_the_anchor_and_earlier_entries_stay_reachable() {
+    let f = write_log();
+    let opened = open(&f);
+    let anchor = id_of(&opened, "READY -> BUFFERING");
+    let spec = TimelineSpec {
+        mode: TimelineMode::Raw,
+        ..wide(anchor.clone())
     };
-    assert!(matches!(
-        timeline(
-            &opened.snapshot,
-            &opened.index,
-            &ProfileSet::builtin(),
-            &other,
-            &CancelToken::new()
-        ),
-        Err(Error::StaleCursor)
-    ));
+    let first = run(&opened, &spec);
+    // A quarter of the page (7 / 4 = 1 entry) before the anchor, then the anchor.
+    assert!(first.entries[1].anchor, "{:?}", first.entries[1]);
+    assert_eq!(
+        opened.index.event(first.entries[1].first).id().to_string(),
+        anchor
+    );
+    assert!(first.earlier > 0);
+    assert_eq!(first.positions[0], first.earlier);
+    // The earlier pages end where the first page starts, and never go past it.
+    let mut earlier = Vec::new();
+    let mut cursor = first.earlier_cursor.clone();
+    while let Some(c) = cursor {
+        let tl = run(
+            &opened,
+            &TimelineSpec {
+                cursor: Some(c),
+                ..spec.clone()
+            },
+        );
+        assert!(tl.earlier_cursor.is_none());
+        earlier.extend(tl.positions.clone());
+        cursor = tl.next_cursor;
+    }
+    assert_eq!(earlier, (0..first.earlier).collect::<Vec<_>>());
+    assert_eq!(all_entries(&opened, &spec).len(), first.entries_total);
 }
 
 #[test]

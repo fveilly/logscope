@@ -10,6 +10,7 @@ use crate::engine::OpenedIndex;
 use crate::engine::display::{decoded_message, event_item};
 use crate::engine::evidence::{ContextLine, Evidence};
 use crate::engine::query::{SearchOutcome, cursor_after};
+use crate::engine::timeline::Timeline;
 use crate::formats::FormatRegistry;
 use crate::render::{Page, Redactions, format_time, truncate};
 use crate::store::index::{EventIndex, NONE_U32, severity_from_code};
@@ -532,6 +533,64 @@ pub fn fit_page(
             return (page, state);
         }
         shown = page.included;
+    }
+}
+
+/// Entries of a timeline before the page shown, reachable with `cursor` (none when the page
+/// starts at the first entry).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Earlier {
+    pub cursor: Option<String>,
+    pub count: usize,
+}
+
+/// [`fit_page`] for a timeline page. On a first page (no cursor) that the byte cap would cut
+/// before its anchor, the entries before the anchor are dropped one by one until the anchor
+/// fits: the anchor is always shown, and the dropped entries join the earlier ones. `render`
+/// also gets the earlier entries; `complete` is only true when none remain on either side.
+/// Returns the page, its state, the earlier entries and how many leading items were dropped.
+pub fn fit_timeline_page(
+    tl: &Timeline,
+    requested_cursor: Option<&str>,
+    items: Vec<Value>,
+    byte_cap: usize,
+    mut render: impl FnMut(Vec<Value>, &PageState, &Earlier) -> Page,
+) -> (Page, PageState, Earlier, usize) {
+    let anchor = requested_cursor
+        .is_none()
+        .then(|| tl.entries.iter().position(|e| e.anchor))
+        .flatten()
+        .filter(|&a| a < items.len() && tl.positions.len() == items.len())
+        .unwrap_or(0);
+    let mut skip = 0;
+    loop {
+        let earlier = Earlier {
+            cursor: tl.earlier_cursor_to(tl.positions.get(skip).copied().unwrap_or(0)),
+            count: tl.positions.get(skip).copied().unwrap_or(0),
+        };
+        let (page, state) = fit_page(
+            tl.next_cursor.clone(),
+            &tl.positions[skip.min(tl.positions.len())..],
+            |p| tl.cursor_after(p),
+            requested_cursor,
+            items[skip.min(items.len())..].to_vec(),
+            byte_cap,
+            |items, state| {
+                let state = PageState {
+                    complete: state.complete && earlier.cursor.is_none(),
+                    ..state.clone()
+                };
+                render(items, &state, &earlier)
+            },
+        );
+        if skip >= anchor || page.included > anchor - skip {
+            let state = PageState {
+                complete: state.complete && earlier.cursor.is_none(),
+                ..state
+            };
+            return (page, state, earlier, skip);
+        }
+        skip += 1;
     }
 }
 

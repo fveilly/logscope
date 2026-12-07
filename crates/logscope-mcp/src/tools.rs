@@ -462,6 +462,7 @@ pub struct TimelineParams {
     /// Entries per page, 1 to 100 (default 30).
     #[serde(default)]
     pub limit: Option<u32>,
+    /// `next_cursor` or `earlier_cursor` of a previous page.
     #[serde(default)]
     pub cursor: Option<String>,
     /// Output target of this call in estimated tokens (default 2000, max 4000).
@@ -1427,9 +1428,9 @@ pub fn timeline_events(
 ) -> Result<String> {
     use logscope_core::engine::timeline::{
         DEFAULT_AFTER_MS, DEFAULT_BEFORE_MS, DEFAULT_MAX_GAP_MS, TimelineMode, TimelineSpec,
-        timeline, timeline_cursor,
+        timeline,
     };
-    use logscope_core::engine::views::{fit_page, summary_items, timeline_row};
+    use logscope_core::engine::views::{Earlier, fit_timeline_page, summary_items, timeline_row};
     if !params.sources.is_empty() {
         return merged_timeline(state, params, cancel);
     }
@@ -1524,7 +1525,7 @@ pub fn timeline_events(
         )
     });
     let is_summary = tl.summary.is_some();
-    let render = |mut items: Vec<Value>, page_state: &PageState| -> Page {
+    let render = |mut items: Vec<Value>, page_state: &PageState, earlier: &Earlier| -> Page {
         let common = (!is_summary)
             .then(|| hoist_common_attributes(&mut items))
             .flatten();
@@ -1565,9 +1566,10 @@ pub fn timeline_events(
             }
             e.insert(
                 "stats".into(),
-                json!({"entries_total": tl.entries_total, "already_seen": already_seen}),
+                json!({"entries_total": tl.entries_total, "already_seen": already_seen, "earlier": earlier.count}),
             );
             e.insert("next_cursor".into(), json!(page_state.next_cursor));
+            e.insert("earlier_cursor".into(), json!(earlier.cursor));
             e.insert("complete".into(), json!(page_state.complete));
         }
         e.insert(
@@ -1578,17 +1580,14 @@ pub fn timeline_events(
         call.page(e, items)
     };
     let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
-    let (page, _) = fit_page(
-        tl.next_cursor.clone(),
-        &tl.positions,
-        |p| timeline_cursor(&tl.query_hash, p),
-        spec.cursor.as_deref(),
-        items,
-        cap,
-        render,
-    );
+    let (page, _, _, skipped) = fit_timeline_page(&tl, spec.cursor.as_deref(), items, cap, render);
     let text = call.finish(state, &page)?;
-    let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
+    let sent: Vec<String> = fresh
+        .into_iter()
+        .skip(skipped)
+        .take(page.included)
+        .flatten()
+        .collect();
     state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
     Ok(text)
 }

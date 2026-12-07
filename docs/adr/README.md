@@ -67,6 +67,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0061](0061-compatibility-matrix-and-capture-guarantees.md) | Compatibility matrix and capture guarantees tested without the host (M13) | Accepted |
 | [0062](0062-first-live-validation.md) | First live validation on Claude Code 2.1.335 (Windows) (M13) | Accepted |
 | [0063](0063-frozen-corpus-and-miss-classification.md) | Frozen regression corpus and classification of every miss (M13.1) | Accepted |
+| [0064](0064-timeline-first-page-near-the-anchor.md) | The first timeline page starts near the anchor (M13.1) | Accepted |
 
 ## Template
 

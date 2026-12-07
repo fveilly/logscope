@@ -30,9 +30,9 @@ What existed:
   - the comparison with the synthetic healthy run.
 - **Result:** 22 lines of 66, 43 (line, strategy) misses:
   - ranking 6 lines;
+  - parser 5;
   - axis 5;
-  - parser 4;
-  - budget 3;
+  - budget 2;
   - comparison 2;
   - discovery 1;
   - corpus 1.
@@ -47,11 +47,16 @@ What existed:
 
 - M13.1 fixes are measured against an unchanged corpus; a gain cannot come from editing it.
 - The order of the remaining items follows the counts:
-  - ranking representatives and timeline paging: 15 misses together, 12 of them on development incidents, no new format;
+  - ranking representatives and timeline paging: 14 misses together, 11 of them on development incidents, no new format;
   - payload enrichment: 10 misses;
   - record-order timelines: 5 misses; i13's 3 need a media-time axis instead;
   - comparison: 6 misses, which needs paired runs that the scripted strategies do not have.
 - h08's container Java/GC payload is a first fixture of payload enrichment (section 5.5), so h08 moves to development when it lands; h07 moves too if its payload is used to design it. The holdout keeps 7 or 8 incidents until the fresh set exists.
+
+## Amendment (2026-12-07): first fix, and a correction
+
+- **Correction:** i16:1007 was first classified as a budget miss (compaction). The grouping comes from the template of OTLP messages, computed on the raw JSON record: a parser miss. The report and its data are corrected.
+- **Accepted regressions:** the first-page fix ([ADR-0064](0064-timeline-first-page-near-the-anchor.md)) finds 10 more essential lines and loses 2 (i05 and i08). The maintainer accepted the trade. The baseline was updated with both losses recorded in the [report](../benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-first-timeline-page-starts-near-the-anchor). A regression is accepted only that way: by the maintainer, with its cause written next to the gain.
 
 ## Rejected alternatives
 

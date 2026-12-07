@@ -13,6 +13,7 @@ No version has been released yet. The entries below cover the development toward
 
 ### Changed
 
+- **Timeline first page:** `timeline` (CLI and MCP) used to start its first page at the window start, so on a dense source the page could end before the anchor. The first page now starts a quarter of a page before the earliest anchor and always shows it. The new `earlier_cursor` and `earlier` reach the entries before it, and `complete` is true only when nothing remains on either side. Existing fields keep their meaning, so no schema version changes ([ADR-0064](docs/adr/0064-timeline-first-page-near-the-anchor.md)).
 - **Live session JSON:** `logscope adb|live status|mark|stop|purge --json` now name their version field `schema_version`, like every other command. They used `output_schema_version` before. The CLI JSON schema version stays 1, since no release used the old name.
 
 ### Added

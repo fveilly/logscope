@@ -26,18 +26,18 @@
   "totals": {
     "lines": 22,
     "by_line_category": {
-      "budget": 3,
+      "budget": 2,
       "ranking": 6,
-      "parser": 4,
+      "parser": 5,
       "axis": 5,
       "corpus": 1,
       "comparison": 2,
       "discovery": 1
     },
     "by_strategy_miss": {
-      "budget": 6,
+      "budget": 5,
       "ranking": 10,
-      "parser": 10,
+      "parser": 11,
       "axis": 8,
       "corpus": 2,
       "comparison": 6,
@@ -286,10 +286,10 @@
       "line": 1007,
       "summary": "The new model denies an ordinary order (score above 0.95)",
       "missed_by": {
-        "rank-timeline": "budget"
+        "rank-timeline": "parser"
       },
-      "category": "budget",
-      "finding": "Compaction folds the event into a group shown by its first occurrence, a different decision value. The page is complete (7 rows, anchor included); the `decision deny` scores are folded into the 53-event `scored order ... decision allow` group."
+      "category": "parser",
+      "finding": "The page is complete (7 rows, anchor included), but compaction folds the `decision deny` scores into the 53-event `scored order ... decision allow` group. Cause: OTLP records keep the whole JSON record as their message range (the body is decoded separately), so the message template is computed on the record's first 256 bytes, which every scored order shares."
     },
     {
       "incident": "i19-ctest-expired-cert",

@@ -55,7 +55,7 @@ The commands, their options and defaults are in [api/cli.txt](api/cli.txt); [usa
 
 `logscope run` is the exception: it exits with the command's own code (`128 + N` for signal N, 124 on timeout, 130 when cancelled), and with 125, 126 or 127 when the wrapper failed before the launch, the program is not executable, or it was not found.
 
-**JSON output:** with `--json`, every command prints one JSON object with `schema_version`. A failure prints `{"schema_version": 1, "error": {"code": "...", "message": "..."}}` and exits with the code above. Paged results carry `next_cursor` (pass it back with `--cursor`) and `complete`.
+**JSON output:** with `--json`, every command prints one JSON object with `schema_version`. A failure prints `{"schema_version": 1, "error": {"code": "...", "message": "..."}}` and exits with the code above. Paged results carry `next_cursor` (pass it back with `--cursor`) and `complete`. A timeline's first page starts just before its earliest anchor; `earlier_cursor` pages through the `earlier` entries before it, and `complete` is true only when nothing remains on either side.
 
 **Error codes:** `INVALID_QUERY`, `INVALID_ID`, `UNSUPPORTED_FORMAT`, `SOURCE_CHANGED`, `EVENT_NOT_FOUND`, `CLOCK_UNALIGNED`, `BUDGET_EXHAUSTED`, `RESOURCE_LIMIT`, `PERMISSION_DENIED`, `CANCELLED`, `STALE_CURSOR`, `EXPIRED`, `NOT_FOUND`, `CONFLICT`, `IO_ERROR`, `REGISTRY_ERROR`, `INTERNAL`.
 

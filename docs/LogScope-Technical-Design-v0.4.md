@@ -1369,7 +1369,9 @@ Today a remote log can already be followed as a job (`logscope live run -- ssh -
 
 **Dependencies:** M7 to M10, M13 quality baseline. **Deliverable:** better evidence selection without weakening existing contracts.
 
-- [ ] Reproduce the committed M13 baseline; freeze the existing regression corpus and classify every miss (parser, discovery, ranking, axis, comparison, budget or corpus defect).
+- [x] Reproduce the committed M13 baseline; freeze the existing regression corpus and classify every miss (parser, discovery, ranking, axis, comparison, budget or corpus defect). *Baseline reproduced exactly (330 scores). The engine strategies miss 22 of 66 essential lines: ranking 6, axis 5, parser 4, budget 3, comparison 2, discovery 1, corpus 1 ([report](benchmarks/2026-12-07-m13.1-miss-classification.md), ADR-0063). The corpus and baseline are frozen; the holdout misses were inspected, and an incident whose own miss motivates a fix moves to development.*
+- [ ] Start the first `timeline` page around the anchors instead of at the window start, and keep events whose messages differ by an outcome word (`allow`, `deny`) out of one compacted group (budget misses of the classification: h01, h02, i03, i07, i16).
+- [ ] Choose a ranked component's representative events by proximity to the anchors and by term matches, not only by severity and file order (ranking misses: i03, i07, i16, h05).
 - [ ] Implement composable outer/inner payload enrichment (section 5.5), starting with container Java/GC and Chromium-in-logcat fixtures.
 - [ ] Implement explicit source-local record-order timelines (section 8.6) and tests for untimed/mixed sources.
 - [ ] Improve first meaningful divergence and missing-transition comparison (section 8.7) with paired evidence, comparability and uncertainty.

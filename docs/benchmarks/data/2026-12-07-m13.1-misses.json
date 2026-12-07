@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-07",
+  "method": "Union of the essential lines missed by the three engine strategies (rank-evidence, rank-timeline, symptom-rank) in the reproduced M13 baseline run; each (line, strategy) miss is classified by its cause, and each line by its main cause.",
+  "baseline": {
+    "report": "bench-out/quality-mcp.json, reproduced exactly against docs/benchmarks/data/quality-baseline.json (330 scores)",
+    "essential_total": {
+      "development": 46,
+      "holdout": 20
+    },
+    "found": {
+      "rank-evidence": [
+        36,
+        15
+      ],
+      "rank-timeline": [
+        35,
+        15
+      ],
+      "symptom-rank": [
+        37,
+        17
+      ]
+    }
+  },
+  "totals": {
+    "lines": 22,
+    "by_line_category": {
+      "budget": 3,
+      "ranking": 6,
+      "parser": 4,
+      "axis": 5,
+      "corpus": 1,
+      "comparison": 2,
+      "discovery": 1
+    },
+    "by_strategy_miss": {
+      "budget": 6,
+      "ranking": 10,
+      "parser": 10,
+      "axis": 8,
+      "corpus": 2,
+      "comparison": 6,
+      "discovery": 1
+    }
+  },
+  "misses": [
+    {
+      "incident": "h01-logcat-native-lib-crash",
+      "split": "holdout",
+      "format": "logcat-threadtime",
+      "line": 20504,
+      "summary": "The new version cannot load its native library libwxcrypto.so",
+      "missed_by": {
+        "rank-timeline": "budget"
+      },
+      "category": "budget",
+      "finding": "The timeline's first page starts at the window start; at the 6,000-byte cap it ends before the anchor (0.3 to 32 s into the 70 s window on these sources). Event lines 20503-20509, 0.0 s after the anchor; the first page covers 08:06:00.385 to 08:06:00.688."
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "format": "logcat-threadtime",
+      "line": 29356,
+      "summary": "The box cannot read the TV's EDID after the TV wakes up",
+      "missed_by": {
+        "rank-timeline": "budget"
+      },
+      "category": "budget",
+      "finding": "The timeline's first page starts at the window start; at the 6,000-byte cap it ends before the anchor (0.3 to 32 s into the 70 s window on these sources). 0.08 s after the anchor; the first page covers 21:29:00.264 to 21:29:00.583."
+    },
+    {
+      "incident": "h02-logcat-hdmi-no-audio",
+      "split": "holdout",
+      "format": "logcat-threadtime",
+      "line": 29367,
+      "summary": "The audio policy cannot open an HDMI output (device 0x400)",
+      "missed_by": {
+        "rank-evidence": "ranking"
+      },
+      "category": "ranking",
+      "finding": "AudioPolicyManager (one error, 0.28 s after the anchor) ranks 9th of 14 at top 50, so at top 10 the last two slots go to the exploratory reserve. Its name is not matched by the term `audio`, while AudioService's is."
+    },
+    {
+      "incident": "h05-syslog-disk-full",
+      "split": "holdout",
+      "format": "syslog",
+      "line": 1607,
+      "summary": "PostgreSQL cannot write its WAL: no space left on device",
+      "missed_by": {
+        "rank-evidence": "ranking"
+      },
+      "category": "ranking",
+      "finding": "postgres ranks first, but its only representative is the FATAL line 1611 (recovery mode), four lines after the PANIC; context of 2 lines stops short. Neither line has a severity: the syslog parser does not read PostgreSQL's PANIC/FATAL prefix."
+    },
+    {
+      "incident": "h07-docker-worker-timeout",
+      "split": "holdout",
+      "format": "docker",
+      "line": 280,
+      "summary": "An admin import geocodes 12,000 rows inside a web worker",
+      "missed_by": {
+        "rank-evidence": "parser",
+        "symptom-rank": "parser"
+      },
+      "category": "parser",
+      "finding": "The container payload is not parsed: the event has no component and no severity, so ranking cannot single it out. Every event of the source has no component (`level=info msg=...` inside the Docker payload); `rank_components` returns one group, `(none)`."
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "format": "cri",
+      "line": 744,
+      "summary": "The price cache grows at every refresh and never evicts",
+      "missed_by": {
+        "rank-evidence": "parser",
+        "rank-timeline": "parser",
+        "symptom-rank": "parser"
+      },
+      "category": "parser",
+      "finding": "The container payload is not parsed: the event has no component and no severity, so ranking cannot single it out. Spring Boot line inside CRI: no component (PriceCache) and no severity. The only anchor found (shutdown at 13:02:10) is 190 s after the line, outside the 60 s window."
+    },
+    {
+      "incident": "h08-cri-gc-restart",
+      "split": "holdout",
+      "format": "cri",
+      "line": 745,
+      "summary": "Full GCs pause the JVM for over 8 s with the heap almost full",
+      "missed_by": {
+        "rank-evidence": "parser",
+        "rank-timeline": "parser",
+        "symptom-rank": "parser"
+      },
+      "category": "parser",
+      "finding": "The container payload is not parsed: the event has no component and no severity, so ranking cannot single it out. JVM unified GC log inside CRI: no component, no severity, no pause metric."
+    },
+    {
+      "incident": "h09-libtest-missing-env",
+      "split": "holdout",
+      "format": "libtest",
+      "line": 65,
+      "summary": "The storage tests read TEST_BUCKET, which is not set: env::var returns NotPresent",
+      "missed_by": {
+        "rank-timeline": "axis"
+      },
+      "category": "axis",
+      "finding": "The source has no timestamps, so `timeline` refuses the anchor; there is no record-order or media-time axis. Line 65 is inside the failed-test event 62-67, which the evidence strategies return."
+    },
+    {
+      "incident": "i03-vendor-hdcp",
+      "split": "development",
+      "format": "logcat-threadtime",
+      "line": 15458,
+      "summary": "Video muted, reason HDCP_FAIL",
+      "missed_by": {
+        "rank-evidence": "ranking",
+        "rank-timeline": "budget",
+        "symptom-rank": "ranking"
+      },
+      "category": "ranking",
+      "finding": "The component is ranked, but its representative events are other events (by severity or file order), not this one. vhal_dpx ranks 5th with three warning/error representatives; the INFO `video mute=1 reason=HDCP_FAIL` is not one. Timeline: 0.05 s after the anchor, the first page covers 21:06:16.050 to 21:06:16.527."
+    },
+    {
+      "incident": "i05-inconclusive-truncated",
+      "split": "development",
+      "format": "logcat-threadtime",
+      "line": 3,
+      "summary": "First dated line: the capture starts after the reported crash (10:15)",
+      "missed_by": {
+        "rank-evidence": "corpus",
+        "symptom-rank": "corpus"
+      },
+      "category": "corpus",
+      "finding": "The fact (capture starts at 10:16:30, after the 10:15 crash) is reported by `overview` as time coverage, without an event reference, and the scorer counts only returned lines."
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "format": "syslog",
+      "line": 999,
+      "summary": "The index rebuild exhausts memory and triggers the OOM killer",
+      "missed_by": {
+        "rank-evidence": "ranking",
+        "rank-timeline": "budget",
+        "symptom-rank": "ranking"
+      },
+      "category": "ranking",
+      "finding": "The component is ranked, but its representative events are other events (by severity or file order), not this one. kernel ranks 5th without a reason; its representative is the file's first kernel line (offset 384), also with an anchor (15 of 258 kernel events near it). No severity: the OOM-killer text is not recognised. Timeline: same second as the anchor, the first page covers 03:13:05 to 03:13:37."
+    },
+    {
+      "incident": "i07-syslog-oom-kill",
+      "split": "development",
+      "format": "syslog",
+      "line": 1000,
+      "summary": "The OOM killer kills the php-fpm master process",
+      "missed_by": {
+        "rank-evidence": "ranking",
+        "rank-timeline": "budget",
+        "symptom-rank": "ranking"
+      },
+      "category": "ranking",
+      "finding": "The component is ranked, but its representative events are other events (by severity or file order), not this one. As line 999."
+    },
+    {
+      "incident": "i09-docker-heap-crash",
+      "split": "development",
+      "format": "docker",
+      "line": 4,
+      "summary": "v4.8.0 runs with an unbounded template cache",
+      "missed_by": {
+        "rank-evidence": "comparison",
+        "rank-timeline": "comparison",
+        "symptom-rank": "comparison"
+      },
+      "category": "comparison",
+      "finding": "An INFO configuration line 21 minutes before the crash. Only a comparison of values with a good run can single it out; the synthetic healthy run keeps a line of the same pattern, so `compare` reports one change (the crash)."
+    },
+    {
+      "incident": "i10-cri-staging-dns",
+      "split": "development",
+      "format": "cri",
+      "line": 463,
+      "summary": "The effective configuration (split over partial lines) sets inventory_url to the staging namespace",
+      "missed_by": {
+        "rank-evidence": "parser",
+        "symptom-rank": "parser"
+      },
+      "category": "parser",
+      "finding": "The container payload is not parsed: the event has no component and no severity, so ranking cannot single it out. JSON configuration inside CRI partial lines (merged correctly, lines 463-464); every event has no component, one `(none)` group."
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "format": "ffmpeg",
+      "line": 18,
+      "summary": "The encode is lossless: x264 picks the High 4:4:4 Predictive profile",
+      "missed_by": {
+        "rank-timeline": "axis"
+      },
+      "category": "axis",
+      "finding": "The source has no timestamps, so `timeline` refuses the anchor; there is no record-order or media-time axis. Found by both evidence strategies."
+    },
+    {
+      "incident": "i12-ffmpeg-disk-full",
+      "split": "development",
+      "format": "ffmpeg",
+      "line": 89,
+      "summary": "Writing the output fails: the disk is full at 00:32:27 of 01:31:12",
+      "missed_by": {
+        "rank-timeline": "axis"
+      },
+      "category": "axis",
+      "finding": "The source has no timestamps, so `timeline` refuses the anchor; there is no record-order or media-time axis. Found by both evidence strategies."
+    },
+    {
+      "incident": "i13-ffmpeg-progress-live",
+      "split": "development",
+      "format": "ffmpeg-progress",
+      "line": 5761,
+      "summary": "At 00:04:00 of output the encoder keeps real time: speed 1x, 25 fps, nothing dropped",
+      "missed_by": {
+        "rank-evidence": "axis",
+        "rank-timeline": "axis",
+        "symptom-rank": "axis"
+      },
+      "category": "axis",
+      "finding": "The source has no timestamps, so `timeline` refuses the anchor; there is no record-order or media-time axis. The question is about 00:04:00 of output time (`out_time`), which no tool can select; the terms `buffer` and `behind` match nothing. `compare` has no baseline change either."
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "format": "otlp",
+      "line": 3,
+      "summary": "A release-candidate fraud model is loaded at 15:08",
+      "missed_by": {
+        "rank-evidence": "ranking",
+        "symptom-rank": "ranking"
+      },
+      "category": "ranking",
+      "finding": "The component is ranked, but its representative events are other events (by severity or file order), not this one. fraud.Scorer ranks 4th (0.059) with one representative, a warning (offset 1538); the INFO model load at the symptom onset is not one."
+    },
+    {
+      "incident": "i16-otlp-fraud-model",
+      "split": "development",
+      "format": "otlp",
+      "line": 1007,
+      "summary": "The new model denies an ordinary order (score above 0.95)",
+      "missed_by": {
+        "rank-timeline": "budget"
+      },
+      "category": "budget",
+      "finding": "Compaction folds the event into a group shown by its first occurrence, a different decision value. The page is complete (7 rows, anchor included); the `decision deny` scores are folded into the 53-event `scored order ... decision allow` group."
+    },
+    {
+      "incident": "i19-ctest-expired-cert",
+      "split": "development",
+      "format": "ctest",
+      "line": 29,
+      "summary": "The test server's certificate expired at Nov 19 23:59:59 2026 GMT: the handshake fails",
+      "missed_by": {
+        "rank-timeline": "axis"
+      },
+      "category": "axis",
+      "finding": "The source has no timestamps, so `timeline` refuses the anchor; there is no record-order or media-time axis. Found by both evidence strategies. The line has no component (expected http_client_tls)."
+    },
+    {
+      "incident": "i20-junit-default-locale",
+      "split": "development",
+      "format": "junit",
+      "line": 1,
+      "summary": "The JVM runs with user.language=fr and user.country=FR: the default locale is fr_FR",
+      "missed_by": {
+        "rank-evidence": "discovery",
+        "rank-timeline": "axis"
+      },
+      "category": "discovery",
+      "finding": "The suite's properties (event lines 1-19, user.language=fr) are not surfaced as run conditions; the representatives are the three failures."
+    },
+    {
+      "incident": "i21-cargo-json-patch-break",
+      "split": "development",
+      "format": "cargo-json",
+      "line": 43,
+      "summary": "Without a lock file, the build resolves kvshelf 0.8.4, a patch release",
+      "missed_by": {
+        "rank-evidence": "comparison",
+        "rank-timeline": "comparison",
+        "symptom-rank": "comparison"
+      },
+      "category": "comparison",
+      "finding": "An INFO compiler-artifact record (kvshelf 0.8.4). `compare` against the healthy run shows it in its top 5 changes; the scripted strategies run no comparison."
+    }
+  ]
+}

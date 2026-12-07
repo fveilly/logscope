@@ -71,7 +71,7 @@ The quality benchmark in one command, as CI runs it on Linux ([latest report](be
 bash docs/benchmarks/scripts/quality.sh "<description>"
 ```
 
-After a reviewed change of results, write the new baseline in the same commit:
+The corpus and the baseline are frozen for M13.1 to M13.5: no incident, log or annotation is edited to make a fix pass, and every miss of the baseline is classified by cause ([M13.1 report](benchmarks/2026-12-07-m13.1-miss-classification.md), [ADR-0063](adr/0063-frozen-corpus-and-miss-classification.md)). After a reviewed change of results, write the new baseline in the same commit:
 
 ```bash
 ./target/release/logscope-corpus quality --report bench-out/quality-mcp.json --update

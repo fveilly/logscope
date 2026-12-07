@@ -17,10 +17,18 @@ const TEMPLATE_PREFIX: usize = 256;
 /// hexadecimal ids, `seg_00015`, `a692162415ae`), so `seg_00015.m4s timeout after 5000 ms`
 /// and `seg_00016.m4s timeout after 5001 ms` share a template, while words without digits
 /// are kept: different words never share a template. A minus sign starting a number belongs
-/// to it (`err=-110` and `err=0x1f` share a template). Keyed by component as well.
-pub fn template_key(component: u32, message: &[u8]) -> u64 {
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    component.hash(&mut hasher);
+/// to it (`err=-110` and `err=0x1f` share a template).
+///
+/// Computed once per event at indexing time, on the decoded message (the body of an OTLP
+/// record, not its JSON), and stored in the index: the hash (FNV-1a) must not depend on the
+/// Rust release.
+pub fn message_template(message: &[u8]) -> u64 {
+    const PRIME: u64 = 0x0000_0100_0000_01b3;
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut feed = |b: u8| {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(PRIME);
+    };
     let message = &message[..message.len().min(TEMPLATE_PREFIX)];
     let mut i = 0;
     while i < message.len() {
@@ -39,15 +47,25 @@ pub fn template_key(component: u32, message: &[u8]) -> u64 {
             }
             let token = &message[start..i];
             if token.iter().any(u8::is_ascii_digit) {
-                b'#'.hash(&mut hasher);
+                feed(b'#');
             } else {
-                token.hash(&mut hasher);
+                token.iter().for_each(|&b| feed(b));
             }
+            // Ends the token, so that adjacent tokens never merge.
+            feed(0);
         } else {
-            b.hash(&mut hasher);
+            feed(b);
             i += 1;
         }
     }
+    hash
+}
+
+/// A message template keyed by component.
+pub fn template_key(component: u32, template: u64) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    component.hash(&mut hasher);
+    template.hash(&mut hasher);
     hasher.finish()
 }
 
@@ -84,6 +102,10 @@ pub fn combine(features: &[(f64, Option<f64>)]) -> f64 {
 mod tests {
     use super::*;
 
+    fn template_key(component: u32, message: &[u8]) -> u64 {
+        super::template_key(component, message_template(message))
+    }
+
     #[test]
     fn templates_ignore_numbers_but_not_words() {
         let a = template_key(1, b"seg_00015.m4s timeout after 5000 ms");
@@ -111,6 +133,9 @@ mod tests {
             template_key(1, b"user guest failed")
         );
         assert_ne!(template_key(1, b"ab"), template_key(1, b"abc"));
+        assert_ne!(template_key(1, b"ab c"), template_key(1, b"abc "));
+        // Stable across builds: the value is stored in index files.
+        assert_eq!(message_template(b""), 0xcbf2_9ce4_8422_2325);
     }
 
     #[test]

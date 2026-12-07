@@ -1862,7 +1862,7 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
                         }
                     }
                 } else {
-                    match anomalies(&opened.snapshot, &opened.index, buckets, cancel)? {
+                    match anomalies(&opened.index, buckets, cancel)? {
                         None => (None, Vec::new(), Map::new()),
                         Some(found) => {
                             warnings.extend(found.warnings.iter().cloned());

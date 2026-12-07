@@ -57,6 +57,7 @@ What existed:
 
 - **Correction:** i16:1007 was first classified as a budget miss (compaction). The grouping comes from the template of OTLP messages, computed on the raw JSON record: a parser miss. The report and its data are corrected.
 - **Accepted regressions:** the first-page fix ([ADR-0064](0064-timeline-first-page-near-the-anchor.md)) finds 10 more essential lines and loses 2 (i05 and i08). The maintainer accepted the trade. The baseline was updated with both losses recorded in the [report](../benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-first-timeline-page-starts-near-the-anchor). A regression is accepted only that way: by the maintainer, with its cause written next to the gain.
+- **Second accepted regression:** templates on the decoded message ([ADR-0066](0066-templates-on-the-decoded-message.md)) find i16:1007 with three strategies and lose no line. i14 returns 12 to 32 % more bytes in four strategies, because its Windows event messages now form one template per service and state. The maintainer accepted it, and the baseline records it.
 
 ## Rejected alternatives
 

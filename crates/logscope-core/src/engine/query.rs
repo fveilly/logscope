@@ -573,10 +573,9 @@ pub fn search(
         matched += 1;
         if relevance {
             if hits.len() < MAX_RANKED {
-                let message = &raw[view.message_offset().min(raw.len())..];
                 hits.push(Hit {
                     row,
-                    template: template_key(index.columns.component[row], message),
+                    template: template_key(index.columns.component[row], view.template()),
                     coverage: coverage.map(|c| c as u8),
                 });
             } else {

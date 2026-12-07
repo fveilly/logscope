@@ -260,8 +260,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 13343,
-      "estimated_tokens": 4767
+      "total_bytes": 12322,
+      "estimated_tokens": 4427
     },
     {
       "incident": "h03-jsonl-retry-storm",
@@ -280,8 +280,8 @@
       "calls": 36,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 180208,
-      "estimated_tokens": 62864
+      "total_bytes": 180250,
+      "estimated_tokens": 62880
     },
     {
       "incident": "h03-jsonl-retry-storm",
@@ -330,8 +330,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 12854,
-      "estimated_tokens": 4604
+      "total_bytes": 11833,
+      "estimated_tokens": 4264
     },
     {
       "incident": "h03-jsonl-retry-storm",
@@ -350,8 +350,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 5563,
-      "estimated_tokens": 2014
+      "total_bytes": 3907,
+      "estimated_tokens": 1462
     },
     {
       "incident": "h04-jsonl-empty-search-index",
@@ -374,8 +374,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 12843,
-      "estimated_tokens": 4600
+      "total_bytes": 11594,
+      "estimated_tokens": 4183
     },
     {
       "incident": "h04-jsonl-empty-search-index",
@@ -384,8 +384,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 8722,
-      "estimated_tokens": 3227
+      "total_bytes": 8686,
+      "estimated_tokens": 3215
     },
     {
       "incident": "h04-jsonl-empty-search-index",
@@ -394,8 +394,8 @@
       "calls": 6,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 29539,
-      "estimated_tokens": 10324
+      "total_bytes": 29663,
+      "estimated_tokens": 10364
     },
     {
       "incident": "h04-jsonl-empty-search-index",
@@ -1618,8 +1618,8 @@
         2,
         2
       ],
-      "total_bytes": 9194,
-      "estimated_tokens": 3304
+      "total_bytes": 9168,
+      "estimated_tokens": 3295
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -1628,8 +1628,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 12919,
-      "estimated_tokens": 4625
+      "total_bytes": 12657,
+      "estimated_tokens": 4538
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -1638,8 +1638,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 11608,
-      "estimated_tokens": 4188
+      "total_bytes": 10901,
+      "estimated_tokens": 3953
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -1648,8 +1648,8 @@
       "calls": 35,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 184299,
-      "estimated_tokens": 64154
+      "total_bytes": 185317,
+      "estimated_tokens": 64491
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -1678,8 +1678,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 11268,
-      "estimated_tokens": 4075
+      "total_bytes": 11213,
+      "estimated_tokens": 4056
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -1688,8 +1688,8 @@
       "calls": 3,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 4651,
-      "estimated_tokens": 1789
+      "total_bytes": 4623,
+      "estimated_tokens": 1780
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -1698,8 +1698,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 12605,
-      "estimated_tokens": 4520
+      "total_bytes": 12315,
+      "estimated_tokens": 4424
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -2516,8 +2516,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 4362,
-      "estimated_tokens": 1614
+      "total_bytes": 5739,
+      "estimated_tokens": 2073
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2530,8 +2530,8 @@
         1,
         1
       ],
-      "total_bytes": 9567,
-      "estimated_tokens": 3429
+      "total_bytes": 9826,
+      "estimated_tokens": 3514
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2540,8 +2540,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 12175,
-      "estimated_tokens": 4378
+      "total_bytes": 13656,
+      "estimated_tokens": 4871
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2590,8 +2590,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 10498,
-      "estimated_tokens": 3818
+      "total_bytes": 12010,
+      "estimated_tokens": 4322
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2610,8 +2610,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 11372,
-      "estimated_tokens": 4110
+      "total_bytes": 12809,
+      "estimated_tokens": 4589
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2742,10 +2742,10 @@
       "split": "development",
       "strategy": "anomalies",
       "calls": 2,
-      "essential_found": 1,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 4500,
-      "estimated_tokens": 1659
+      "total_bytes": 4814,
+      "estimated_tokens": 1764
     },
     {
       "incident": "i16-otlp-fraud-model",
@@ -2758,18 +2758,18 @@
         2,
         2
       ],
-      "total_bytes": 8288,
-      "estimated_tokens": 3001
+      "total_bytes": 8308,
+      "estimated_tokens": 3008
     },
     {
       "incident": "i16-otlp-fraud-model",
       "split": "development",
       "strategy": "rank-timeline",
       "calls": 4,
-      "essential_found": 1,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 11338,
-      "estimated_tokens": 4097
+      "total_bytes": 12291,
+      "estimated_tokens": 4415
     },
     {
       "incident": "i16-otlp-fraud-model",
@@ -2818,8 +2818,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 10946,
-      "estimated_tokens": 3967
+      "total_bytes": 10966,
+      "estimated_tokens": 3973
     },
     {
       "incident": "i16-otlp-fraud-model",
@@ -2836,10 +2836,10 @@
       "split": "development",
       "strategy": "symptom-timeline",
       "calls": 4,
-      "essential_found": 1,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 11855,
-      "estimated_tokens": 4270
+      "total_bytes": 12788,
+      "estimated_tokens": 4581
     },
     {
       "incident": "i16-otlp-fraud-model",
@@ -3328,8 +3328,8 @@
         1,
         1
       ],
-      "total_bytes": 10837,
-      "estimated_tokens": 3851
+      "total_bytes": 10858,
+      "estimated_tokens": 3858
     },
     {
       "incident": "i21-cargo-json-patch-break",
@@ -3338,8 +3338,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 5533,
-      "estimated_tokens": 1902
+      "total_bytes": 5554,
+      "estimated_tokens": 1909
     },
     {
       "incident": "i21-cargo-json-patch-break",
@@ -3388,8 +3388,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 12912,
-      "estimated_tokens": 4623
+      "total_bytes": 12933,
+      "estimated_tokens": 4630
     },
     {
       "incident": "i21-cargo-json-patch-break",

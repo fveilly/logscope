@@ -96,9 +96,7 @@ fn find<'a>(
 fn each_kind_is_found_with_evidence() {
     let (_f, opened) = open(&scenario());
     let cancel = CancelToken::new();
-    let a = anomalies(&opened.snapshot, &opened.index, 60, &cancel)
-        .unwrap()
-        .unwrap();
+    let a = anomalies(&opened.index, 60, &cancel).unwrap().unwrap();
     assert_eq!(
         a.frame.width_ms, 30_000.0,
         "adaptive width: 20 min / 60 -> 30 s"
@@ -169,7 +167,7 @@ fn global_verbosity_change_and_capture_gap_are_not_anomalies() {
         }
     }
     let (_f, opened) = open(&v);
-    let a = anomalies(&opened.snapshot, &opened.index, 60, &CancelToken::new())
+    let a = anomalies(&opened.index, 60, &CancelToken::new())
         .unwrap()
         .unwrap();
     let relevant: Vec<_> = a
@@ -237,7 +235,7 @@ fn broken_sequences_are_found_with_evidence() {
     }
     v.push((600, 0, line(600, 0, 'I', "Net", "request started id=60")));
     let (_f, opened) = open(&v);
-    let a = anomalies(&opened.snapshot, &opened.index, 60, &CancelToken::new())
+    let a = anomalies(&opened.index, 60, &CancelToken::new())
         .unwrap()
         .unwrap();
     let broken = find(&a.anomalies, AnomalyKind::BrokenSequence, "Net");

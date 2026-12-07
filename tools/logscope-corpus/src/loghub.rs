@@ -176,8 +176,7 @@ pub fn evaluate(dir: &Path) -> Result<LoghubReport> {
             let raw = opened
                 .snapshot
                 .read_range(view.byte_start(), u64::from(view.byte_len()))?;
-            let message = &raw[view.message_offset().min(raw.len())..];
-            let key = template_key(component, message);
+            let key = template_key(component, view.template());
             with_time += usize::from(view.time_domain().is_some());
             with_sev += usize::from(view.severity().is_some());
             with_comp += usize::from(component != NONE_U32);

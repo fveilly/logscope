@@ -28,9 +28,7 @@ use std::collections::{HashMap, HashSet};
 use logscope_model::{CancelToken, Result, Severity};
 use serde::Serialize;
 
-use super::raw::RawReader;
 use super::relevance::{combine, rarity, severity_weight, template_key};
-use crate::ingest::Snapshot;
 use crate::store::index::{EventIndex, NONE_U16, NONE_U32, TimeKind, severity_from_code};
 
 pub const DEFAULT_BUCKETS: u32 = 60;
@@ -663,7 +661,6 @@ struct TemplateStat {
 
 /// Activity anomalies of a source.
 pub fn anomalies(
-    snapshot: &Snapshot,
     index: &EventIndex,
     target_buckets: u32,
     cancel: &CancelToken,
@@ -709,7 +706,6 @@ pub fn anomalies(
     let mut streams: Vec<Vec<(u32, u32)>> = vec![Vec::new(); eligible.len()];
     let mut stream_events = 0usize;
     let mut sequences_cut = false;
-    let mut reader = RawReader::new(snapshot)?;
     for row in 0..index.len() {
         if row % 65_536 == 0 {
             cancel.check()?;
@@ -722,10 +718,7 @@ pub fn anomalies(
         if let Some(&i) = slot.get(&comp) {
             series[i].cells[b].add(row, severity_from_code(c.severity[row]));
         }
-        let view = index.event(row);
-        let raw = reader.read(view.byte_start(), view.byte_len())?;
-        let message = &raw[view.message_offset().min(raw.len())..];
-        let key = template_key(comp, message) ^ u64::from(c.severity[row]).rotate_left(56);
+        let key = template_key(comp, c.template[row]) ^ u64::from(c.severity[row]).rotate_left(56);
         if let Some(&i) = slot.get(&comp) {
             match u32::try_from(row) {
                 Ok(r) if stream_events < MAX_SEQUENCE_EVENTS => {
@@ -757,7 +750,6 @@ pub fn anomalies(
             None => {}
         }
     }
-    reader.finish()?;
 
     let name_of = |id: u32| (id != NONE_U32).then(|| index.strings.get(id).to_owned());
     let mut found = Vec::new();

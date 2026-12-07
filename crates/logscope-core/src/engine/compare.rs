@@ -348,7 +348,8 @@ fn collect(
                 name_hash(index.strings.get(component))
             }
         });
-        let key = template_key(0, message) ^ component_hash ^ u64::from(sev).rotate_left(56);
+        let key =
+            template_key(0, c.template[row]) ^ component_hash ^ u64::from(sev).rotate_left(56);
         let len = groups.len();
         match groups.get_mut(&key) {
             Some(g) => {

@@ -349,7 +349,7 @@ pub fn rank(
 
         let raw = reader.read(view.byte_start(), view.byte_len())?;
         let message = &raw[view.message_offset().min(raw.len())..];
-        let template = template_key(c.component[row], message);
+        let template = template_key(c.component[row], c.template[row]);
         if !id_position.is_empty() && !anchor_rows.contains(&row) {
             let mut mask = 0u64;
             for t in id_tokens(message) {

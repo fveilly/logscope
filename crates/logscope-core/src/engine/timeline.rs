@@ -490,7 +490,7 @@ pub fn timeline(
         // Multi-line records (stack traces) are only grouped when identical; errors are
         // grouped by template, and their groups list every distinct value of their numbers.
         let error = severity_from_code(sev).is_some_and(|s| s >= Severity::Error);
-        let template = template_key(component, message);
+        let template = template_key(component, c.template[row]);
         let content = if message.contains(&b'\n') {
             hash_bytes(message)
         } else {

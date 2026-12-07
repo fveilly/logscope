@@ -26,9 +26,9 @@ use super::interner::Interner;
 use super::mmap::Mmap;
 use crate::formats::ParserConfig;
 
-const MAGIC: &[u8; 8] = b"LSIX\0\0\0\x02";
+const MAGIC: &[u8; 8] = b"LSIX\0\0\0\x03";
 /// Version of the on-disk layout and of the index semantics. Bump on any change.
-pub const INDEX_SCHEMA_VERSION: u32 = 2;
+pub const INDEX_SCHEMA_VERSION: u32 = 3;
 /// Temporary files (spills, unfinished index files) older than this are left over by an
 /// interrupted process and removed.
 pub const STALE_TMP_AGE: Duration = Duration::from_secs(24 * 3600);
@@ -196,7 +196,7 @@ struct Verified {
     strings: Vec<String>,
     attr_sets: Vec<Box<[(u32, u32)]>>,
     rows: usize,
-    offsets: [usize; 13],
+    offsets: [usize; 14],
 }
 
 /// Reads the whole file once: digest, structure, and the ids every column may hold, so that
@@ -260,7 +260,7 @@ fn verify<R: Read>(r: &mut HashingReader<R>, key: &CacheKey) -> Result<Verified>
 
     let strings_len = count as u32;
     let domains = meta.domains.len();
-    let mut offsets = [0usize; 13];
+    let mut offsets = [0usize; 14];
     let mut buf = vec![0u8; 1 << 20];
     let mut previous_start: Option<u64> = None;
     for (i, size) in COLUMN_SIZES.iter().enumerate() {
@@ -325,8 +325,8 @@ fn verify<R: Read>(r: &mut HashingReader<R>, key: &CacheKey) -> Result<Verified>
 }
 
 /// Column offsets of a file whose columns start at `start` (already 8-aligned).
-fn column_offsets(start: u64, rows: usize) -> [usize; 13] {
-    let mut offsets = [0usize; 13];
+fn column_offsets(start: u64, rows: usize) -> [usize; 14] {
+    let mut offsets = [0usize; 14];
     let mut pos = start;
     for (i, size) in COLUMN_SIZES.iter().enumerate() {
         offsets[i] = pos as usize;
@@ -802,7 +802,7 @@ mod tests {
         feed(&mut spilling, 30);
         assert_eq!(
             fs::read_dir(dir.path()).unwrap().count(),
-            13,
+            COLUMN_SIZES.len(),
             "one file per column"
         );
         // A cancelled or failed ingestion drops the builder without finishing it.

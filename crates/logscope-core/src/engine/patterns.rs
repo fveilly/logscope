@@ -133,8 +133,8 @@ pub fn patterns(
     let mut untracked = 0u64;
     let mut warnings = for_each_match(snapshot, index, &query, cancel, |row, message| {
         events += 1;
-        let key =
-            template_key(c.component[row], message) ^ u64::from(c.severity[row]).rotate_left(56);
+        let key = template_key(c.component[row], c.template[row])
+            ^ u64::from(c.severity[row]).rotate_left(56);
         let len = groups.len();
         match groups.get_mut(&key) {
             Some((entry, first_hash)) => {

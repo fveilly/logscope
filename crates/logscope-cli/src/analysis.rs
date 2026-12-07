@@ -1346,13 +1346,8 @@ pub fn run_anomalies(
     let opened = open(&args.source, registry, cancel)?;
     let limits = args.output.limits();
     let mut redactions = Redactions::default();
-    let found = anomalies(
-        &opened.snapshot,
-        &opened.index,
-        args.buckets.clamp(10, 500),
-        cancel,
-    )?
-    .ok_or_else(|| Error::InvalidQuery("no event of this source has a time".into()))?;
+    let found = anomalies(&opened.index, args.buckets.clamp(10, 500), cancel)?
+        .ok_or_else(|| Error::InvalidQuery("no event of this source has a time".into()))?;
     let mut warnings = source_warnings(&opened);
     warnings.extend(found.warnings.iter().cloned());
     let warnings = bounded_warnings(&warnings, &mut redactions);

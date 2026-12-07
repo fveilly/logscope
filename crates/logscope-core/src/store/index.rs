@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use super::interner::Interner;
 use super::mmap::{MappedSlice, Mmap, Pod};
+use crate::engine::relevance::message_template;
 use crate::formats::EventSink;
 
 /// Sentinel for "no value" in `u32` columns.
@@ -235,7 +236,7 @@ impl<T: Pod> Col<T> {
 }
 
 /// Byte size of each column's element, in file order (persist layout).
-pub const COLUMN_SIZES: [usize; 13] = [8, 4, 2, 4, 2, 8, 2, 1, 1, 4, 4, 4, 4];
+pub const COLUMN_SIZES: [usize; 14] = [8, 4, 2, 4, 2, 8, 2, 1, 1, 4, 4, 4, 4, 8];
 
 /// Columns of the index. Every column has one entry per event.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -256,6 +257,8 @@ pub struct Columns {
     pub tid: Col<u32>,
     /// Index into `attr_sets`.
     pub attr_set: Col<u32>,
+    /// [`message_template`] of the decoded message.
+    pub template: Col<u64>,
 }
 
 impl Columns {
@@ -281,6 +284,7 @@ impl Columns {
             + self.pid.heap_bytes()
             + self.tid.heap_bytes()
             + self.attr_set.heap_bytes()
+            + self.template.heap_bytes()
     }
 
     fn mapped_bytes(&self) -> usize {
@@ -297,11 +301,12 @@ impl Columns {
             + self.pid.mapped_bytes()
             + self.tid.mapped_bytes()
             + self.attr_set.mapped_bytes()
+            + self.template.mapped_bytes()
     }
 
     /// Views of the columns of a mapped file: `offsets[i]` is the byte offset of column `i`
     /// (order of [`COLUMN_SIZES`]), each holding `rows` elements.
-    pub(crate) fn mapped(map: &Arc<Mmap>, offsets: &[usize; 13], rows: usize) -> Columns {
+    pub(crate) fn mapped(map: &Arc<Mmap>, offsets: &[usize; 14], rows: usize) -> Columns {
         let o = offsets;
         Columns {
             byte_start: Col::Mapped(MappedSlice::new(map, o[0], rows)),
@@ -317,6 +322,7 @@ impl Columns {
             pid: Col::Mapped(MappedSlice::new(map, o[10], rows)),
             tid: Col::Mapped(MappedSlice::new(map, o[11], rows)),
             attr_set: Col::Mapped(MappedSlice::new(map, o[12], rows)),
+            template: Col::Mapped(MappedSlice::new(map, o[13], rows)),
         }
     }
 
@@ -349,7 +355,8 @@ impl Columns {
             9 => chunks(&self.component, f),
             10 => chunks(&self.pid, f),
             11 => chunks(&self.tid, f),
-            _ => chunks(&self.attr_set, f),
+            12 => chunks(&self.attr_set, f),
+            _ => chunks(&self.template, f),
         }
     }
 }
@@ -370,6 +377,7 @@ struct Bufs {
     pid: Vec<u32>,
     tid: Vec<u32>,
     attr_set: Vec<u32>,
+    template: Vec<u64>,
 }
 
 impl Bufs {
@@ -392,6 +400,7 @@ impl Bufs {
             pid: col(self.pid),
             tid: col(self.tid),
             attr_set: col(self.attr_set),
+            template: col(self.template),
         }
     }
 
@@ -415,7 +424,8 @@ impl Bufs {
         put(&mut self.component, &mut files[9], scratch)?;
         put(&mut self.pid, &mut files[10], scratch)?;
         put(&mut self.tid, &mut files[11], scratch)?;
-        put(&mut self.attr_set, &mut files[12], scratch)
+        put(&mut self.attr_set, &mut files[12], scratch)?;
+        put(&mut self.template, &mut files[13], scratch)
     }
 }
 
@@ -563,6 +573,11 @@ impl<'a> EventView<'a> {
 
     pub fn message_offset(&self) -> usize {
         usize::from(self.c().message_offset[self.row])
+    }
+
+    /// [`message_template`] of the decoded message.
+    pub fn template(&self) -> u64 {
+        self.c().template[self.row]
     }
 
     pub fn severity(&self) -> Option<Severity> {
@@ -872,6 +887,7 @@ impl EventSink for IndexBuilder {
         c.pid.push(event.process_id.unwrap_or(NONE_U32));
         c.tid.push(event.thread_id.unwrap_or(NONE_U32));
         c.attr_set.push(attr_set);
+        c.template.push(message_template(event.message_bytes()));
         if self.spill.is_some() && c.byte_start.len() >= self.spill_rows {
             self.flush_spill()?;
         }
@@ -944,6 +960,38 @@ mod tests {
         assert_eq!(index.resolve(&r).unwrap(), 1);
         let bad = EventRef { byte_start: 3, ..r };
         assert_eq!(index.resolve(&bad).unwrap_err().code(), "EVENT_NOT_FOUND");
+    }
+
+    #[test]
+    fn templates_are_computed_on_the_decoded_message() {
+        // OTLP-like records: the same JSON prefix, the body decoded apart.
+        let records: [(&[u8], &str); 3] = [
+            (
+                br#"{"attributes":[],"body":"decision allow score=0.12"}"#,
+                "decision allow score=0.12",
+            ),
+            (
+                br#"{"attributes":[],"body":"decision deny score=0.97"}"#,
+                "decision deny score=0.97",
+            ),
+            (
+                br#"{"attributes":[],"body":"decision deny score=0.91"}"#,
+                "decision deny score=0.91",
+            ),
+        ];
+        let mut b = IndexBuilder::new(SnapshotId::from_digest([3; 32]));
+        let mut start = 0;
+        for (raw, body) in records {
+            let mut e = event(start, raw, &[]);
+            e.decoded_message = Some(body);
+            b.accept(&e).unwrap();
+            start += raw.len() as u64 + 1;
+        }
+        let index = b.finish_in_memory().unwrap();
+        let t: Vec<u64> = (0..3).map(|row| index.event(row).template()).collect();
+        assert_ne!(t[0], t[1], "allow and deny are different templates");
+        assert_eq!(t[1], t[2], "numbers do not split a template");
+        assert_eq!(t[0], message_template(b"decision allow score=0.12"));
     }
 
     #[test]

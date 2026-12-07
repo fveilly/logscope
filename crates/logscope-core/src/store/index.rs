@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use super::interner::Interner;
 use super::mmap::{MappedSlice, Mmap, Pod};
 use crate::engine::relevance::message_template;
-use crate::formats::EventSink;
+use crate::formats::{EventSink, IndexFormat};
 
 /// Sentinel for "no value" in `u32` columns.
 pub const NONE_U32: u32 = u32::MAX;
@@ -104,8 +104,12 @@ fn quality_code(q: ParseQuality) -> u8 {
     }
 }
 
+/// Bit of the quality column set for events searched on their fields
+/// ([`ParsedEvent::search_fields`]).
+const SEARCH_FIELDS: u8 = 0x80;
+
 pub fn quality_from_code(code: u8) -> ParseQuality {
-    match code {
+    match code & !SEARCH_FIELDS {
         0 => ParseQuality::Full,
         1 => ParseQuality::Partial,
         2 => ParseQuality::Unparsed,
@@ -476,6 +480,9 @@ pub struct EventIndex {
     pub domains: Vec<TimeDomain>,
     /// Interned attribute sets: pairs of (key id, value id) in `strings`.
     pub attr_sets: Vec<Box<[(u32, u32)]>>,
+    /// The backend that built the index, for the events searched on their fields; set by
+    /// `open_index`, never persisted.
+    pub format: Option<IndexFormat>,
 }
 
 impl EventIndex {
@@ -586,6 +593,11 @@ impl<'a> EventView<'a> {
 
     pub fn quality(&self) -> ParseQuality {
         quality_from_code(self.c().quality[self.row])
+    }
+
+    /// Terms match the decoded message and the attribute values, not the raw record.
+    pub fn search_fields(&self) -> bool {
+        self.c().quality[self.row] & SEARCH_FIELDS != 0
     }
 
     pub fn component(&self) -> Option<&'a str> {
@@ -838,6 +850,7 @@ impl IndexBuilder {
             strings: self.strings,
             domains: self.domains,
             attr_sets: self.attr_sets,
+            format: None,
         })))
     }
 
@@ -882,7 +895,12 @@ impl EventSink for IndexBuilder {
         c.time_key.push(key);
         c.time_domain.push(domain);
         c.severity.push(severity_code(event.severity));
-        c.quality.push(quality_code(event.parse_quality));
+        let fields = if event.search_fields {
+            SEARCH_FIELDS
+        } else {
+            0
+        };
+        c.quality.push(quality_code(event.parse_quality) | fields);
         c.component.push(component);
         c.pid.push(event.process_id.unwrap_or(NONE_U32));
         c.tid.push(event.thread_id.unwrap_or(NONE_U32));

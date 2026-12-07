@@ -87,6 +87,10 @@ pub struct ParsedEvent<'a> {
     /// string with escapes). When set, it takes precedence over `message`, which then covers
     /// the encoded form.
     pub decoded_message: Option<&'a str>,
+    /// The raw record is a structured document (OTLP JSON, Windows event XML) whose field
+    /// names and encoding are not part of the event: terms are matched on the decoded message
+    /// and the attribute values instead of the raw bytes.
+    pub search_fields: bool,
     pub attributes: &'a [(&'a str, AttrValue<'a>)],
     pub parse_quality: ParseQuality,
 }
@@ -113,6 +117,7 @@ impl<'a> ParsedEvent<'a> {
             thread_name: None,
             message: 0..raw.byte_len,
             decoded_message: None,
+            search_fields: false,
             attributes: &[],
             parse_quality: quality,
         }

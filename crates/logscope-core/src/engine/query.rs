@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::raw::RawReader;
 use super::relevance::{combine, rarity, severity_weight, template_key};
 use crate::ingest::Snapshot;
-use crate::store::index::{ATTR_TAGS, EventIndex, NONE_U16, NONE_U32, severity_code};
+use crate::store::index::{ATTR_TAGS, EventIndex, EventView, NONE_U16, NONE_U32, severity_code};
 
 pub const QUERY_SCHEMA_VERSION: u32 = 1;
 pub const DEFAULT_LIMIT: u32 = 30;
@@ -49,7 +49,8 @@ pub enum SearchTarget {
     /// The message or the component name (default): `hdmi` finds the `hdmi_cec` tag.
     #[default]
     MessageOrComponent,
-    /// The message part of the raw record only (for JSON Lines, the whole object).
+    /// The message part of the raw record only (for JSON Lines, the whole object). For OTLP
+    /// and Windows event XML, the decoded message and the attribute values, not the record.
     Message,
     /// The component name only.
     Component,
@@ -283,15 +284,38 @@ impl Matcher {
     }
 }
 
+/// For an event searched on its fields (OTLP, Windows event XML): its decoded message, then
+/// its indexed attribute values, one per line. The message targets match this instead of
+/// the raw record, whose field names are not part of the event.
+fn fields_text(
+    index: &EventIndex,
+    view: &EventView<'_>,
+    target: SearchTarget,
+    raw: &[u8],
+) -> Option<Vec<u8>> {
+    if matches!(target, SearchTarget::Raw | SearchTarget::Component) || !view.search_fields() {
+        return None;
+    }
+    let format = index.format.as_ref()?;
+    let mut text = format.0.search_message(raw)?;
+    for (_, value) in view.attributes() {
+        text.push(b'\n');
+        text.extend_from_slice(value.text().as_bytes());
+    }
+    Some(text)
+}
+
 /// Bytes a target matches against; `buffer` holds `component \n message` when both apply.
+/// `fields` replaces the message of an event searched on its fields.
 fn haystack<'a>(
     target: SearchTarget,
     component: Option<&'a str>,
     raw: &'a [u8],
     message_offset: usize,
+    fields: Option<&'a [u8]>,
     buffer: &'a mut Vec<u8>,
 ) -> &'a [u8] {
-    let message = &raw[message_offset.min(raw.len())..];
+    let message = fields.unwrap_or(&raw[message_offset.min(raw.len())..]);
     match target {
         SearchTarget::Raw => raw,
         SearchTarget::Message => message,
@@ -556,11 +580,13 @@ pub fn search(
         };
         let mut coverage = None;
         if has_terms {
+            let fields = fields_text(index, &view, spec.target, raw);
             let hay = haystack(
                 spec.target,
                 view.component(),
                 raw,
                 view.message_offset(),
+                fields.as_deref(),
                 &mut buffer,
             );
             if !matcher.is_match(hay) {
@@ -666,11 +692,13 @@ pub fn matching_rows(
                 Some(reader) => reader.read(view.byte_start(), view.byte_len())?,
                 None => &[],
             };
+            let fields = fields_text(index, &view, spec.target, raw);
             let hay = haystack(
                 spec.target,
                 view.component(),
                 raw,
                 view.message_offset(),
+                fields.as_deref(),
                 &mut buffer,
             );
             if !matcher.is_match(hay) {
@@ -715,11 +743,17 @@ pub fn for_each_match(
         }
         let view = index.event(row);
         let raw = reader.read(view.byte_start(), view.byte_len())?;
+        let fields = if matches!(matcher, Matcher::None) {
+            None
+        } else {
+            fields_text(index, &view, spec.target, raw)
+        };
         let hay = haystack(
             spec.target,
             view.component(),
             raw,
             view.message_offset(),
+            fields.as_deref(),
             &mut buffer,
         );
         if !matcher.is_match(hay) {

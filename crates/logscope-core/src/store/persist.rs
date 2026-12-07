@@ -26,9 +26,9 @@ use super::interner::Interner;
 use super::mmap::Mmap;
 use crate::formats::ParserConfig;
 
-const MAGIC: &[u8; 8] = b"LSIX\0\0\0\x03";
+const MAGIC: &[u8; 8] = b"LSIX\0\0\0\x04";
 /// Version of the on-disk layout and of the index semantics. Bump on any change.
-pub const INDEX_SCHEMA_VERSION: u32 = 3;
+pub const INDEX_SCHEMA_VERSION: u32 = 4;
 /// Temporary files (spills, unfinished index files) older than this are left over by an
 /// interrupted process and removed.
 pub const STALE_TMP_AGE: Duration = Duration::from_secs(24 * 3600);
@@ -629,6 +629,7 @@ impl IndexCache {
             strings: spilled.strings,
             domains: spilled.domains,
             attr_sets: spilled.attr_sets,
+            format: None,
         };
         Ok((index, store_error))
     }
@@ -693,6 +694,7 @@ fn load_file(
         strings: Interner::from_strings(verified.strings)?,
         domains: verified.meta.domains.clone(),
         attr_sets: verified.attr_sets,
+        format: None,
     };
     Ok((verified.meta, index))
 }

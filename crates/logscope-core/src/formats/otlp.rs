@@ -167,6 +167,44 @@ fn value_len(s: &[u8]) -> Option<usize> {
     None
 }
 
+/// End of the JSON string whose opening quote is `s[start]` (index of its closing quote).
+fn string_end(s: &[u8], start: usize) -> Option<usize> {
+    let mut i = start + 1;
+    while i < s.len() {
+        match s[i] {
+            b'\\' => i += 2,
+            b'"' => return Some(i),
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+fn skip_blanks(s: &[u8], mut i: usize) -> usize {
+    while s.get(i).is_some_and(u8::is_ascii_whitespace) {
+        i += 1;
+    }
+    i
+}
+
+/// The body of the log record in the raw bytes of its event, as the parser decodes it. The
+/// first `"body"` key of an event's bytes is its record's: the resource and scope objects
+/// before the record have none, and attribute keys are values of `"key"`.
+fn record_body(raw: &[u8]) -> Option<String> {
+    let mut i = 0;
+    let value = loop {
+        let quote = i + memchr::memchr(b'"', &raw[i..])?;
+        let end = string_end(raw, quote)?;
+        let after = skip_blanks(raw, end + 1);
+        if raw.get(after) == Some(&b':') && &raw[quote + 1..end] == b"body" {
+            break skip_blanks(raw, after + 1);
+        }
+        i = end + 1;
+    };
+    let len = value_len(raw.get(value..)?)?;
+    body_text(&serde_json::from_slice(&raw[value..value + len]).ok()?)
+}
+
 /// Bytes of the sample inside OTLP documents, and other non-blank bytes. A complete document
 /// counts when it is valid JSON naming `resourceLogs`; one cut by the end of the sample when
 /// it names `resourceLogs`.
@@ -267,6 +305,10 @@ impl FormatBackend for OtlpBackend {
                  {outside} byte(s) outside valid documents"
             ),
         )
+    }
+
+    fn search_message(&self, raw: &[u8]) -> Option<Vec<u8>> {
+        Some(record_body(raw).unwrap_or_default().into_bytes())
     }
 
     fn create_parser(&self, config: &ParserConfig) -> Result<Box<dyn EventParser>> {
@@ -394,6 +436,7 @@ impl OtlpParser {
             }
             let body = r.get("body").and_then(body_text);
             event.decoded_message = Some(body.as_deref().unwrap_or(""));
+            event.search_fields = true;
             let lower = |k: &str| {
                 r.get(k)
                     .and_then(Value::as_str)
@@ -605,5 +648,17 @@ mod tests {
         assert_eq!(any_value(&v), Some(AttrValue::Int(10)));
         let b: Value = serde_json::from_str(r#"{"kvlistValue":{"values":[]}}"#).unwrap();
         assert_eq!(body_text(&b).as_deref(), Some(r#"{"values":[]}"#));
+    }
+
+    #[test]
+    fn the_body_is_found_in_the_bytes_of_its_event() {
+        // A later record's piece: the end of the previous scope, then the record.
+        let piece = br#"]},{"scope":{"name":"s"},"logRecords":[{"attributes":[{"key":"body","value":{"stringValue":"no"}}],"body":{"stringValue":"a \"b\" body:"},"timeUnixNano":"1"}"#;
+        assert_eq!(record_body(piece).as_deref(), Some(r#"a "b" body:"#));
+        assert_eq!(
+            record_body(br#"{"body":{"intValue":"3"}}"#).as_deref(),
+            Some("3")
+        );
+        assert_eq!(record_body(br#"{"severityText":"body"}"#), None);
     }
 }

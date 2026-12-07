@@ -2550,8 +2550,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 6163,
-      "estimated_tokens": 2374
+      "total_bytes": 5643,
+      "estimated_tokens": 2200
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2560,8 +2560,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 6166,
-      "estimated_tokens": 2374
+      "total_bytes": 5646,
+      "estimated_tokens": 2201
     },
     {
       "incident": "i14-winevt-service-logon",
@@ -2570,8 +2570,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 6147,
-      "estimated_tokens": 2368
+      "total_bytes": 5627,
+      "estimated_tokens": 2195
     },
     {
       "incident": "i14-winevt-service-logon",

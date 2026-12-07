@@ -6,7 +6,7 @@ use std::time::Instant;
 use logscope_model::{CancelToken, Result};
 use serde::Serialize;
 
-use crate::formats::{FormatRegistry, ParserConfig};
+use crate::formats::{FormatRegistry, IndexFormat, ParserConfig};
 use crate::ingest::{IngestOptions, Snapshot, ingest};
 use crate::store::index::{Built, EventIndex, IndexBuilder};
 use crate::store::persist::{
@@ -77,8 +77,9 @@ pub fn open_index(
         let load_started = Instant::now();
         let (result, loaded) = cache.load(&key, &snapshot.id);
         lookup = Some(result);
-        if let Some((meta, index)) = loaded {
+        if let Some((meta, mut index)) = loaded {
             snapshot.verify_unchanged()?;
+            index.format = registry.get(&meta.backend_id).map(IndexFormat);
             return Ok(OpenedIndex {
                 snapshot,
                 index,
@@ -141,6 +142,8 @@ pub fn open_index(
         (Built::Spilled(_), None) => unreachable!("only a cache spills"),
         (Built::Memory(index), _) => (*index, false, spill_error),
     };
+    let mut index = index;
+    index.format = registry.get(&meta.backend_id).map(IndexFormat);
     let build_ms = build_started.elapsed().as_millis() as u64;
     Ok(OpenedIndex {
         snapshot,

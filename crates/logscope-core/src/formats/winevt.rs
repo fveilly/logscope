@@ -118,6 +118,26 @@ fn attribute<'a>(s: &'a [u8], tag: &str, name: &str) -> Option<&'a [u8]> {
 }
 
 /// `<Data Name='x'>value</Data>` elements of `EventData`, in order (unnamed ones get `""`).
+/// The message of an event: its rendered `<Message>`, else its data as `name=value; ...`.
+fn message_of(bytes: &[u8], data: &[(String, String)]) -> String {
+    let rendered = memchr::memmem::find(bytes, b"<RenderingInfo")
+        .and_then(|at| element_text(&bytes[at..], "Message"));
+    match rendered {
+        Some(m) => unescape(m),
+        None => data
+            .iter()
+            .map(|(k, v)| {
+                if k.is_empty() {
+                    v.clone()
+                } else {
+                    format!("{k}={v}")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
+    }
+}
+
 fn event_data(s: &[u8]) -> Vec<(String, String)> {
     let Some(start) = memchr::memmem::find(s, b"<EventData") else {
         return Vec::new();
@@ -172,6 +192,10 @@ impl FormatBackend for WinevtBackend {
 
     fn version(&self) -> &'static str {
         "1"
+    }
+
+    fn search_message(&self, raw: &[u8]) -> Option<Vec<u8>> {
+        Some(message_of(raw, &event_data(raw)).into_bytes())
     }
 
     fn probe(&self, sample: &[u8]) -> DetectionResult {
@@ -249,9 +273,6 @@ impl WinevtParser {
         let rendered_level = memchr::memmem::find(bytes, b"<RenderingInfo")
             .and_then(|at| element_text(&bytes[at..], "Level"))
             .map(unescape);
-        let rendered_message = memchr::memmem::find(bytes, b"<RenderingInfo")
-            .and_then(|at| element_text(&bytes[at..], "Message"))
-            .map(unescape);
         match text(attribute(bytes, "TimeCreated", "SystemTime"))
             .and_then(|t| t.parse::<jiff::Timestamp>().ok())
             .and_then(|t| i64::try_from(t.as_nanosecond()).ok())
@@ -267,24 +288,9 @@ impl WinevtParser {
         event.thread_id =
             text(attribute(bytes, "Execution", "ThreadID")).and_then(|p| p.parse().ok());
         let data = event_data(bytes);
-        let joined: String;
-        event.decoded_message = match &rendered_message {
-            Some(m) => Some(m),
-            None => {
-                joined = data
-                    .iter()
-                    .map(|(k, v)| {
-                        if k.is_empty() {
-                            v.clone()
-                        } else {
-                            format!("{k}={v}")
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                Some(&joined)
-            }
-        };
+        let message = message_of(bytes, &data);
+        event.search_fields = true;
+        event.decoded_message = Some(&message);
         let data_keys: Vec<String> = data.iter().map(|(k, _)| format!("data.{k}")).collect();
         let mut attributes: Vec<(&str, AttrValue<'_>)> = Vec::with_capacity(5 + data.len());
         if let Some(id) = &event_id {

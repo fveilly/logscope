@@ -102,6 +102,29 @@ pub trait FormatBackend: Send + Sync {
     /// Scores a sample made of complete lines.
     fn probe(&self, sample: &[u8]) -> DetectionResult;
     fn create_parser(&self, config: &ParserConfig) -> Result<Box<dyn EventParser>>;
+    /// For the events this backend marks `search_fields`: the decoded message of one event,
+    /// computed from its own bytes, which search matches with the attribute values. (An OTLP
+    /// record's bytes do not hold its resource and scope, so it cannot be parsed again
+    /// alone.)
+    fn search_message(&self, _raw: &[u8]) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+/// The backend that built an index, kept with it to locate messages at query time.
+#[derive(Clone)]
+pub struct IndexFormat(pub Arc<dyn FormatBackend>);
+
+impl fmt::Debug for IndexFormat {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.0.id())
+    }
+}
+
+impl PartialEq for IndexFormat {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.id() == other.0.id()
+    }
 }
 
 /// How the backend was chosen.

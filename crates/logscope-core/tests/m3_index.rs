@@ -33,12 +33,31 @@ struct RefEvent {
     attrs: Vec<(String, String)>,
     raw: Vec<u8>,
     message_offset: usize,
+    /// Decoded message and attribute values, for events searched on their fields.
+    fields: Option<Vec<u8>>,
 }
 
 struct RefSink(Vec<RefEvent>);
 
 impl EventSink for RefSink {
     fn accept(&mut self, e: &ParsedEvent<'_>) -> Result<()> {
+        let attrs: Vec<(String, String)> = e
+            .attributes
+            .iter()
+            .filter(|(_, v)| {
+                attr_text(v).len() <= logscope_core::store::index::MAX_INDEXED_ATTR_LEN
+            })
+            .map(|(k, v)| ((*k).to_owned(), StoredAttr::decode(&attr_text(v)).text()))
+            .collect();
+        // Decoded message, then the indexed attribute values, one per line.
+        let fields = e.search_fields.then(|| {
+            let mut text = e.message_bytes().to_vec();
+            for (_, v) in &attrs {
+                text.push(b'\n');
+                text.extend_from_slice(v.as_bytes());
+            }
+            text
+        });
         self.0.push(RefEvent {
             id: (e.raw.byte_start, e.raw.segment),
             component: e.component.map(str::to_owned),
@@ -46,16 +65,10 @@ impl EventSink for RefSink {
             pid: e.process_id,
             tid: e.thread_id,
             time: e.time,
-            attrs: e
-                .attributes
-                .iter()
-                .filter(|(_, v)| {
-                    attr_text(v).len() <= logscope_core::store::index::MAX_INDEXED_ATTR_LEN
-                })
-                .map(|(k, v)| ((*k).to_owned(), StoredAttr::decode(&attr_text(v)).text()))
-                .collect(),
+            attrs,
             raw: e.raw_bytes.to_vec(),
             message_offset: usize::from(u16::try_from(e.message.start).unwrap_or(u16::MAX)),
+            fields,
         });
         Ok(())
     }
@@ -144,7 +157,10 @@ fn reference_matches(events: &[RefEvent], spec: &QuerySpec) -> Vec<(u64, u16)> {
                         .is_some_and(|(d, v)| d == *domain && v >= *from && v <= *to)
                 })
                 && {
-                    let message = &e.raw[e.message_offset.min(e.raw.len())..];
+                    let message = e
+                        .fields
+                        .as_deref()
+                        .unwrap_or(&e.raw[e.message_offset.min(e.raw.len())..]);
                     let joined;
                     let hay: &[u8] = match spec.target {
                         SearchTarget::Raw => &e.raw[..],

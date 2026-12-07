@@ -212,6 +212,40 @@ pub struct SshConfig {
     pub program: Option<PathBuf>,
 }
 
+/// Named sources accepted.
+pub const MAX_NAMED_SOURCES: usize = 64;
+
+/// A remote live source declared once by the user, started with `logscope live source NAME`
+/// (ADR-0055). The host, path and unit are checked like those of `logscope live ssh` when
+/// the source starts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NamedSource {
+    /// Letters, digits, `.`, `_` and `-`.
+    pub name: String,
+    /// The host: an alias of `~/.ssh/config` or `[user@]host`.
+    pub ssh: String,
+    /// An absolute path on the host, followed from its end.
+    #[serde(default)]
+    pub file: Option<String>,
+    /// The host's systemd journal instead of a file.
+    #[serde(default)]
+    pub journal: bool,
+    /// One unit of the journal.
+    #[serde(default)]
+    pub unit: Option<String>,
+    /// Format id of a file's segments; detected when omitted.
+    #[serde(default)]
+    pub format: Option<String>,
+}
+
+/// Live sessions (spec section 13.4).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct LiveConfig {
+    pub sources: Vec<NamedSource>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -222,6 +256,7 @@ pub struct Config {
     pub access: AccessConfig,
     pub adb: AdbConfig,
     pub ssh: SshConfig,
+    pub live: LiveConfig,
 }
 
 impl Config {
@@ -281,6 +316,38 @@ impl Config {
         }
         if self.ssh.program.as_ref().is_some_and(|p| !p.is_absolute()) {
             return bad("ssh.program must be an absolute path".into());
+        }
+        let sources = &self.live.sources;
+        if sources.len() > MAX_NAMED_SOURCES {
+            return bad(format!("at most {MAX_NAMED_SOURCES} live.sources"));
+        }
+        for (i, n) in sources.iter().enumerate() {
+            let name_ok = !n.name.is_empty()
+                && n.name.len() <= 64
+                && n.name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+            if !name_ok {
+                return bad(format!(
+                    "live.sources: name `{}` must be 1 to 64 letters, digits, . _ or -",
+                    n.name
+                ));
+            }
+            if sources[..i].iter().any(|o| o.name == n.name) {
+                return bad(format!("live.sources: `{}` is declared twice", n.name));
+            }
+            if n.file.is_some() == n.journal {
+                return bad(format!(
+                    "live.sources `{}`: give either file or journal = true",
+                    n.name
+                ));
+            }
+            if n.unit.is_some() && !n.journal || n.format.is_some() && n.journal {
+                return bad(format!(
+                    "live.sources `{}`: unit goes with journal, format with file",
+                    n.name
+                ));
+            }
         }
         validate_rules(&self.redaction.rules, origin)
     }
@@ -441,6 +508,16 @@ mod tests {
         .unwrap();
         assert_eq!(c.index.max_cache_bytes, 1 << 30);
         assert_eq!(c.index.retention_days, 0);
+        let c = parse(
+            "[[live.sources]]\nname = \"api\"\nssh = \"web-1\"\nfile = \"/var/log/api.log\"\nformat = \"syslog\"\n[[live.sources]]\nname = \"db\"\nssh = \"admin@db-1\"\njournal = true\nunit = \"postgresql.service\"\n",
+            "t",
+        )
+        .unwrap();
+        assert_eq!(c.live.sources.len(), 2);
+        assert_eq!(
+            c.live.sources[1].unit.as_deref(),
+            Some("postgresql.service")
+        );
         let c = parse("[adb]\nmcp_tool = true\nmax_duration_secs = 600\n", "t").unwrap();
         assert!(c.adb.mcp_tool);
         assert_eq!(c.adb.max_duration_secs, 600);
@@ -450,6 +527,13 @@ mod tests {
             "[adb]\nmax_bytes = 1000\n",
             "[adb]\ncommand = \"shell\"\n",
             "[ssh]\nprogram = \"ssh\"\n",
+            "[[live.sources]]\nname = \"a b\"\nssh = \"box\"\njournal = true\n",
+            "[[live.sources]]\nname = \"a\"\nssh = \"box\"\n",
+            "[[live.sources]]\nname = \"a\"\nssh = \"box\"\njournal = true\nfile = \"/x\"\n",
+            "[[live.sources]]\nname = \"a\"\nssh = \"box\"\nfile = \"/x\"\nunit = \"u\"\n",
+            "[[live.sources]]\nname = \"a\"\nssh = \"box\"\njournal = true\nformat = \"syslog\"\n",
+            "[[live.sources]]\nname = \"a\"\nssh = \"box\"\njournal = true\n[[live.sources]]\nname = \"a\"\nssh = \"box\"\njournal = true\n",
+            "[[live.sources]]\nname = \"a\"\nssh = \"box\"\njournal = true\ncommand = \"rm\"\n",
             "[ssh]\nhost = \"box\"\n",
             "[budget]\ncall_target_tokens = 99999\n",
             "[capture]\nmax_stream_bytes = 10\n",

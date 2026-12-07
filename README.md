@@ -140,6 +140,7 @@ logscope live stop live_5b0e9d2c7a134f86
 # connection is retried for --reconnect-timeout (5m); the journal resumes after its last entry.
 logscope live ssh web-1 --file /var/log/nginx/error.log
 logscope live ssh admin@db-1 --journal --unit postgresql.service
+logscope live source api                       # a [[live.sources]] entry of the user configuration
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15
 logscope captures purge --older-than 7d
@@ -192,6 +193,12 @@ max_bytes = 268435456               # bytes kept in the segments of such a sessi
 
 [ssh]
 program = "/usr/bin/ssh"            # optional absolute path for `logscope live ssh`; `ssh` from PATH otherwise
+
+[[live.sources]]                    # started with `logscope live source api`; never read from a project
+name = "api"
+ssh = "web-1"                       # an alias of ~/.ssh/config or [user@]host
+file = "/var/log/api/api.log"       # or `journal = true`, with an optional `unit`
+format = "syslog"                   # optional; detected otherwise
 
 [[redaction.rules]]
 name = "internal_host"

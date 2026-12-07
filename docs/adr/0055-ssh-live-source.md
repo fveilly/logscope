@@ -127,6 +127,13 @@ The journal records the source kind `ssh`, the host as typed (`host`), the remot
   - A probed source merged with a source of unknown origin (a plain file) gets a warning with the offset that would align it if that file was written on this machine; nothing is assumed.
 - **Markers:** they are placed by stream position and recorded with this machine's time; the probed offset converts between that time and the host's.
 
+### Named sources (fifth M12.1 item, 2026-12-07)
+
+- **Declared by the user:** `[[live.sources]]` entries of the user configuration give a `name`, the `ssh` host (an alias of `~/.ssh/config` or `[user@]host`), either `file` (with an optional `format`) or `journal = true` (with an optional `unit`). At most 64 entries; a name is 1 to 64 letters, digits, `.`, `_` or `-`, and unique. A malformed entry makes the whole configuration invalid, as for every other section.
+- **Started by name:** `logscope live source NAME` starts the same session as `logscope live ssh` with the declared host and target: same checks of the host, path and unit, same reconnection, clock probe and spool options. `--ssh` and `--reconnect-timeout` stay command-line options. The session's conditions gain `live_source=NAME` unless the user gave one.
+- **Never from the project:** the entries are read only from the user configuration (`LOGSCOPE_CONFIG` or the default location). A repository cannot declare a host or a path that LogScope would connect to; no `.logscope/` file is read for them.
+- **Unknown names:** the error lists the declared names (or says none is declared) and no `ssh` is started.
+
 ## Consequences
 
 - No new dependency and no network code in LogScope.

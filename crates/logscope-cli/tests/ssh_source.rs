@@ -4,6 +4,7 @@
 //! before any connection, and lost connections: the journal resumed after its last cursor
 //! without a duplicate, a file followed again from its end, a host that does not come back).
 //! Item 4: the host's clock probed once, recorded in the conditions, and used by `merge`.
+//! Item 5: a source declared in the user configuration, started by its name.
 //! On Unix, the real remote script also runs through `sh` and `tail`.
 
 use std::io::{BufRead, BufReader, Write};
@@ -643,4 +644,72 @@ fn the_host_clock_is_probed_and_aligns_merges() {
         assert_eq!(code, 0);
         assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
     }
+}
+
+/// A source declared in the user configuration starts by its name, as `live ssh` would; an
+/// unknown name lists the declared ones and starts nothing.
+#[test]
+fn a_named_source_starts_from_the_user_configuration() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    std::fs::create_dir_all(&env.home).unwrap();
+    let config = env.home.join("config.toml");
+    std::fs::write(
+        &config,
+        "[[live.sources]]\nname = \"api\"\nssh = \"admin@box-1\"\nfile = \"/var/log/app/app.log\"\nformat = \"logcat\"\n\n[[live.sources]]\nname = \"worker\"\nssh = \"box\"\njournal = true\nunit = \"worker.service\"\n",
+    )
+    .unwrap();
+    let config = config.to_string_lossy().into_owned();
+    let vars = [("LOGSCOPE_CONFIG", config.as_str())];
+    let dir = env.project.join("remote/var/log/app");
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("app.log");
+    std::fs::write(&log, "").unwrap();
+
+    let (child, session) = env.start(
+        &[
+            "live",
+            "source",
+            "api",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &vars,
+    );
+    env.wait_logged("opened");
+    let lines = logcat_lines(0, 4);
+    append(&log, &lines);
+    let status = env.wait_status(&session, |s| s["written"] == lines.len());
+    assert_eq!(status["host"], "admin@box-1", "{status}");
+    assert_eq!(status["format"], "logcat", "{status}");
+    assert_eq!(status["conditions"]["live_source"], "api", "{status}");
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
+    let follow = format!(
+        "{OPTIONS}\tadmin@box-1\t{}",
+        script("tail -F -n 0 -- \"/var/log/app/app.log\"")
+    );
+    assert!(
+        std::fs::read_to_string(&env.argv)
+            .unwrap()
+            .lines()
+            .any(|l| l == follow),
+        "{follow}"
+    );
+
+    let calls = std::fs::read_to_string(&env.argv).unwrap();
+    let out = env
+        .command(&["live", "source", "nope", "--ssh", &ssh], &vars)
+        .output()
+        .unwrap();
+    assert_ne!(out.status.code(), Some(0));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("declared: api, worker"), "{stderr}");
+    assert_eq!(std::fs::read_to_string(&env.argv).unwrap(), calls);
 }

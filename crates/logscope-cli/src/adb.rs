@@ -145,6 +145,10 @@ pub enum LiveAction {
     /// spool until stopped; a stop ends the remote command too, and a lost connection is
     /// retried.
     Ssh(Box<SshArgs>),
+    /// Starts a remote source declared once in the user configuration (`[[live.sources]]`:
+    /// name, SSH host, file or journal, unit, format), as `logscope live ssh` would. Sources are
+    /// never read from the project.
+    Source(Box<NamedSourceArgs>),
     #[command(flatten)]
     Session(SessionAction),
 }
@@ -156,6 +160,7 @@ impl LiveAction {
             LiveAction::Journal(j) => j.spool.json,
             LiveAction::Run(r) => r.spool.json,
             LiveAction::Ssh(s) => s.spool.json,
+            LiveAction::Source(s) => s.spool.json,
             LiveAction::Session(s) => s.json(),
         }
     }
@@ -235,6 +240,21 @@ pub struct SshArgs {
     pub ssh: Option<PathBuf>,
     /// How long a lost connection is retried (`30s`, `10m`); a file is then followed again
     /// from its end, the journal after the last entry received.
+    #[arg(long, default_value = "5m")]
+    pub reconnect_timeout: String,
+    #[command(flatten)]
+    pub spool: SpoolArgs,
+}
+
+#[derive(Debug, Args)]
+pub struct NamedSourceArgs {
+    /// The name of a `[[live.sources]]` entry of the user configuration.
+    pub name: String,
+    /// The ssh program (default: `[ssh] program` of the user configuration, otherwise `ssh`
+    /// from PATH).
+    #[arg(long)]
+    pub ssh: Option<PathBuf>,
+    /// How long a lost connection is retried (`30s`, `10m`).
     #[arg(long, default_value = "5m")]
     pub reconnect_timeout: String,
     #[command(flatten)]
@@ -609,37 +629,100 @@ pub fn run_live_follow(action: &LiveAction, cancel: &CancelToken) -> Result<(Str
         }
         LiveAction::Ssh(args) => {
             let conditions = parse_conditions(&args.spool.conditions)?;
-            let config = logscope_core::config::current();
             let target = match &args.file {
                 Some(path) => RemoteTarget::File(path.clone()),
                 None => RemoteTarget::Journal {
                     unit: args.unit.clone(),
                 },
             };
-            // Refused before a session or a connection exists.
-            live::ssh_follow_args(&args.host, &target, None)?;
-            let reconnect_timeout =
-                Duration::from_millis(parse_duration_ms(&args.reconnect_timeout)?);
-            let format = match target {
-                RemoteTarget::File(_) => args.format.clone(),
-                RemoteTarget::Journal { .. } => Some("journald".into()),
-            };
-            let ssh = args
-                .ssh
-                .clone()
-                .or_else(|| config.ssh.program.clone())
-                .map_or_else(|| OsString::from("ssh"), PathBuf::into_os_string);
-            let source = LiveSource::Ssh {
-                ssh,
-                host: args.host.clone(),
+            let remote = Remote {
+                host: &args.host,
                 target,
-                grace: Duration::from_millis(config.capture.grace_ms),
-                reconnect_timeout,
+                format: args.format.clone(),
+                ssh: args.ssh.as_ref(),
+                reconnect_timeout: &args.reconnect_timeout,
             };
-            run_session_follow(source, format, &args.spool, conditions, cancel)
+            follow_remote(remote, &args.spool, conditions, cancel)
+        }
+        LiveAction::Source(args) => {
+            let config = logscope_core::config::current();
+            let Some(named) = config.live.sources.iter().find(|s| s.name == args.name) else {
+                let names: Vec<&str> = config
+                    .live
+                    .sources
+                    .iter()
+                    .map(|s| s.name.as_str())
+                    .collect();
+                return Err(Error::InvalidQuery(format!(
+                    "no live source `{}` in the user configuration ({})",
+                    args.name,
+                    if names.is_empty() {
+                        "none is declared: add [[live.sources]] entries".to_owned()
+                    } else {
+                        format!("declared: {}", names.join(", "))
+                    }
+                )));
+            };
+            let mut conditions = parse_conditions(&args.spool.conditions)?;
+            conditions
+                .entry("live_source".into())
+                .or_insert_with(|| named.name.clone());
+            let target = match &named.file {
+                Some(path) => RemoteTarget::File(path.clone()),
+                None => RemoteTarget::Journal {
+                    unit: named.unit.clone(),
+                },
+            };
+            let remote = Remote {
+                host: &named.ssh,
+                target,
+                format: named.format.clone(),
+                ssh: args.ssh.as_ref(),
+                reconnect_timeout: &args.reconnect_timeout,
+            };
+            follow_remote(remote, &args.spool, conditions, cancel)
         }
         LiveAction::Session(_) => Err(Error::Internal("not a follow command".into())),
     }
+}
+
+/// What `live ssh` and `live source` follow.
+struct Remote<'a> {
+    host: &'a str,
+    target: RemoteTarget,
+    format: Option<String>,
+    ssh: Option<&'a PathBuf>,
+    reconnect_timeout: &'a str,
+}
+
+/// Follows a remote file or journal through ssh until the session ends.
+fn follow_remote(
+    remote: Remote<'_>,
+    spool: &SpoolArgs,
+    conditions: BTreeMap<String, String>,
+    cancel: &CancelToken,
+) -> Result<(String, i32)> {
+    let config = logscope_core::config::current();
+    // Refused before a session or a connection exists.
+    live::ssh_follow_args(remote.host, &remote.target, None)?;
+    let reconnect_timeout = Duration::from_millis(parse_duration_ms(remote.reconnect_timeout)?);
+    let format = match remote.target {
+        RemoteTarget::File(_) => remote.format,
+        RemoteTarget::Journal { .. } => Some("journald".into()),
+    };
+    let ssh = remote
+        .ssh
+        .cloned()
+        .or_else(|| config.ssh.program.clone())
+        .map_or_else(|| OsString::from("ssh"), PathBuf::into_os_string);
+    let source = LiveSource::Ssh {
+        ssh,
+        host: remote.host.to_owned(),
+        target: remote.target,
+        grace: Duration::from_millis(config.capture.grace_ms),
+        reconnect_timeout,
+    };
+    run_session_follow(source, format, spool, conditions, cancel)
 }
 
 /// `mark`, `stop`, `status` and `purge`.

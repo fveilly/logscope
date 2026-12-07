@@ -366,7 +366,8 @@ fn main() -> ExitCode {
                 action @ (adb::LiveAction::File(_)
                 | adb::LiveAction::Journal(_)
                 | adb::LiveAction::Run(_)
-                | adb::LiveAction::Ssh(_)),
+                | adb::LiveAction::Ssh(_)
+                | adb::LiveAction::Source(_)),
         }) => Some(action),
         _ => None,
     };
@@ -436,7 +437,8 @@ fn main() -> ExitCode {
             adb::LiveAction::File(_)
             | adb::LiveAction::Journal(_)
             | adb::LiveAction::Run(_)
-            | adb::LiveAction::Ssh(_) => {
+            | adb::LiveAction::Ssh(_)
+            | adb::LiveAction::Source(_) => {
                 unreachable!("handled above")
             }
             adb::LiveAction::Session(action) => {

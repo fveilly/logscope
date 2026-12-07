@@ -144,6 +144,9 @@ struct Acc {
     timed: u64,
     components: HashMap<u32, u64>,
     first_row: usize,
+    /// Occurrences and first row of each template of the group (at most
+    /// `MAX_TEMPLATES_PER_GROUP`), to fill the representatives with its one-off events.
+    all_templates: HashMap<u64, (u32, usize)>,
     /// Events per set of anchor identifiers they contain (bit i: identifier i).
     id_masks: HashMap<u64, u32>,
 }
@@ -158,10 +161,9 @@ struct Correlation {
 
 impl Acc {
     fn offer(&mut self, score: f64, row: usize, template: u64) {
+        // A template keeps its first event, the start of the pattern, with its best score.
         if let Some(existing) = self.best.iter_mut().find(|b| b.2 == template) {
-            if score > existing.0 {
-                *existing = (score, row, template);
-            }
+            existing.0 = existing.0.max(score);
         } else if self.best.len() < REFS_PER_GROUP {
             self.best.push((score, row, template));
         } else if let Some(worst) = self
@@ -330,6 +332,8 @@ pub fn rank(
             *acc.components.entry(c.component[row]).or_default() += 1;
         }
         let d = c.time_domain[row];
+        // Distance to the nearest anchor, for events within an anchor's window.
+        let mut nearest: Option<i128> = None;
         if d != NONE_U16 {
             let domain = &index.domains[usize::from(d)];
             let v = domain.order_value(c.time_key[row]);
@@ -338,10 +342,13 @@ pub fn rank(
             if acc.buckets.len() < MAX_BUCKETS_PER_GROUP || acc.buckets.contains_key(&bucket) {
                 *acc.buckets.entry(bucket).or_default() += 1;
             }
-            if anchors.iter().any(|(ad, centre)| {
-                domain.comparable_with(&index.domains[usize::from(*ad)])
-                    && (v - centre).abs() <= half
-            }) {
+            nearest = anchors
+                .iter()
+                .filter(|(ad, _)| domain.comparable_with(&index.domains[usize::from(*ad)]))
+                .map(|(_, centre)| (v - centre).abs())
+                .filter(|distance| *distance <= half)
+                .min();
+            if nearest.is_some() {
                 acc.in_window += 1;
                 all_in_window += 1;
             }
@@ -350,6 +357,11 @@ pub fn rank(
         let raw = reader.read(view.byte_start(), view.byte_len())?;
         let message = &raw[view.message_offset().min(raw.len())..];
         let template = template_key(c.component[row], c.template[row]);
+        if acc.all_templates.len() < MAX_TEMPLATES_PER_GROUP
+            || acc.all_templates.contains_key(&template)
+        {
+            acc.all_templates.entry(template).or_insert((0, row)).0 += 1;
+        }
         if !id_position.is_empty() && !anchor_rows.contains(&row) {
             let mut mask = 0u64;
             for t in id_tokens(message) {
@@ -392,10 +404,15 @@ pub fn rank(
                 acc.capped_weight += weight;
             }
         }
-        // Representative events: matching or at least a warning.
+        // Representative events: matching, at least a warning, or near an anchor. With
+        // anchors, half of an event's score is its proximity to the nearest one.
         let sev_w = severity_weight(c.severity[row]);
-        if weight > 0.0 || sev.is_some_and(|s| s >= Severity::Warn) {
-            let event_score = 0.5 * (weight / 2.0).min(1.0) + 0.5 * sev_w;
+        if weight > 0.0 || sev.is_some_and(|s| s >= Severity::Warn) || nearest.is_some() {
+            let mut event_score = 0.5 * (weight / 2.0).min(1.0) + 0.5 * sev_w;
+            if !anchors.is_empty() {
+                let proximity = nearest.map_or(0.0, |n| 1.0 - n as f64 / half.max(1) as f64);
+                event_score = 0.5 * event_score + 0.5 * proximity;
+            }
             acc.offer(event_score, row, template);
         }
     }
@@ -648,6 +665,15 @@ fn score_group(
     let mut best = acc.best;
     best.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
     let mut refs: Vec<usize> = best.iter().map(|b| b.1).collect();
+    // Free slots: the group's one-off events (a template seen once), in file order.
+    let mut once: Vec<usize> = acc
+        .all_templates
+        .iter()
+        .filter(|(t, (n, _))| *n == 1 && !best.iter().any(|b| b.2 == **t))
+        .map(|(_, (_, row))| *row)
+        .collect();
+    once.sort_unstable();
+    refs.extend(once.iter().take(REFS_PER_GROUP.saturating_sub(refs.len())));
     if refs.is_empty() {
         refs.push(acc.first_row);
     }

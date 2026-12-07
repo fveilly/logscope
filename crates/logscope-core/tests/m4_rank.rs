@@ -305,3 +305,78 @@ fn relevance_order_puts_rare_severe_first_occurrences_first() {
     let out = search(&opened.snapshot, &opened.index, &file, &CancelToken::new()).unwrap();
     assert_eq!(opened.index.event(out.rows[0]).component(), Some("Chatty"));
 }
+
+/// `codec` loads a model once (line 1), decodes a frame every second, warns twice with one
+/// template (lines 13 and 44) and mutes the video once (line 55), 50 ms after the `player`
+/// anchor (line 54).
+fn write_representatives_log() -> tempfile::NamedTempFile {
+    let mut lines =
+        vec!["11-20 10:00:00.000    10    11 I codec: model loaded version=rc1".to_owned()];
+    for s in 0..60u32 {
+        if s == 50 {
+            lines.push("11-20 10:00:50.000    20    21 E player: playback stopped".to_owned());
+            lines.push(
+                "11-20 10:00:50.050    10    11 I codec: video mute reason=HDCP_FAIL".to_owned(),
+            );
+        }
+        lines.push(format!(
+            "11-20 10:00:{s:02}.500    10    11 I codec: frame decoded n={s}"
+        ));
+        if s == 10 || s == 40 {
+            lines.push(format!(
+                "11-20 10:00:{s:02}.600    10    11 W codec: auth step={s} timeout"
+            ));
+        }
+    }
+    let mut f = tempfile::NamedTempFile::new().unwrap();
+    f.write_all((lines.join("\n") + "\n").as_bytes()).unwrap();
+    f.flush().unwrap();
+    f
+}
+
+fn codec_lines(opened: &OpenedIndex, spec: &RankSpec) -> Vec<u64> {
+    let outcome = rank(
+        &opened.snapshot,
+        &opened.index,
+        &ProfileSet::builtin(),
+        spec,
+        &CancelToken::new(),
+    )
+    .unwrap();
+    let codec = outcome.groups.iter().find(|g| g.key == "codec").unwrap();
+    codec
+        .refs
+        .iter()
+        .map(|r| opened.index.event(*r).line_start())
+        .collect()
+}
+
+#[test]
+fn representatives_follow_the_anchors_then_one_off_events() {
+    let f = write_representatives_log();
+    let opened = open(&f);
+    // Without anchors: the warning, whose template keeps its first event, then the one-off
+    // events in file order.
+    let spec = RankSpec {
+        terms: vec!["timeout".into()],
+        include_unknown: false,
+        ..RankSpec::default()
+    };
+    assert_eq!(codec_lines(&opened, &spec), [13, 1, 55]);
+    // With the anchor: the event nearest to it first; the warning still shows its first event.
+    let anchor = opened
+        .index
+        .events()
+        .find(|e| e.component() == Some("player"))
+        .unwrap()
+        .id()
+        .to_string();
+    let spec = RankSpec {
+        anchors: vec![anchor],
+        include_unknown: false,
+        ..RankSpec::default()
+    };
+    let lines = codec_lines(&opened, &spec);
+    assert_eq!(lines[0], 55, "{lines:?}");
+    assert!(lines.contains(&13), "{lines:?}");
+}

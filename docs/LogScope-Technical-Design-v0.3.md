@@ -8,52 +8,64 @@
 
 ---
 
-## 0. Changes since v0.2
-
-| # | Topic | Change | Sections |
-|---|---|---|---|
-| 1 | Platforms | Linux is the reference platform of the MVP; Windows becomes a dedicated milestone (M6.2); the code stays portable and builds on Windows in CI from M0 | 3.2, 11.4, 15.4, 16, 17, 18 |
-| 2 | Event identity | ID = snapshot digest + byte offset, independent of the parser version; the ordinal becomes internal | 4.1, 4.2, 10.2, 10.3 |
-| 3 | Partial times | `EventTime::Partial` becomes a parsed value, orderable within its clock domain, with rollover handling | 4.1, 4.2 |
-| 4 | Model vs storage | Split between `ParsedEvent<'a>` (parser output, borrowed) and interned columnar storage; explicit per-event memory budget | 4.1, 6.2 |
-| 5 | Persistent investigation | The investigation, captures, associations and the budget ledger live in an SQLite registry from M1; the MCP session is only a handle | 9.3, 11.6, 16 |
-| 6 | Minimal persistent index | A serialised, reusable per-snapshot index arrives in M3 (stateless CLI, captures indexed by `run`); M8 handles large volumes | 6.3, 16 |
-| 7 | Permissions and wrap mode | `logscope run` without `--investigation` by default, for stable permission rules; attachment by `capture_id` | 11.2, 11.4, 11.5, 11.6 |
-| 8 | `run` exit code | The wrapper propagates the command's exit code; codes 125–127 are reserved for its own failures | 11.4 |
-| 9 | Session linking | A stdio MCP server does not know the Claude `session_id`: explicit attachment is the nominal path; `CLAUDE_PROJECT_DIR` is the default root | 10.1, 11.5, 11.6 |
-| 10 | Redaction | Applied by the shared renderer to every output meant for the model (CLI included), from M3 | 14, 16 |
-| 11 | Budget | Consistent values; soft investigation budget by default; already-seen items rendered as references instead of being omitted | 9.1, 9.2, 9.3, 18 |
-| 12 | Vertical slice | M3.5: minimal MCP + value measurement against the baselines before investing in M4/M5 | 16, 17 |
-| 13 | Corpus | Quality targets are indicative while the annotated corpus has fewer than 25 incidents | 15.1, 15.3 |
-| 14 | Miscellaneous | TOML profiles; size-bounded regexes; per-OS state directory; CLI exit codes; verified hook assumptions | 3.1, 3.2, 7.1, 10.3, 11.5, 12 |
-
 ## 1. Vision and goals
 
-LogScope is a log investigation and command-output context optimisation engine for developers and AI assistants. It finds the cause of an incident in log volumes that cannot reasonably be sent to an LLM, reducing the information sent to the strict minimum while keeping the ability to go back to the original evidence.
+**LogScope lets an AI assistant find the cause of an incident in logs too large to read, under a fixed output budget, with every fact traced to an original line.** On the reference corpus, it surfaces 18 of the 19 essential evidence lines while returning about 34,000 tokens. Naive grep queries find 12 within the output an assistant can see, or 15 when their full 339,000 tokens are read ([M5 report](benchmarks/2026-11-30-m5-windows-timeline.md); limits in section 15).
 
-Initial use case: a developer has a logcat file from an Android TV box and asks why video playback freezes, why an HbbTV channel does not start, why a DRM session fails or why a component stops responding. Claude Code must identify the relevant components, rebuild the timeline, form hypotheses and find the lines that confirm or contradict them.
+**The problem.**
 
-Two investigation modes are first-class: **passive**, on files already available, and **active**, when Claude runs authorised commands, captures their outputs locally, explores the evidence, fixes the code and runs the tests again. The same engine handles both modes. LogScope does not decide by itself which commands to run.
+- A 2 MB logcat is roughly 500,000 tokens: the assistant can only read slices of it.
+- grep floods the context with broad queries and misses causes worded differently from the symptom.
+- A test run or a build can print megabytes. When the output is cut, the failure is often in the part that was dropped.
 
-Positioning: *LogScope — A context-efficient command output and log investigation engine for AI agents.*
+**How it works.** The assistant asks questions instead of reading files:
 
-The product must not be a mere improved `grep`. Its distinguishing value is the **discovery of relevant sources, tags and events that the assistant did not know about before the investigation**, together with a controlled output budget and systematic traceability.
+```text
+log file, command capture or live source
+  -> format detected, index built locally once, then reused
+  -> components ranked against the symptom (terms, domain profiles, anomalies)
+  -> search, timeline and evidence: bounded, redacted pages that cite event ids
+  -> the assistant reasons; anyone can open the line behind each claim
+```
+
+The engine is a local Rust binary. It is exposed through a CLI and an MCP server, and integrated with Claude Code by a plugin: the tools and an investigation Skill. Nothing in the core depends on Claude or on Android.
+
+**Two modes, one engine:**
+
+- **Passive:** on files that already exist.
+- **Active:** the assistant runs authorised commands through `logscope run`, which captures their full output locally and returns a preview. It then explores the capture, fixes the code and compares the runs. Live sessions follow a device, a file, a journal or a remote host during a reproduction.
+
+LogScope never decides by itself which commands to run.
+
+**What makes it more than a better grep:**
+
+- **Discovery:** it finds sources, tags and events that the assistant did not know to look for.
+- **Bounded output:** each answer targets about 2,000 tokens, and an investigation has a budget.
+- **Traceability:** every summary points to its evidence, and its omissions are counted, never hidden.
+
+**First use case:** a logcat from an Android TV box. Why does video freeze, why does an HbbTV channel not start, why does a DRM session fail? The same engine reads server, container, build and test outputs (section 2.1).
 
 ### 1.1 Functional goals
 
-- Open large local log files without injecting them into the LLM context.
-- Detect or select their format, build an index and expose a common event model.
-- Search across all components, including proprietary and unknown tags.
-- Rank components dynamically for a given problem and an optional time window.
-- Explore temporal relations, errors, state changes, numeric series and activity gaps.
-- Compress repetitions without losing information that matters for a diagnosis.
-- Provide the original excerpts and their references on demand.
-- Allow the analysis of several files, devices and formats in one investigation.
-- Expose the engine through a CLI and MCP; offer a lightweight Claude Code integration.
-- Capture the full stdout/stderr of authorised finite commands through `logscope run`, then return a bounded preview and a queryable identifier.
-- Offer an optional Claude Code interception for eligible commands, without bypassing permissions or silently changing their semantics.
-- Associate captures with an investigation and compare runs before and after a fix.
-- Later add collection connectors, notably live ADB and long-running processes.
+**Investigate:**
+
+- Open large local logs without injecting them into the context; detect or select their format and index them into one event model.
+- Search every component, proprietary and unknown tags included.
+- Rank components for a problem and an optional time window.
+- Rebuild timelines: errors, state changes, numeric series, activity gaps.
+- Compress repetitions without losing what a diagnosis needs, and give the original lines on demand.
+- Analyse several files, devices and formats in one investigation.
+
+**Capture:**
+
+- Run authorised finite commands through `logscope run`: full stdout and stderr kept, bounded preview, queryable identifier, the command's own exit code.
+- Optionally intercept eligible commands in Claude Code, without bypassing permissions or changing what they do.
+- Associate captures with an investigation, and compare runs before and after a fix.
+- Follow live sources: ADB, files, the journal, long-running commands, SSH hosts.
+
+**Integrate:**
+
+- Expose the engine through a CLI and MCP, with a lightweight Claude Code plugin.
 
 ### 1.2 Initial non-goals
 

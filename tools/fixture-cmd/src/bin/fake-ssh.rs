@@ -1,0 +1,213 @@
+//! `fake-ssh`: a deterministic stand-in for OpenSSH's `ssh` in the M12.1 tests. It accepts
+//! only LogScope's fixed options, a host and one of the remote scripts of ADR-0055, and
+//! refuses anything else with exit code 2, so that a test can prove nothing else was sent.
+//!
+//! - A remote file `/a/b.log` is `FAKE_SSH_ROOT/a/b.log`, followed from its end; the journal
+//!   prints `FAKE_SSH_LINES` entries (default 20), one every 5 ms, then waits.
+//! - The end of stdin ends the remote command, as the script's watchdog does: exit code 143.
+//! - `FAKE_SSH_EXIT=255`: the connection is refused before any output (exit code 255).
+//! - `FAKE_SSH_DROP_AFTER=N`: the connection is lost after N lines (exit code 255).
+//! - `FAKE_SSH_EXIT_AFTER=N`: the remote command exits with code 1 after N lines.
+//! - `FAKE_SSH_LOG`: a file every invocation's arguments are appended to, one line each,
+//!   separated by tabs; then `opened` once a remote file is opened at its end.
+//! - `FAKE_SSH_SHELL=1`: the remote command runs through `sh -c`, as `sshd` runs it through
+//!   the login shell, so the real script runs (POSIX systems).
+
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+const OPTIONS: [&str; 9] = [
+    "-T",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=3",
+];
+const HEAD: &str = "sh -c 'exec 3<&0; ";
+const TAIL: &str = " & p=$!; { cat <&3 >/dev/null 2>&1; kill $p 2>/dev/null; } 2>/dev/null & w=$!; exec 3<&-; wait $p; s=$?; kill $w 2>/dev/null; exit $s'";
+const JOURNAL: &str = "journalctl --follow --output=json --since=now --quiet";
+
+fn env_number(name: &str) -> Option<u64> {
+    std::env::var(name).ok().and_then(|v| v.parse().ok())
+}
+
+/// One entry of `journalctl -o json`, as `fake-journalctl` prints it.
+fn entry(i: u64) -> String {
+    let (priority, message) = if i == 7 {
+        ("3", format!("worker crashed: job {i} failed"))
+    } else {
+        ("6", format!("job {i} done"))
+    };
+    format!(
+        "{{\"MESSAGE\":\"{message}\",\"PRIORITY\":\"{priority}\",\"SYSLOG_IDENTIFIER\":\"worker\",\"_PID\":\"4100\",\"_SYSTEMD_UNIT\":\"worker.service\",\"__REALTIME_TIMESTAMP\":\"{}\"}}",
+        1_795_165_800_000_000u64 + i * 250_000
+    )
+}
+
+enum Remote {
+    File(String),
+    Journal,
+}
+
+/// The remote command inside the fixed script, if the script is one of ADR-0055's.
+fn remote(command: &str) -> Option<Remote> {
+    let inner = command.strip_prefix(HEAD)?.strip_suffix(TAIL)?;
+    if let Some(path) = inner
+        .strip_prefix("tail -F -n 0 -- \"")
+        .and_then(|p| p.strip_suffix('"'))
+    {
+        return (path.starts_with('/') && !path.contains(['"', '$', '`', '\\', '\'']))
+            .then(|| Remote::File(path.into()));
+    }
+    let rest = inner.strip_prefix(JOURNAL)?;
+    if rest.is_empty() {
+        return Some(Remote::Journal);
+    }
+    let unit = rest.strip_prefix(" --unit=\"")?.strip_suffix('"')?;
+    (!unit.is_empty() && !unit.contains(['"', '$', '`', '\\', '\''])).then_some(Remote::Journal)
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Ok(log) = std::env::var("FAKE_SSH_LOG")
+        && let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log)
+    {
+        let _ = writeln!(file, "{}", args.join("\t"));
+    }
+    let refuse = |why: &str| {
+        let _ = writeln!(std::io::stderr(), "fake-ssh: refused ({why}): {args:?}");
+        ExitCode::from(2)
+    };
+    if args.len() != 11 || args[..9] != OPTIONS {
+        return refuse("options");
+    }
+    let host = &args[9];
+    let Some(target) = remote(&args[10]) else {
+        return refuse("remote command");
+    };
+    if std::env::var("FAKE_SSH_EXIT").is_ok_and(|v| v == "255") {
+        let _ = writeln!(
+            std::io::stderr(),
+            "ssh: connect to host {host} port 22: Connection refused"
+        );
+        return ExitCode::from(255);
+    }
+    if std::env::var("FAKE_SSH_SHELL").is_ok_and(|v| v == "1") {
+        let status = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(&args[10])
+            .status();
+        return match status.ok().and_then(|s| s.code()) {
+            Some(code) => ExitCode::from(code as u8),
+            None => ExitCode::from(255),
+        };
+    }
+
+    // The watchdog: the end of stdin ends the remote command.
+    let closed = Arc::new(AtomicBool::new(false));
+    let flag = closed.clone();
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        flag.store(true, Ordering::SeqCst);
+    });
+    let drop_after = env_number("FAKE_SSH_DROP_AFTER");
+    let exit_after = env_number("FAKE_SSH_EXIT_AFTER");
+    let mut out = std::io::stdout();
+    let mut lines = 0u64;
+    // Counts a written line; returns the exit code once the connection or the command ends.
+    let mut counted = |n: u64| -> Option<ExitCode> {
+        lines += n;
+        if drop_after.is_some_and(|d| lines >= d) {
+            let _ = writeln!(
+                std::io::stderr(),
+                "Connection to {host} closed by remote host."
+            );
+            return Some(ExitCode::from(255));
+        }
+        if exit_after.is_some_and(|d| lines >= d) {
+            return Some(ExitCode::from(1));
+        }
+        None
+    };
+    match target {
+        Remote::Journal => {
+            let total = env_number("FAKE_SSH_LINES").unwrap_or(20);
+            for i in 0..total {
+                if closed.load(Ordering::SeqCst) {
+                    return ExitCode::from(143);
+                }
+                if writeln!(out, "{}", entry(i))
+                    .and_then(|()| out.flush())
+                    .is_err()
+                {
+                    return ExitCode::from(141);
+                }
+                if let Some(code) = counted(1) {
+                    return code;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+        Remote::File(path) => {
+            let root = PathBuf::from(std::env::var_os("FAKE_SSH_ROOT").unwrap_or_default());
+            let local = root.join(path.trim_start_matches('/'));
+            let mut file = loop {
+                if closed.load(Ordering::SeqCst) {
+                    return ExitCode::from(143);
+                }
+                match std::fs::File::open(&local) {
+                    Ok(mut f) => {
+                        let _ = f.seek(SeekFrom::End(0));
+                        // Tells a test that lines appended from now on are followed.
+                        if let Ok(log) = std::env::var("FAKE_SSH_LOG")
+                            && let Ok(mut file) = std::fs::OpenOptions::new().append(true).open(log)
+                        {
+                            let _ = writeln!(file, "opened");
+                        }
+                        break f;
+                    }
+                    Err(_) => std::thread::sleep(Duration::from_millis(20)),
+                }
+            };
+            let mut buffer = vec![0u8; 64 * 1024];
+            loop {
+                if closed.load(Ordering::SeqCst) {
+                    return ExitCode::from(143);
+                }
+                let n = file.read(&mut buffer).unwrap_or(0);
+                if n == 0 {
+                    std::thread::sleep(Duration::from_millis(20));
+                    continue;
+                }
+                if out
+                    .write_all(&buffer[..n])
+                    .and_then(|()| out.flush())
+                    .is_err()
+                {
+                    return ExitCode::from(141);
+                }
+                let newlines = buffer[..n].iter().filter(|&&b| b == b'\n').count() as u64;
+                if let Some(code) = counted(newlines) {
+                    return code;
+                }
+            }
+        }
+    }
+    loop {
+        if closed.load(Ordering::SeqCst) {
+            return ExitCode::from(143);
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}

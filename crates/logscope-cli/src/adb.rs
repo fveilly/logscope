@@ -22,7 +22,7 @@ use logscope_mcp::live::{
 };
 use logscope_model::{CancelToken, Error, Result};
 use logscope_process::adb;
-use logscope_process::live::{self, Journal, LiveOptions, LiveSource, SessionState};
+use logscope_process::live::{self, Journal, LiveOptions, LiveSource, RemoteTarget, SessionState};
 use logscope_registry::default_state_dir;
 use serde_json::{Map, Value, json};
 
@@ -140,6 +140,10 @@ pub enum LiveAction {
     /// (Ctrl-C, `logscope live stop`, `--duration`), which stops its descendants too. The
     /// session id is the job id. Exits with the command's code when it exits on its own.
     Run(Box<JobArgs>),
+    /// Follows a file or the journal of a remote host through the system `ssh` (key or agent
+    /// authentication, `BatchMode=yes`, fixed remote commands) into a segmented, rotating
+    /// spool until stopped; a stop ends the remote command too.
+    Ssh(Box<SshArgs>),
     #[command(flatten)]
     Session(SessionAction),
 }
@@ -150,6 +154,7 @@ impl LiveAction {
             LiveAction::File(f) => f.spool.json,
             LiveAction::Journal(j) => j.spool.json,
             LiveAction::Run(r) => r.spool.json,
+            LiveAction::Ssh(s) => s.spool.json,
             LiveAction::Session(s) => s.json(),
         }
     }
@@ -204,6 +209,31 @@ pub struct JobArgs {
     /// The program and its arguments, after `--` (no shell, closed stdin, no terminal).
     #[arg(last = true, required = true, value_parser = clap::value_parser!(OsString))]
     pub command: Vec<OsString>,
+}
+
+#[derive(Debug, Args)]
+pub struct SshArgs {
+    /// An alias of `~/.ssh/config` or `[user@]host`; ports, keys and jump hosts belong in
+    /// `~/.ssh/config`.
+    pub host: String,
+    /// An absolute path on the host, followed from its end with `tail -F`.
+    #[arg(long, required_unless_present = "journal", conflicts_with = "journal")]
+    pub file: Option<String>,
+    /// The host's systemd journal, read as `journald`.
+    #[arg(long)]
+    pub journal: bool,
+    /// Only this unit of the journal.
+    #[arg(long, requires = "journal")]
+    pub unit: Option<String>,
+    /// Format id a followed file's segments are read as; detected when omitted.
+    #[arg(long, conflicts_with = "journal")]
+    pub format: Option<String>,
+    /// The ssh program (default: `[ssh] program` of the user configuration, otherwise `ssh`
+    /// from PATH).
+    #[arg(long)]
+    pub ssh: Option<PathBuf>,
+    #[command(flatten)]
+    pub spool: SpoolArgs,
 }
 
 #[derive(Debug, Args)]
@@ -345,6 +375,7 @@ fn render(journal: &Journal, interrupted: bool, json_output: bool) -> String {
     for arg in &mut journal.command {
         *arg = redactions.clean(arg);
     }
+    journal.host = journal.host.as_deref().map(|h| redactions.clean(h));
     journal.conditions = redacted_conditions(&journal.conditions, &mut redactions);
     for marker in &mut journal.markers {
         marker.label = redactions.clean(&marker.label);
@@ -438,6 +469,10 @@ fn run_session_follow(
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default(),
+        LiveSource::Ssh { host, target, .. } => match target {
+            RemoteTarget::File(path) => format!("{host}:{path}"),
+            RemoteTarget::Journal { .. } => format!("the journal of {host}"),
+        },
     };
     eprintln!(
         "logscope: session {session} following {target}; stop with Ctrl-C or `logscope live stop {session}`"
@@ -532,7 +567,7 @@ pub fn run_follow(args: &FollowArgs, cancel: &CancelToken) -> Result<(String, i3
     )
 }
 
-/// `live file`, `live journal` and `live run`.
+/// `live file`, `live journal`, `live run` and `live ssh`.
 pub fn run_live_follow(action: &LiveAction, cancel: &CancelToken) -> Result<(String, i32)> {
     match action {
         LiveAction::File(args) => {
@@ -566,6 +601,34 @@ pub fn run_live_follow(action: &LiveAction, cancel: &CancelToken) -> Result<(Str
                 grace: Duration::from_millis(grace),
             };
             run_session_follow(source, args.format.clone(), &args.spool, conditions, cancel)
+        }
+        LiveAction::Ssh(args) => {
+            let conditions = parse_conditions(&args.spool.conditions)?;
+            let config = logscope_core::config::current();
+            let target = match &args.file {
+                Some(path) => RemoteTarget::File(path.clone()),
+                None => RemoteTarget::Journal {
+                    unit: args.unit.clone(),
+                },
+            };
+            // Refused before a session or a connection exists.
+            live::ssh_follow_args(&args.host, &target)?;
+            let format = match target {
+                RemoteTarget::File(_) => args.format.clone(),
+                RemoteTarget::Journal { .. } => Some("journald".into()),
+            };
+            let ssh = args
+                .ssh
+                .clone()
+                .or_else(|| config.ssh.program.clone())
+                .map_or_else(|| OsString::from("ssh"), PathBuf::into_os_string);
+            let source = LiveSource::Ssh {
+                ssh,
+                host: args.host.clone(),
+                target,
+                grace: Duration::from_millis(config.capture.grace_ms),
+            };
+            run_session_follow(source, format, &args.spool, conditions, cancel)
         }
         LiveAction::Session(_) => Err(Error::Internal("not a follow command".into())),
     }

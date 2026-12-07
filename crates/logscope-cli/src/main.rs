@@ -365,7 +365,8 @@ fn main() -> ExitCode {
             action:
                 action @ (adb::LiveAction::File(_)
                 | adb::LiveAction::Journal(_)
-                | adb::LiveAction::Run(_)),
+                | adb::LiveAction::Run(_)
+                | adb::LiveAction::Ssh(_)),
         }) => Some(action),
         _ => None,
     };
@@ -432,7 +433,10 @@ fn main() -> ExitCode {
             }
         },
         Command::Live(args) => match &args.action {
-            adb::LiveAction::File(_) | adb::LiveAction::Journal(_) | adb::LiveAction::Run(_) => {
+            adb::LiveAction::File(_)
+            | adb::LiveAction::Journal(_)
+            | adb::LiveAction::Run(_)
+            | adb::LiveAction::Ssh(_) => {
                 unreachable!("handled above")
             }
             adb::LiveAction::Session(action) => {

@@ -88,7 +88,18 @@ Windows 10 and later ship the OpenSSH client (`C:\Windows\System32\OpenSSH\ssh.e
 
 ### Recorded in the session
 
-The source kind `ssh`, the host as typed, and the remote file or unit are recorded in the journal and the session's conditions. They are redacted on output like other conditions (ADR-0054). Nothing from the remote host is run locally.
+The journal records the source kind `ssh`, the host as typed (`host`), the remote file's name (`file`), the full `ssh` command with the script (`command`), and the code `ssh` ended with (`exit_code`). The host and the command are redacted on output like a job's arguments (ADR-0054). Nothing from the remote host is run locally.
+
+### Implementation (second M12.1 item, 2026-12-07)
+
+- `logscope live ssh HOST --file PATH [--format F]` and `logscope live ssh HOST --journal [--unit UNIT]`, with `--ssh PROGRAM` or `[ssh] program` (an absolute path), otherwise `ssh` from `PATH`. Arguments are checked before a session or a connection exists.
+- The remote journal is read as `journald`; a file's format is the user's choice or detected, as for `live file`.
+- **End states:**
+  - a stop, `--duration` or Ctrl-C closes stdin, waits up to `[capture] grace_ms` for `ssh` to exit, then kills `ssh`. The session is `stopped`, with the code `ssh` returned (143 when the watchdog ended the remote command);
+  - code 255 before any output is `failed` (refused, unknown host, authentication);
+  - code 255 after some output is `device_lost`, the state of a lost source; reconnection is the next item;
+  - any other code is `exited`, and the CLI exits with it.
+- Checked with the system client (OpenSSH for Windows 9.5p2) against an unresolvable host: the options are accepted and the session ends `failed` with code 255 and `ssh`'s message in `stderr.log`.
 
 ## Consequences
 

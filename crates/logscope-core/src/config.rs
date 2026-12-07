@@ -204,6 +204,14 @@ impl Default for AdbConfig {
     }
 }
 
+/// Remote live sources over SSH (ADR-0055).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SshConfig {
+    /// Absolute path of the ssh program; `ssh` from PATH by default.
+    pub program: Option<PathBuf>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -213,6 +221,7 @@ pub struct Config {
     pub index: IndexConfig,
     pub access: AccessConfig,
     pub adb: AdbConfig,
+    pub ssh: SshConfig,
 }
 
 impl Config {
@@ -269,6 +278,9 @@ impl Config {
         }
         if a.max_bytes < 32 << 20 {
             return bad("adb.max_bytes must be at least 33554432".into());
+        }
+        if self.ssh.program.as_ref().is_some_and(|p| !p.is_absolute()) {
+            return bad("ssh.program must be an absolute path".into());
         }
         validate_rules(&self.redaction.rules, origin)
     }
@@ -437,6 +449,8 @@ mod tests {
             "[adb]\nmax_duration_secs = 10\n",
             "[adb]\nmax_bytes = 1000\n",
             "[adb]\ncommand = \"shell\"\n",
+            "[ssh]\nprogram = \"ssh\"\n",
+            "[ssh]\nhost = \"box\"\n",
             "[budget]\ncall_target_tokens = 99999\n",
             "[capture]\nmax_stream_bytes = 10\n",
             "[index]\nmax_cache_bytes = 1000\n",

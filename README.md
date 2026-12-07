@@ -134,6 +134,11 @@ logscope live snapshot live_8a1d44e0c2b9f731
 logscope live run --duration 2h -- ./build/server --port 8080
 logscope live mark live_5b0e9d2c7a134f86 "load test start"
 logscope live stop live_5b0e9d2c7a134f86
+
+# Follow a file or the journal of a remote host through the system ssh (key or agent
+# authentication, host already known; fixed remote commands, a stop ends them too).
+logscope live ssh web-1 --file /var/log/nginx/error.log
+logscope live ssh admin@db-1 --journal --unit postgresql.service
 logscope captures list
 logscope captures status cap_8d2e71f0a3c94b15
 logscope captures purge --older-than 7d
@@ -183,6 +188,9 @@ mcp_tool = false                    # true lists the `adb_live` MCP tool (live A
 program = "/opt/android-sdk/platform-tools/adb"  # optional absolute path; `adb` from PATH otherwise
 max_duration_secs = 3600            # longest session `adb_live` may start (60 to 86400)
 max_bytes = 268435456               # bytes kept in the segments of such a session (at least 32 MiB)
+
+[ssh]
+program = "/usr/bin/ssh"            # optional absolute path for `logscope live ssh`; `ssh` from PATH otherwise
 
 [[redaction.rules]]
 name = "internal_host"

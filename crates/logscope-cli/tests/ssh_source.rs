@@ -1,0 +1,411 @@
+//! M12.1 item 2 through the binaries: `logscope live ssh` with `fake-ssh` (fixed options and
+//! the exact remote script, a remote file and journal, a stop that ends the remote command, a
+//! refused or lost connection, a remote command that exits, and arguments refused before any
+//! connection). On Unix, the real remote script also runs through `sh` and `tail`.
+
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use serde_json::Value;
+
+const OPTIONS: &str = "-T\t-o\tBatchMode=yes\t-o\tConnectTimeout=10\t-o\tServerAliveInterval=15\t-o\tServerAliveCountMax=3";
+
+/// The remote script of ADR-0055 around `command`.
+fn script(command: &str) -> String {
+    format!(
+        "sh -c 'exec 3<&0; {command} & p=$!; {{ cat <&3 >/dev/null 2>&1; kill $p 2>/dev/null; }} 2>/dev/null & w=$!; exec 3<&-; wait $p; s=$?; kill $w 2>/dev/null; exit $s'"
+    )
+}
+
+/// A fixture program built next to `logscope` by a workspace build.
+fn fixture(name: &str) -> Option<String> {
+    let path = Path::new(env!("CARGO_BIN_EXE_logscope"))
+        .with_file_name(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+    if path.exists() {
+        Some(path.to_string_lossy().into_owned())
+    } else {
+        eprintln!("skipped: {name} is not built (run the workspace tests)");
+        None
+    }
+}
+
+struct Env {
+    _root: tempfile::TempDir,
+    project: PathBuf,
+    home: PathBuf,
+    /// What `fake-ssh` was given, one line per call.
+    argv: PathBuf,
+}
+
+impl Env {
+    fn new() -> Env {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().join("project");
+        let home = root.path().join("home");
+        std::fs::create_dir_all(&project).unwrap();
+        Env {
+            argv: project.join("argv.txt"),
+            project,
+            home,
+            _root: root,
+        }
+    }
+
+    fn command(&self, args: &[&str], vars: &[(&str, &str)]) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_logscope"));
+        command
+            .args(args)
+            .current_dir(&self.project)
+            .env("CLAUDE_PROJECT_DIR", &self.project)
+            .env("LOGSCOPE_HOME", &self.home)
+            .env("LOGSCOPE_CONFIG", self.home.join("no-config.toml"))
+            .env("LOGSCOPE_PROFILES_DIR", self.home.join("no-profiles"))
+            .env("FAKE_SSH_LOG", &self.argv)
+            .env("FAKE_SSH_ROOT", self.project.join("remote"));
+        for (k, _) in std::env::vars() {
+            if k.starts_with("FAKE_SSH_") && k != "FAKE_SSH_LOG" && k != "FAKE_SSH_ROOT" {
+                command.env_remove(k);
+            }
+        }
+        for (k, v) in vars {
+            command.env(k, v);
+        }
+        command
+    }
+
+    fn logscope(&self, args: &[&str]) -> (i32, String) {
+        let out = self.command(args, &[]).output().expect("run logscope");
+        (
+            out.status.code().expect("exit code"),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    }
+
+    /// Runs a session to its end; its exit code and final journal.
+    fn run(&self, args: &[&str], vars: &[(&str, &str)]) -> (i32, Value) {
+        let out = self.command(args, vars).output().unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        (out.status.code().unwrap(), json_of(&stdout))
+    }
+
+    /// Starts a session in the background; returns the child and the session id it printed.
+    fn start(&self, args: &[&str], vars: &[(&str, &str)]) -> (Child, String) {
+        let mut child = self
+            .command(args, vars)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut errors = BufReader::new(child.stderr.take().unwrap());
+        let mut first = String::new();
+        errors.read_line(&mut first).unwrap();
+        let session = first
+            .split_whitespace()
+            .find(|w| w.starts_with("live_"))
+            .unwrap_or_else(|| panic!("{first}"))
+            .to_owned();
+        (child, session)
+    }
+
+    fn status(&self, session: &str) -> Value {
+        let (code, out) = self.logscope(&["live", "status", session, "--json"]);
+        assert_eq!(code, 0, "{out}");
+        json_of(&out)
+    }
+
+    /// Waits until `check` holds for the session's status.
+    fn wait_status(&self, session: &str, check: impl Fn(&Value) -> bool) -> Value {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        loop {
+            let status = self.status(session);
+            if check(&status) {
+                return status;
+            }
+            assert!(Instant::now() < deadline, "{status}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// Waits until `fake-ssh` logged `line`.
+    fn wait_logged(&self, line: &str) {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !std::fs::read_to_string(&self.argv)
+            .unwrap_or_default()
+            .lines()
+            .any(|l| l == line)
+        {
+            assert!(Instant::now() < deadline, "fake-ssh did not log {line}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    /// The bytes kept in the session's segments, in stream order.
+    fn kept(&self, status: &Value) -> String {
+        let dir = self
+            .home
+            .join("live")
+            .join(status["session"].as_str().unwrap());
+        status["segments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| std::fs::read_to_string(dir.join(s["file"].as_str().unwrap())).unwrap())
+            .collect()
+    }
+}
+
+fn json_of(stdout: &str) -> Value {
+    serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("{e}: {stdout}"))
+}
+
+fn append(path: &Path, text: &str) {
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(path)
+        .unwrap()
+        .write_all(text.as_bytes())
+        .unwrap();
+}
+
+fn logcat_lines(from: usize, count: usize) -> String {
+    (from..from + count)
+        .map(|i| {
+            let level = if i == 3 { "E" } else { "I" };
+            format!("11-20 10:00:{i:02}.000  1000  1001 {level} Player  : frame {i}\n")
+        })
+        .collect()
+}
+
+#[test]
+fn a_remote_file_is_followed_and_stopped() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let dir = env.project.join("remote/var/log/app");
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("app.log");
+    std::fs::write(&log, "an old line, before the session\n").unwrap();
+    let (child, session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "admin@box-1",
+            "--file",
+            "/var/log/app/app.log",
+            "--format",
+            "logcat",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[],
+    );
+    env.wait_logged("opened");
+    let lines = logcat_lines(0, 6);
+    append(&log, &lines);
+    let status = env.wait_status(&session, |s| s["written"] == lines.len());
+    assert_eq!(status["source"], "ssh", "{status}");
+    assert_eq!(status["host"], "admin@box-1", "{status}");
+    assert_eq!(status["file"], "app.log", "{status}");
+    assert_eq!(env.kept(&status), lines);
+
+    let (code, out) = env.logscope(&["live", "snapshot", &session, "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let snapshot = json_of(&out);
+    assert_eq!(snapshot["data"][0]["events"], 6, "{snapshot}");
+
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let journal = json_of(&String::from_utf8_lossy(&out.stdout));
+    assert_eq!(journal["state"], "stopped", "{journal}");
+    // The remote command ended through the end of stdin, not a kill of `ssh`.
+    assert_eq!(journal["exit_code"], 143, "{journal}");
+    assert_eq!(
+        std::fs::read_to_string(&env.argv).unwrap(),
+        format!(
+            "{OPTIONS}\tadmin@box-1\t{}\nopened\n",
+            script("tail -F -n 0 -- \"/var/log/app/app.log\"")
+        )
+    );
+}
+
+#[test]
+fn a_remote_journal_is_followed_as_journald() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let (child, session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "box",
+            "--journal",
+            "--unit",
+            "worker.service",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[],
+    );
+    env.wait_status(&session, |s| {
+        s["segments"]
+            .as_array()
+            .is_some_and(|segments| !segments.is_empty())
+            && env.kept(s).lines().count() == 20
+    });
+    let (code, out) = env.logscope(&["live", "snapshot", &session, "--json"]);
+    assert_eq!(code, 0, "{out}");
+    let snapshot = json_of(&out);
+    let source = snapshot["data"][0]["source"].as_str().unwrap().to_owned();
+    let (code, out) = env.logscope(&["search", &source, "--term", "crashed", "--json"]);
+    assert_eq!(code, 0, "{out}");
+    assert_eq!(json_of(&out)["source"]["format"], "journald", "{out}");
+
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
+    assert_eq!(
+        std::fs::read_to_string(&env.argv).unwrap(),
+        format!(
+            "{OPTIONS}\tbox\t{}\n",
+            script(
+                "journalctl --follow --output=json --since=now --quiet --unit=\"worker.service\""
+            )
+        )
+    );
+}
+
+#[test]
+fn refused_lost_and_ended_connections_end_the_session() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let args = ["live", "ssh", "box", "--journal", "--ssh", &ssh, "--json"];
+
+    let (code, journal) = env.run(&args, &[("FAKE_SSH_EXIT", "255")]);
+    assert_eq!(code, 1);
+    assert_eq!(journal["state"], "failed", "{journal}");
+    assert_eq!(journal["exit_code"], 255, "{journal}");
+    assert!(
+        journal["end_reason"]
+            .as_str()
+            .unwrap()
+            .contains("could not connect to `box`"),
+        "{journal}"
+    );
+
+    let (code, journal) = env.run(&args, &[("FAKE_SSH_DROP_AFTER", "3")]);
+    assert_eq!(code, 1);
+    assert_eq!(journal["state"], "device_lost", "{journal}");
+    assert!(
+        journal["end_reason"]
+            .as_str()
+            .unwrap()
+            .contains("connection to `box` was lost"),
+        "{journal}"
+    );
+    assert_eq!(env.kept(&journal).lines().count(), 3);
+
+    let (code, journal) = env.run(&args, &[("FAKE_SSH_EXIT_AFTER", "3")]);
+    assert_eq!(code, 1, "the remote command's code");
+    assert_eq!(journal["state"], "exited", "{journal}");
+    assert_eq!(journal["exit_code"], 1, "{journal}");
+}
+
+#[test]
+fn unsafe_arguments_are_refused_before_any_connection() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    for args in [
+        vec!["-oProxyCommand=calc", "--file", "/var/log/a.log"],
+        vec!["box", "--file", "var/log/a.log"],
+        vec!["box", "--file", "/var/log/$(id).log"],
+        vec!["box", "--file", "/var/log/it's.log"],
+        vec!["box", "--journal", "--unit=-x"],
+        vec!["box", "--file", "/var/log/a.log", "--journal"],
+        vec!["box"],
+    ] {
+        let mut argv = vec!["live", "ssh"];
+        argv.extend(&args);
+        argv.extend(["--ssh", ssh.as_str()]);
+        let out = env.command(&argv, &[]).output().unwrap();
+        assert_ne!(out.status.code(), Some(0), "{args:?}");
+        assert!(!env.argv.exists(), "{args:?} reached ssh");
+    }
+    let sessions = std::fs::read_dir(env.home.join("live"))
+        .map(|d| d.count())
+        .unwrap_or(0);
+    assert_eq!(sessions, 0);
+}
+
+/// The real script through `sh`, with the system's `tail`: a stop ends `tail` through the
+/// end of stdin, and no `tail` of the session is left.
+#[cfg(unix)]
+#[test]
+fn the_remote_script_ends_tail_on_stop() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let log = env.project.join("app.log");
+    std::fs::write(&log, "").unwrap();
+    let path = log.to_string_lossy().into_owned();
+    let (child, session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "box",
+            "--file",
+            &path,
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[("FAKE_SSH_SHELL", "1")],
+    );
+    // `tail` starts at the end: lines are appended until some arrive.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let mut i = 0;
+    loop {
+        append(&log, &logcat_lines(i % 60, 1));
+        i += 1;
+        if env.status(&session)["written"].as_u64().unwrap_or(0) > 0 {
+            break;
+        }
+        assert!(Instant::now() < deadline, "tail never delivered a line");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    let journal = json_of(&String::from_utf8_lossy(&out.stdout));
+    assert_eq!(journal["state"], "stopped", "{journal}");
+    assert_eq!(journal["exit_code"], 143, "{journal}");
+    assert!(env.kept(&journal).ends_with('\n'));
+    if let Ok(procs) = std::fs::read_dir("/proc") {
+        for p in procs.flatten() {
+            let cmdline = std::fs::read(p.path().join("cmdline")).unwrap_or_default();
+            assert!(
+                !String::from_utf8_lossy(&cmdline).contains(&path),
+                "a process still follows {path}"
+            );
+        }
+    }
+}

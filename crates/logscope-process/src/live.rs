@@ -1,5 +1,5 @@
 //! Live collection (M12, spec section 13.4) into a segmented, rotating spool, until a stop
-//! request, a duration, a cancellation or the loss of the source. Four sources:
+//! request, a duration, a cancellation or the loss of the source. Five sources:
 //!
 //! - **ADB:** `adb -s SERIAL logcat -v threadtime [-b all]`, reconnected when the device
 //!   comes back.
@@ -10,6 +10,9 @@
 //! - **A command run as a job** (`logscope live run`): started like `logscope run`, in its own
 //!   process group or Job Object, its stdout and stderr merged line by line; a stop reaches
 //!   its descendants, and those still alive when it ends are terminated.
+//! - **A remote file or journal over SSH** (`logscope live ssh`, ADR-0055): the system `ssh`
+//!   with fixed options runs a fixed `sh` script on the host, `tail -F` or `journalctl`
+//!   under a watchdog that ends it when the session closes `ssh`'s stdin.
 //!
 //! - **Segments:** `seg-000001.log`, ... in the session directory. A segment is sealed once it
 //!   holds `segment_bytes`, always at a line end.
@@ -30,14 +33,15 @@
 //!   segments, gaps and markers. `stderr.log` keeps the first MiB of `logcat`'s stderr.
 //!
 //! The only commands are the fixed `logcat` and `journalctl` above, `adb devices -l` to
-//! reconnect, and a job's own command as the user gave it: no `logcat -c`, no shell.
+//! reconnect, the fixed `ssh` command with checked arguments, and a job's own command as the
+//! user gave it: no `logcat -c`, no local shell.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
@@ -109,6 +113,23 @@ pub enum LiveSource {
         args: Vec<OsString>,
         grace: Duration,
     },
+    /// A remote file or journal through the system `ssh` (ADR-0055). A stop closes `ssh`'s
+    /// stdin, which ends the remote command, and gives `ssh` `grace` to exit.
+    Ssh {
+        ssh: OsString,
+        host: String,
+        target: RemoteTarget,
+        grace: Duration,
+    },
+}
+
+/// What an SSH session follows on the host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RemoteTarget {
+    /// An absolute path, followed from its end with `tail -F`.
+    File(String),
+    /// The journal, or one unit of it, with `journalctl`.
+    Journal { unit: Option<String> },
 }
 
 #[derive(Debug, Clone)]
@@ -176,6 +197,7 @@ pub enum SourceKind {
     File,
     Journal,
     Command,
+    Ssh,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -216,11 +238,15 @@ pub struct Journal {
     /// The followed file's name, or the command's program name, without its directory.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
+    /// The host as the user named it (SSH sessions only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
     /// The followed command (`adb ...`, `journalctl ...`, the session's command); empty for a
     /// file.
     pub command: Vec<String>,
     /// The session's command ended with this code (`128 + N` for signal N on Unix), on its
-    /// own or once stopped (command sessions only).
+    /// own or once stopped: a job's command, or `ssh` (the remote command's code, 255 for a
+    /// connection error).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exit_code: Option<i32>,
     /// Format the segments are read as: `logcat` for ADB, `journald` for the journal, the
@@ -254,13 +280,18 @@ pub struct Journal {
 }
 
 impl Journal {
-    /// What the session follows, for people: the serial, the file or program name, or
-    /// `journal`.
+    /// What the session follows, for people: the serial, the file or program name,
+    /// `journal`, or `host:file` and `host:journal`.
     pub fn target(&self) -> String {
         match self.source {
             SourceKind::Adb => self.serial.clone(),
             SourceKind::File | SourceKind::Command => self.file.clone().unwrap_or_default(),
             SourceKind::Journal => "journal".into(),
+            SourceKind::Ssh => format!(
+                "{}:{}",
+                self.host.as_deref().unwrap_or_default(),
+                self.file.as_deref().unwrap_or("journal")
+            ),
         }
     }
 
@@ -314,6 +345,80 @@ pub fn journal_follow_args() -> Vec<OsString> {
         .into_iter()
         .map(OsString::from)
         .collect()
+}
+
+/// The options LogScope gives `ssh` (ADR-0055): no terminal, no prompt, a lost connection
+/// noticed within about 45 s. Host key checking is left as the user configured it.
+pub const SSH_OPTIONS: [&str; 9] = [
+    "-T",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=15",
+    "-o",
+    "ServerAliveCountMax=3",
+];
+
+/// The remote script around the followed command: a watchdog kills the command when the
+/// session's stdin ends, and the script exits with the command's code.
+pub const REMOTE_SCRIPT_HEAD: &str = "sh -c 'exec 3<&0; ";
+pub const REMOTE_SCRIPT_TAIL: &str = " & p=$!; { cat <&3 >/dev/null 2>&1; kill $p 2>/dev/null; } 2>/dev/null & w=$!; exec 3<&-; wait $p; s=$?; kill $w 2>/dev/null; exit $s'";
+
+/// Whether `text` is not empty and made of ASCII letters, digits and `extra`.
+fn plain(text: &str, extra: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || extra.contains(c))
+}
+
+/// The `ssh` arguments that follow `target` on `host`, after checking every remote argument:
+/// one outside its character set is refused, never escaped.
+pub fn ssh_follow_args(host: &str, target: &RemoteTarget) -> Result<Vec<OsString>> {
+    let refuse = |what: &str, value: &str, rule: &str| {
+        Err(Error::InvalidQuery(format!(
+            "{what} `{value}` refused: {rule} (ADR-0055)"
+        )))
+    };
+    if !plain(host, "._-@:") || host.starts_with('-') {
+        return refuse(
+            "host",
+            host,
+            "use an alias of ~/.ssh/config or [user@]host, made of letters, digits and . _ - @ :",
+        );
+    }
+    let command = match target {
+        RemoteTarget::File(path) => {
+            if !path.starts_with('/') || !plain(path, " /._-+,=@%:") {
+                return refuse(
+                    "remote path",
+                    path,
+                    "it must be absolute and made of letters, digits, spaces and / . _ - + , = @ % :",
+                );
+            }
+            format!("tail -F -n 0 -- \"{path}\"")
+        }
+        RemoteTarget::Journal { unit } => {
+            let mut command = "journalctl --follow --output=json --since=now --quiet".to_owned();
+            if let Some(unit) = unit {
+                if !plain(unit, "@._-:") || unit.starts_with('-') {
+                    return refuse(
+                        "unit",
+                        unit,
+                        "it must be made of letters, digits and @ . _ - :",
+                    );
+                }
+                command.push_str(&format!(" --unit=\"{unit}\""));
+            }
+            command
+        }
+    };
+    let mut args: Vec<OsString> = SSH_OPTIONS.iter().map(OsString::from).collect();
+    args.push(host.into());
+    args.push(format!("{REMOTE_SCRIPT_HEAD}{command}{REMOTE_SCRIPT_TAIL}").into());
+    Ok(args)
 }
 
 /// `MM-DD hh:mm:ss.mmm` at the start of a threadtime line.
@@ -681,20 +786,42 @@ struct Connection {
     status: Option<ExitStatus>,
     /// Descendants kept the output open after the command exited, and were terminated.
     descendants_terminated: bool,
+    /// The stdin a stop closes, and the time then given to the program to exit (SSH).
+    stdin: Option<(ChildStdin, Duration)>,
+}
+
+/// Waits at most `grace` for the child to exit.
+fn wait_up_to(child: &mut Child, grace: Duration) -> Option<ExitStatus> {
+    let deadline = Instant::now() + grace;
+    loop {
+        if let Ok(Some(status)) = child.try_wait() {
+            return Some(status);
+        }
+        if Instant::now() >= deadline {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// Starts the followed command; `missing` says what to do when the program is not found.
+/// With `stop_by_stdin`, its stdin is a pipe that a stop closes before waiting that long.
 fn connect(
     options: &LiveOptions,
     program: &OsStr,
     args: &[OsString],
     missing: &str,
     stderr: &Arc<AtomicU64>,
+    stop_by_stdin: Option<Duration>,
 ) -> Result<Connection> {
     let shown = program.to_string_lossy().into_owned();
     let mut child = Command::new(program)
         .args(args)
-        .stdin(Stdio::null())
+        .stdin(if stop_by_stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -712,6 +839,7 @@ fn connect(
     let path = options.dir.join(STDERR_FILE);
     let total = stderr.clone();
     std::thread::spawn(move || keep_stderr(err, path, total));
+    let stdin = stop_by_stdin.and_then(|grace| child.stdin.take().map(|s| (s, grace)));
     Ok(Connection {
         child,
         queue,
@@ -719,6 +847,7 @@ fn connect(
         tree: None,
         status: None,
         descendants_terminated: false,
+        stdin,
     })
 }
 
@@ -781,6 +910,7 @@ fn connect_command(
         tree: Some((tree, grace)),
         status: None,
         descendants_terminated: false,
+        stdin: None,
     })
 }
 
@@ -942,8 +1072,15 @@ impl Session<'_> {
                     }
                     Some((tree, _)) => tree.kill(),
                     None => {
-                        let _ = c.child.kill();
-                        let _ = c.child.wait();
+                        // SSH: closing stdin ends the remote command, then `ssh` itself.
+                        if let Some((stdin, grace)) = c.stdin.take() {
+                            drop(stdin);
+                            c.status = wait_up_to(&mut c.child, grace);
+                        }
+                        if c.status.is_none() {
+                            let _ = c.child.kill();
+                            c.status = c.child.wait().ok();
+                        }
                     }
                 }
                 // What was read before the stop.
@@ -1006,7 +1143,8 @@ impl Session<'_> {
         let missing = "install the Android platform tools or give the adb path";
         let mut empty = 0;
         loop {
-            let mut connection = connect(self.options, program, &args, missing, &self.stderr)?;
+            let mut connection =
+                connect(self.options, program, &args, missing, &self.stderr, None)?;
             self.journal.connections += 1;
             self.journal.state = SessionState::Running;
             self.save()?;
@@ -1057,6 +1195,7 @@ impl Session<'_> {
             &args,
             "journalctl is part of systemd; give its path with --journalctl",
             &self.stderr,
+            None,
         )?;
         self.journal.connections += 1;
         self.save()?;
@@ -1101,6 +1240,51 @@ impl Session<'_> {
             None => End::Exited(match self.journal.exit_code {
                 Some(code) => format!("the command exited with code {code}{note}"),
                 None => format!("the command exited{note}"),
+            }),
+        })
+    }
+
+    /// Follows a remote file or journal through `ssh` until the session ends. Exit code 255 is
+    /// `ssh`'s own error: a refused connection before any output, a lost one after.
+    fn follow_ssh(
+        &mut self,
+        program: &OsStr,
+        host: &str,
+        args: &[OsString],
+        grace: Duration,
+    ) -> Result<End> {
+        let mut connection = match connect(
+            self.options,
+            program,
+            args,
+            "install the OpenSSH client or give its path with --ssh or [ssh] program",
+            &self.stderr,
+            Some(grace),
+        ) {
+            Ok(connection) => connection,
+            Err(e) => {
+                let _ = std::fs::remove_file(self.options.dir.join(JOURNAL_FILE));
+                return Err(e);
+            }
+        };
+        self.journal.connections += 1;
+        self.save()?;
+        let end = self.follow(&mut connection)?;
+        let code = connection.status.and_then(|s| s.code());
+        self.journal.exit_code = code;
+        Ok(match end {
+            Some(end) => end,
+            None if code == Some(255) && connection.received == 0 => End::Failed(format!(
+                "ssh could not connect to `{host}` or was refused (exit code 255); see {STDERR_FILE}"
+            )),
+            None if code == Some(255) => End::Lost(format!(
+                "the connection to `{host}` was lost (exit code 255); see {STDERR_FILE}"
+            )),
+            None => End::Exited(match code {
+                Some(code) => {
+                    format!("the remote command exited with code {code}; see {STDERR_FILE}")
+                }
+                None => format!("ssh ended without an exit code; see {STDERR_FILE}"),
             }),
         })
     }
@@ -1328,6 +1512,8 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
             .collect::<Vec<String>>()
     };
     // The file is opened, or the program resolved, before the session exists.
+    let mut host = None;
+    let mut ssh_args = Vec::new();
     let (kind, serial, file, command) = match &options.source {
         LiveSource::Adb {
             serial,
@@ -1366,6 +1552,22 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
                 args(&name.unwrap_or_default(), command_args.clone()),
             )
         }
+        LiveSource::Ssh {
+            host: name, target, ..
+        } => {
+            ssh_args = ssh_follow_args(name, target)?;
+            host = Some(name.clone());
+            let file = match target {
+                RemoteTarget::File(path) => path.rsplit('/').next().map(str::to_owned),
+                RemoteTarget::Journal { .. } => None,
+            };
+            (
+                SourceKind::Ssh,
+                String::new(),
+                file,
+                args("ssh", ssh_args.clone()),
+            )
+        }
     };
     let followed = match &options.source {
         LiveSource::File { path } => Some(Followed::open(path, true)?),
@@ -1375,6 +1577,7 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         LiveSource::Adb { adb, .. } => Some(resolve(adb)?),
         LiveSource::Journal { journalctl } => Some(resolve(journalctl)?),
         LiveSource::Command { program, .. } => Some(resolve(program)?),
+        LiveSource::Ssh { ssh, .. } => Some(resolve(ssh)?),
         LiveSource::File { .. } => None,
     };
     let mut s = Session {
@@ -1386,6 +1589,7 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
             source: kind,
             serial,
             file,
+            host,
             command,
             exit_code: None,
             format: options.format.clone(),
@@ -1438,6 +1642,9 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         (LiveSource::Journal { .. }, _, Some(program)) => s.follow_journal(&program)?,
         (LiveSource::Command { args, grace, .. }, _, Some(program)) => {
             s.follow_command(&program, args, *grace)?
+        }
+        (LiveSource::Ssh { host, grace, .. }, _, Some(program)) => {
+            s.follow_ssh(&program, host, &ssh_args, *grace)?
         }
         (LiveSource::File { .. }, Some(f), _) => {
             s.journal.connections = 1;
@@ -1635,6 +1842,7 @@ mod tests {
             source: SourceKind::Adb,
             serial: "x".into(),
             file: None,
+            host: None,
             command: Vec::new(),
             exit_code: None,
             format: None,
@@ -1971,5 +2179,77 @@ mod tests {
         let announced: Vec<PathBuf> = rx.try_iter().collect();
         assert_eq!(announced.len(), j.segments.len());
         assert!(announced.iter().all(|p| p.exists()));
+    }
+
+    #[test]
+    fn ssh_runs_a_fixed_script_with_checked_arguments() {
+        let args = ssh_follow_args(
+            "admin@box-1",
+            &RemoteTarget::File("/var/log/app 1.log".into()),
+        )
+        .unwrap();
+        let args: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(args[..9], SSH_OPTIONS);
+        assert_eq!(args[9], "admin@box-1");
+        assert_eq!(
+            args[10],
+            format!(
+                "{REMOTE_SCRIPT_HEAD}tail -F -n 0 -- \"/var/log/app 1.log\"{REMOTE_SCRIPT_TAIL}"
+            )
+        );
+        assert_eq!(args.len(), 11);
+        // The script holds no character the login shell would read inside single quotes.
+        let script = &args[10]["sh -c '".len()..args[10].len() - 1];
+        assert!(!script.contains(['\'', '\\', '`']), "{script}");
+
+        let journal = ssh_follow_args(
+            "box",
+            &RemoteTarget::Journal {
+                unit: Some("worker@1.service".into()),
+            },
+        )
+        .unwrap();
+        assert!(journal[10].to_string_lossy().contains(
+            "journalctl --follow --output=json --since=now --quiet --unit=\"worker@1.service\" &"
+        ));
+    }
+
+    #[test]
+    fn unsafe_remote_arguments_are_refused() {
+        let file = |p: &str| RemoteTarget::File(p.into());
+        for (host, target) in [
+            ("-oProxyCommand=x", file("/a.log")),
+            ("box;reboot", file("/a.log")),
+            ("", file("/a.log")),
+            ("box", file("a.log")),
+            ("box", file("/var/log/it's.log")),
+            ("box", file("/var/log/$HOME.log")),
+            ("box", file("/var/log/a\"b.log")),
+            ("box", file("/var/log/a\\b.log")),
+            ("box", file("/var/log/`id`.log")),
+            ("box", file("/var/log/caf\u{e9}.log")),
+            ("box", file("/var/log/a\nb.log")),
+            (
+                "box",
+                RemoteTarget::Journal {
+                    unit: Some("--all".into()),
+                },
+            ),
+            (
+                "box",
+                RemoteTarget::Journal {
+                    unit: Some("a b".into()),
+                },
+            ),
+        ] {
+            let result = ssh_follow_args(host, &target);
+            assert!(
+                matches!(result, Err(Error::InvalidQuery(_))),
+                "{host} {target:?}: {result:?}"
+            );
+        }
     }
 }

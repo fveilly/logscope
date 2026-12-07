@@ -3,7 +3,7 @@
 LogScope lets an AI assistant, or a person, investigate logs and command outputs that are too large to read: it indexes them locally, then answers questions with small, redacted pages in which every fact points to an original line. Nothing leaves the machine: LogScope opens no network connection of its own, and SSH sources go through the system `ssh` with the hosts you configure.
 
 - Installation, updates and uninstall: [plugin/README.md](../plugin/README.md).
-- Every command with examples, and the configuration file: [README.md](../README.md#usage).
+- Every command with examples, and the configuration file: [usage.md](usage.md).
 - Worked examples: [an Android playback freeze](examples/android.md), [a service and a test run](examples/non-android.md).
 - Formats, profiles and other extensions: [extending.md](extending.md). The API and its versions: [api.md](api.md).
 

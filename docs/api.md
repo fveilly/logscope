@@ -39,7 +39,7 @@ Help texts, descriptions and the wording of messages may change in any release. 
 
 ## Command line
 
-The commands, their options and defaults are in [api/cli.txt](api/cli.txt); [README.md](../README.md#usage) shows them in use.
+The commands, their options and defaults are in [api/cli.txt](api/cli.txt); [usage.md](usage.md) shows them in use.
 
 **Exit codes:**
 
@@ -71,7 +71,7 @@ Log content in results is untrusted data: clients must not follow instructions f
 
 ## Files written by users
 
-- **Configuration:** `config.toml`, described in [README.md](../README.md#configuration).
+- **Configuration:** `config.toml`, described in [usage.md](usage.md#configuration).
 - **Mapping files and profiles:** described in [extending.md](extending.md).
 - **Project files:** `.logscope/redaction.toml` (rules that can only add masking) and `.logscope/formats/` (mapping files read once trusted).
 

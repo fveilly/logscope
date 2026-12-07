@@ -22,8 +22,8 @@ use logscope_core::engine::query::{
 use logscope_core::engine::rank::{DEFAULT_TOP_K, DEFAULT_WINDOW_MS, GroupBy, RankSpec, rank};
 use logscope_core::engine::search;
 use logscope_core::engine::views::{
-    PageState, ROW_COLUMNS, compact_row, evidence_item, fit_search_page, hoist_common_attributes,
-    offset_value, remaining_summary,
+    PageState, ROW_COLUMNS, compact_row, event_ref, evidence_item, fit_search_page,
+    hoist_common_attributes, offset_value, remaining_summary,
 };
 use logscope_core::render::{
     Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len, json_page_reserving,
@@ -787,6 +787,24 @@ fn source_summary(
         .take(TOP_COMPONENTS)
         .map(|(k, n)| json!([redactions.clean(k), n]))
         .collect();
+    // The first and last events of each clock as references `[offset, line, time]`, so a
+    // capture that starts after the reported incident can be cited.
+    let time: Vec<Value> = ov
+        .time_coverage
+        .iter()
+        .map(|t| {
+            json!({
+                "kind": t.kind,
+                "clock": t.clock,
+                "events": t.events,
+                "first": t.first,
+                "last": t.last,
+                "first_event": event_ref(opened, t.rows.0),
+                "last_event": event_ref(opened, t.rows.1),
+                "rollovers": t.rollovers,
+            })
+        })
+        .collect();
     let cache = match &opened.cache.lookup {
         Some(logscope_core::store::persist::CacheLookup::Hit) => "cached",
         _ => "built",
@@ -799,7 +817,7 @@ fn source_summary(
         "format": opened.meta.backend_id,
         "selection": report.get("selection_mode"),
         "events": opened.index.len(),
-        "time": ov.time_coverage,
+        "time": time,
         "events_without_time": ov.events_without_time,
         "severity": ov.severity,
         "quality": report.get("quality"),

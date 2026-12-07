@@ -30,6 +30,8 @@ pub struct EvidenceAnn {
     pub line: u64,
     #[serde(default)]
     pub byte_offset: Option<u64>,
+    #[serde(default)]
+    pub byte_len: Option<u64>,
     pub role: String,
     pub summary: String,
 }
@@ -41,6 +43,8 @@ pub struct Annotation {
     pub split: String,
     pub log_file: String,
     pub question: String,
+    #[serde(default)]
+    pub status: String,
     pub naive_queries: Vec<String>,
     #[serde(default)]
     pub relevant_components: Vec<String>,
@@ -58,6 +62,22 @@ impl Annotation {
             .filter(|e| e.role == "essential")
             .map(|e| e.line)
             .collect()
+    }
+
+    /// Line → text of the essential evidence, read from the incident's log.
+    pub fn essential_texts(&self, corpus: &Path) -> Result<BTreeMap<u64, String>> {
+        let log = std::fs::read(corpus.join(&self.log_file))
+            .with_context(|| format!("read {}", self.log_file))?;
+        Ok(self
+            .evidence
+            .iter()
+            .filter(|e| e.role == "essential")
+            .filter_map(|e| {
+                let start = usize::try_from(e.byte_offset?).ok()?;
+                let bytes = log.get(start..start + usize::try_from(e.byte_len?).ok()?)?;
+                Some((e.line, String::from_utf8_lossy(bytes).into_owned()))
+            })
+            .collect())
     }
 
     /// Byte offset → line of the essential evidence, to score event ids.
@@ -96,8 +116,10 @@ pub fn annotations(corpus: &Path) -> Result<Vec<Annotation>> {
 }
 
 /// Event references `[offset, line, time, ...]` anywhere in a value: compact rows, group
-/// ends, metric extremes, transitions, first errors, gaps.
-fn referenced_lines(value: &Value, lines: &mut BTreeSet<u64>) {
+/// ends, metric extremes, transitions, first errors, gaps. A compact row of a multi-line
+/// event shows its first line; each later line of its message is credited to the following
+/// line of the event when that line's text, in `texts`, contains it.
+fn referenced_lines(value: &Value, texts: &BTreeMap<u64, String>, lines: &mut BTreeSet<u64>) {
     match value {
         Value::Array(a) => {
             let offset_like = a.first().is_some_and(|o| {
@@ -111,14 +133,24 @@ fn referenced_lines(value: &Value, lines: &mut BTreeSet<u64>) {
                 && let Some(line) = a[1].as_u64()
             {
                 lines.insert(line);
+                if let Some(message) = a.get(7).and_then(Value::as_str) {
+                    for (k, part) in (1..).zip(message.split('\n').skip(1)) {
+                        let part = part.trim();
+                        if !part.is_empty()
+                            && texts.get(&(line + k)).is_some_and(|t| t.contains(part))
+                        {
+                            lines.insert(line + k);
+                        }
+                    }
+                }
             }
             for v in a {
-                referenced_lines(v, lines);
+                referenced_lines(v, texts, lines);
             }
         }
         Value::Object(m) => {
             for v in m.values() {
-                referenced_lines(v, lines);
+                referenced_lines(v, texts, lines);
             }
         }
         _ => {}
@@ -126,13 +158,25 @@ fn referenced_lines(value: &Value, lines: &mut BTreeSet<u64>) {
 }
 
 /// Line numbers covered by a response: compact rows and every event reference in them, item
-/// line ranges, evidence context lines, and ranking references whose offset is known.
-pub fn covered_lines(envelope: &Value, offsets: &BTreeMap<u64, u64>) -> BTreeSet<u64> {
+/// line ranges, evidence context lines and ranking references whose offset is known. `texts`
+/// holds the essential lines' text, to credit the later lines of a multi-line compact row.
+/// With `coverage` (an inconclusive incident, whose capture misses the incident), the first
+/// and last events of a source's time coverage too: their time is the fact. Elsewhere these
+/// references show no text, so they credit nothing.
+pub fn covered_lines(
+    envelope: &Value,
+    offsets: &BTreeMap<u64, u64>,
+    texts: &BTreeMap<u64, String>,
+    coverage: bool,
+) -> BTreeSet<u64> {
     let mut lines = BTreeSet::new();
     for item in envelope["data"].as_array().into_iter().flatten() {
         if item.is_array() || (item.get("kind").is_some() && item.get("evidence").is_none()) {
-            referenced_lines(item, &mut lines);
+            referenced_lines(item, texts, &mut lines);
             continue;
+        }
+        if coverage {
+            referenced_lines(&item["time"], texts, &mut lines);
         }
         if let (Some(a), Some(b)) = (item["lines"][0].as_u64(), item["lines"][1].as_u64()) {
             lines.extend(a..=b.min(a + 1_000));
@@ -301,6 +345,8 @@ struct Run<'a> {
     client: &'a mut Client,
     essential: BTreeSet<u64>,
     offsets: BTreeMap<u64, u64>,
+    texts: BTreeMap<u64, String>,
+    coverage: bool,
     found: BTreeSet<u64>,
     log: Vec<CallRecord>,
     investigation: Option<String>,
@@ -315,7 +361,7 @@ impl Run<'_> {
         }
         let (is_error, text) = self.client.call(tool, arguments.clone())?;
         let envelope: Value = serde_json::from_str(&text)?;
-        let covered = covered_lines(&envelope, &self.offsets);
+        let covered = covered_lines(&envelope, &self.offsets, &self.texts, self.coverage);
         let hits: Vec<u64> = self.essential.intersection(&covered).copied().collect();
         self.found.extend(&hits);
         if tool == "open_investigation" && !is_error {
@@ -616,12 +662,15 @@ pub fn mcp_benchmark(
     let mut results = Vec::new();
     for ann in &anns {
         let essential = ann.essential();
+        let texts = ann.essential_texts(&project)?;
         for strategy in STRATEGIES {
             let started = Instant::now();
             let mut run = Run {
                 client: &mut client,
                 essential: essential.clone(),
                 offsets: ann.essential_offsets(),
+                texts: texts.clone(),
+                coverage: ann.status == "inconclusive",
                 found: BTreeSet::new(),
                 log: Vec::new(),
                 investigation: None,
@@ -678,8 +727,34 @@ mod tests {
             {"kind": "transition", "changes": [[["1200.1", 120, null], "READY"]]}
         ]});
         let offsets: BTreeMap<u64, u64> = [(5000, 500)].into_iter().collect();
-        let lines: Vec<u64> = covered_lines(&envelope, &offsets).into_iter().collect();
+        let lines: Vec<u64> = covered_lines(&envelope, &offsets, &BTreeMap::new(), false)
+            .into_iter()
+            .collect();
         assert_eq!(lines, [10, 11, 12, 38, 39, 40, 41, 77, 88, 99, 120, 500]);
+    }
+
+    #[test]
+    fn multi_line_rows_and_time_coverage_are_credited() {
+        let message = "Process: app, PID: 1\njava.lang.UnsatisfiedLinkError: dlopen failed\n\tat a.b(C.java:1)";
+        let envelope = json!({"data": [
+            [700, 70, "t", "E", "AndroidRuntime", 1, 1, message],
+            {"source": "s", "time": [{"kind": "absolute", "first": "10:16:30", "first_event": [58, 3, "10:16:30"], "last_event": [900, 90, "10:20:00"]}]}
+        ]});
+        let texts: BTreeMap<u64, String> = [
+            (71, "11-20 08:07:00.380  1  1 E AndroidRuntime: java.lang.UnsatisfiedLinkError: dlopen failed".to_owned()),
+            (72, "11-20 08:07:00.380  1  1 E AndroidRuntime: \tat a.b(D.java:1)".to_owned()),
+        ]
+        .into_iter()
+        .collect();
+        let lines: Vec<u64> = covered_lines(&envelope, &BTreeMap::new(), &texts, true)
+            .into_iter()
+            .collect();
+        // Line 72's text differs from the row's third line: not credited.
+        assert_eq!(lines, [3, 70, 71, 90]);
+        let lines: Vec<u64> = covered_lines(&envelope, &BTreeMap::new(), &texts, false)
+            .into_iter()
+            .collect();
+        assert_eq!(lines, [70, 71]);
     }
 
     #[test]

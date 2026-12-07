@@ -433,6 +433,13 @@ fn inspect_views_and_close() {
         json!({"investigation_id": inv, "view": "overview"}),
     );
     assert_eq!(overview["data"][0]["events"], 200);
+    // Time coverage references its first and last events: `[offset, line, time]`.
+    let time = &overview["data"][0]["time"][0];
+    assert_eq!(time["events"], 200, "{overview}");
+    assert_eq!(time["first_event"][0], 0, "{overview}");
+    assert_eq!(time["first_event"][1], 1, "{overview}");
+    assert_eq!(time["first_event"][2], time["first"], "{overview}");
+    assert_eq!(time["last_event"][1], 200, "{overview}");
 
     let (by_errors, _) = server.ok(
         "inspect",

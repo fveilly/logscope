@@ -71,6 +71,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0065](0065-logchunks-fresh-real-log-set.md) | LogChunks as a fresh real-log evaluation set (M13.1) | Accepted |
 | [0066](0066-templates-on-the-decoded-message.md) | Message templates are computed on the decoded message (M13.1) | Accepted |
 | [0067](0067-search-on-decoded-fields.md) | Search matches the decoded message and attribute values of structured records (M13.1) | Accepted |
+| [0068](0068-scorer-multi-line-rows-and-coverage-references.md) | The quality scorer credits multi-line rows and time coverage references (M13.1) | Accepted |
 
 ## Template
 

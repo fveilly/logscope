@@ -25,6 +25,9 @@ pub struct TimeCoverage {
     pub first: Option<String>,
     pub last: Option<String>,
     pub rollovers: u16,
+    /// Rows of the first and last events, for references to them.
+    #[serde(skip)]
+    pub rows: (usize, usize),
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -140,6 +143,7 @@ pub fn overview(index: &EventIndex, top: usize) -> Overview {
             first: format_time(&index.event(span.first.1).time()),
             last: format_time(&index.event(span.last.1).time()),
             rollovers: span.rollovers,
+            rows: (span.first.1, span.last.1),
         })
         .collect();
 

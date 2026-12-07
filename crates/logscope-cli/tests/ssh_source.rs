@@ -6,6 +6,8 @@
 //! Item 4: the host's clock probed once, recorded in the conditions, and used by `merge`.
 //! Item 5: a source declared in the user configuration, started by its name.
 //! Item 6: the opt-in `source_live` MCP tool, which starts declared sources by name only.
+//! Item 7: a remote file rotated and truncated under `tail -F`, a refused authentication,
+//! sources never read from the project, and the host redacted in every output.
 //! On Unix, the real remote script also runs through `sh` and `tail`.
 
 mod common;
@@ -754,7 +756,7 @@ fn mcp_starts_named_sources_only() {
     std::fs::write(
         &config,
         format!(
-            "[ssh]\nprogram = '{ssh}'\n\n[live]\nmcp_tool = true\nmax_duration_secs = 120\n\n{sources}"
+            "[ssh]\nprogram = '{ssh}'\n\n[live]\nmcp_tool = true\nmax_duration_secs = 120\n\n[[redaction.rules]]\nname = \"internal_host\"\npattern = 'box-1'\n\n{sources}"
         ),
     )
     .unwrap();
@@ -827,6 +829,7 @@ fn mcp_starts_named_sources_only() {
         );
         if status["data"][0]["written"] == lines.len() {
             assert_eq!(status["data"][0]["source"], "ssh", "{status}");
+            assert!(!status.to_string().contains("box-1"), "{status}");
             break;
         }
         assert!(Instant::now() < deadline, "{status}");
@@ -868,4 +871,214 @@ fn mcp_starts_named_sources_only() {
     );
     let calls = std::fs::read_to_string(&env.argv).unwrap();
     assert!(calls.lines().any(|l| l == follow), "{calls}");
+}
+
+/// `tail -F` follows the remote path across a rotation and a truncation: every line arrives
+/// once, in order, on one connection and without a gap; `tail`'s notices stay in
+/// `stderr.log`, out of the segments.
+#[test]
+fn a_remote_file_is_followed_across_rotation_and_truncation() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let dir = env.project.join("remote/var/log/app");
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("app.log");
+    std::fs::write(&log, "").unwrap();
+    let (child, session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "box",
+            "--file",
+            "/var/log/app/app.log",
+            "--format",
+            "logcat",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[],
+    );
+    env.wait_logged("opened");
+    let mut expected = logcat_lines(0, 6);
+    append(&log, &expected);
+    env.wait_status(&session, |s| s["written"] == expected.len());
+
+    // Rotated: the old file moves away and a new, smaller one takes its path.
+    std::fs::rename(&log, dir.join("app.log.1")).unwrap();
+    let rotated = logcat_lines(6, 2);
+    std::fs::write(&log, &rotated).unwrap();
+    expected.push_str(&rotated);
+    env.wait_status(&session, |s| s["written"] == expected.len());
+
+    // Truncated in place, then written again.
+    std::fs::write(&log, "").unwrap();
+    let after = logcat_lines(8, 1);
+    append(&log, &after);
+    expected.push_str(&after);
+    let status = env.wait_status(&session, |s| s["written"] == expected.len());
+    assert_eq!(env.kept(&status), expected);
+    assert_eq!(status["connections"], 1, "{status}");
+    assert_eq!(status["gaps"], serde_json::json!([]), "{status}");
+
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
+    let stderr =
+        std::fs::read_to_string(env.home.join("live").join(&session).join("stderr.log")).unwrap();
+    assert!(stderr.contains("has been replaced"), "{stderr}");
+    assert!(stderr.contains("file truncated"), "{stderr}");
+}
+
+/// A refused authentication fails at once: no password prompt (`BatchMode=yes` on every
+/// call), no retry, the clock left unknown, and OpenSSH's message kept in `stderr.log`.
+#[test]
+fn a_refused_authentication_fails_without_a_prompt_or_a_retry() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let (code, journal) = env.run(
+        &[
+            "live",
+            "ssh",
+            "admin@box-1",
+            "--file",
+            "/var/log/app/app.log",
+            "--ssh",
+            &ssh,
+            "--json",
+        ],
+        &[("FAKE_SSH_DENY", "1")],
+    );
+    assert_eq!(code, 1);
+    assert_eq!(journal["state"], "failed", "{journal}");
+    assert_eq!(journal["exit_code"], 255, "{journal}");
+    assert_eq!(journal["connections"], 1, "{journal}");
+    assert_eq!(
+        journal["conditions"]["clock_offset_ms"], "unknown",
+        "{journal}"
+    );
+    let calls = std::fs::read_to_string(&env.argv).unwrap();
+    assert_eq!(
+        calls.lines().count(),
+        2,
+        "the probe and one connection: {calls}"
+    );
+    assert!(
+        calls
+            .lines()
+            .all(|l| l.starts_with(&format!("{OPTIONS}\tadmin@box-1\t"))),
+        "{calls}"
+    );
+    let session = journal["session"].as_str().unwrap();
+    let stderr =
+        std::fs::read_to_string(env.home.join("live").join(session).join("stderr.log")).unwrap();
+    assert!(
+        stderr.contains("Permission denied (publickey)."),
+        "{stderr}"
+    );
+}
+
+/// Named sources come from the user configuration only: a project cannot declare one.
+#[test]
+fn a_project_cannot_declare_a_named_source() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let declared = "[[live.sources]]\nname = \"api\"\nssh = \"box\"\njournal = true\n";
+    for path in [".logscope/config.toml", "logscope.toml"] {
+        let file = env.project.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, declared).unwrap();
+    }
+    let source = |env: &Env| {
+        let out = env
+            .command(&["live", "source", "api", "--ssh", &ssh], &[])
+            .output()
+            .unwrap();
+        assert_ne!(out.status.code(), Some(0));
+        String::from_utf8_lossy(&out.stderr).into_owned()
+    };
+    let stderr = source(&env);
+    assert!(stderr.contains("no live source `api`"), "{stderr}");
+    // The one project file LogScope reads holds redaction rules only.
+    std::fs::write(env.project.join(".logscope/redaction.toml"), declared).unwrap();
+    let stderr = source(&env);
+    assert!(stderr.contains("unknown field `live`"), "{stderr}");
+    assert!(!env.argv.exists(), "ssh ran");
+}
+
+/// A host the user's redaction rules mask never appears in the outputs of a session: not in
+/// its first line, its status, the reason it ended, its gaps or its snapshot.
+#[test]
+fn the_host_is_redacted_in_every_output() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    std::fs::create_dir_all(&env.home).unwrap();
+    let config = env.home.join("config.toml");
+    std::fs::write(
+        &config,
+        "[[redaction.rules]]\nname = \"internal_host\"\npattern = '\\b[a-z0-9-]+\\.corp\\.example\\b'\n\n[[live.sources]]\nname = \"db\"\nssh = \"admin@db-1.corp.example\"\njournal = true\n",
+    )
+    .unwrap();
+    let config = config.to_string_lossy().into_owned();
+    let out = env
+        .command(
+            &[
+                "live",
+                "source",
+                "db",
+                "--ssh",
+                &ssh,
+                "--reconnect-timeout",
+                "2s",
+                "--json",
+            ],
+            &[
+                ("LOGSCOPE_CONFIG", config.as_str()),
+                ("FAKE_SSH_DROP_AFTER", "3"),
+                ("FAKE_SSH_REFUSE_FROM", "2"),
+            ],
+        )
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let journal = json_of(&String::from_utf8_lossy(&out.stdout));
+    assert_eq!(journal["state"], "device_lost", "{journal}");
+    let session = journal["session"].as_str().unwrap().to_owned();
+    let mut outputs = vec![
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    ];
+    for args in [
+        vec!["live", "status", &session],
+        vec!["live", "status", &session, "--json"],
+        vec!["live", "snapshot", &session],
+        vec!["live", "snapshot", &session, "--json"],
+    ] {
+        let out = env
+            .command(&args, &[("LOGSCOPE_CONFIG", config.as_str())])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(0), "{args:?}");
+        outputs.push(String::from_utf8_lossy(&out.stdout).into_owned());
+    }
+    let all = outputs.join("\n");
+    assert!(all.contains("was lost"), "{all}");
+    assert!(all.contains("disconnected"), "{all}");
+    assert!(!all.contains("corp.example"), "{all}");
+    // The ssh calls themselves name the real host.
+    assert!(
+        std::fs::read_to_string(&env.argv)
+            .unwrap()
+            .contains("admin@db-1.corp.example")
+    );
 }

@@ -400,7 +400,12 @@ fn render(journal: &Journal, interrupted: bool, json_output: bool) -> String {
     for arg in &mut journal.command {
         *arg = redactions.clean(arg);
     }
+    // The host is also named in the end reason and in the gaps of a lost connection.
     journal.host = journal.host.as_deref().map(|h| redactions.clean(h));
+    journal.end_reason = journal.end_reason.as_deref().map(|r| redactions.clean(r));
+    for gap in &mut journal.gaps {
+        gap.detail = redactions.clean(&gap.detail);
+    }
     journal.conditions = redacted_conditions(&journal.conditions, &mut redactions);
     for marker in &mut journal.markers {
         marker.label = redactions.clean(&marker.label);
@@ -494,10 +499,14 @@ fn run_session_follow(
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default(),
-        LiveSource::Ssh { host, target, .. } => match target {
+        // A named source's host and path come from the user configuration: redacted like
+        // the status.
+        LiveSource::Ssh { host, target, .. } => logscope_core::render::redact(&match target {
             RemoteTarget::File(path) => format!("{host}:{path}"),
             RemoteTarget::Journal { .. } => format!("the journal of {host}"),
-        },
+        })
+        .0
+        .to_string(),
     };
     eprintln!(
         "logscope: session {session} following {target}; stop with Ctrl-C or `logscope live stop {session}`"

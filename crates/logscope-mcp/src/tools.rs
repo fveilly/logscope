@@ -2483,7 +2483,8 @@ fn live_status(dir: &Path, redactions: &mut Redactions) -> Result<Value> {
     Ok(json!({
         "session": journal.session,
         "state": state_name(journal.state, interrupted),
-        "end_reason": journal.end_reason,
+        // Names the host of an SSH session.
+        "end_reason": journal.end_reason.as_deref().map(|r| redactions.clean(r)),
         "exit_code": journal.exit_code,
         "source": journal.source,
         // A remote target names the user's host and path: redacted like log text.

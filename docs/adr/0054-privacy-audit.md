@@ -82,6 +82,30 @@ This ADR records what was checked, what was found and fixed, and what remains.
   - it is set by `SetFileSecurityW`, which does not rewrite what a directory already holds: existing subdirectories keep their own ACL;
   - it is checked by a unit test on Windows, and the Unix permissions by an integration test that runs on Linux.
 
+### Amendment of 2026-12-07: SSH sources (M12.1, ADR-0055)
+
+The SSH surface was audited the same way: `logscope live ssh`, named sources (`logscope live source`), the `source_live` MCP tool and the host clock probe.
+
+- **Finding: the host was printed raw in some outputs.** The `host` field of a live session's status was redacted, but the same host was printed without redaction in four places:
+  - the reason a session ended (`could not connect to ...`, `was lost and is not back ...`);
+  - the detail of a `disconnected` gap;
+  - the first line of `logscope live ssh|source`;
+  - over MCP, the `end_reason` of a status and the gap details of a snapshot.
+  - A host or path in a named source comes from the user configuration, so the CLI's output, which the model reads through Bash, should not expose it unmasked.
+  - Fix: all of these now go through the redaction rules, like the host field and the MCP status target. A test masks `*.corp.example` with a user rule and checks every output of a lost session.
+- **Checked without finding:**
+  - authentication: every call carries `BatchMode=yes`, so no password or passphrase prompt can appear, and host key checking is never weakened. A refused authentication fails at once without a retry (test);
+  - the model never chooses a host, a path, a unit or a program: `source_live` takes a declared name, its parameters are closed, and `sources` lists names and kinds only (test);
+  - named sources are never read from a project. The one project file LogScope reads, `.logscope/redaction.toml`, refuses a `live` section (test);
+  - MCP error messages are redacted, so a declared host or path in an error is masked by the same rules;
+  - the clock probe's failure reason and the other conditions are redacted on output, like every condition;
+  - sessions started over SSH get the same retention, quotas and private state directory as other live sessions;
+  - telemetry: LogScope still opens no socket. The network access is the `ssh` child process's, under the user's own keys.
+- **Not covered:**
+  - `stderr.log` keeps OpenSSH's own messages (host names, banners, `Permission denied`), capped at 1 MiB. It is the user's data, like the segments, and is redacted when read as a source;
+  - the remote command line, with its path or unit, is visible to the host's process list while the session runs;
+  - the names of named sources are listed to the model as the user wrote them: they are identifiers, not redacted.
+
 ## Consequences
 
 - **Tests:**
@@ -91,6 +115,7 @@ This ADR records what was checked, what was found and fixed, and what remains.
     - `run`, `captures status` and `captures list` with a secret condition;
     - live-session retention;
     - on Unix, a private state directory after a first analysis command.
+  - `crates/logscope-cli/tests/ssh_source.rs` (amendment): a host masked in every output of a lost SSH session, a refused authentication, closed `source_live` parameters, and named sources refused from the project.
   - `logscope-registry`: on Windows, the DACL of a private directory and of what it holds.
 - **Upgrade:** on existing Windows installations, the state directory loses the ACL entries it inherited the next time it is opened. Administrators no longer have implicit access to it, as on Unix with 0700.
 

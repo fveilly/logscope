@@ -313,7 +313,7 @@ pub fn summarise(
                 "at_ms": gap.at_ms,
                 "until_ms": gap.until_ms,
                 "inside": inside,
-                "detail": gap.detail,
+                "detail": redactions.clean(&gap.detail),
             }),
         ));
     }

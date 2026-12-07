@@ -141,6 +141,12 @@ The journal records the source kind `ssh`, the host as typed (`host`), the remot
 - **Bounds:** a session lasts at most `[live] max_duration_secs` (3600 by default, 60 to 86400; a longer request is capped with a warning) and keeps at most `[live] max_bytes` (256 MiB, at least 32 MiB). A lost connection is retried for 5 minutes. As for `adb_live`, one session started by the server runs at a time, and it is stopped when the server exits.
 - **Shared session actions:** `status`, `mark`, `stop` and `snapshot` are the same code in both tools. The status of an SSH session shows its `host:path` target through the redaction rules, like log text; a snapshot gives a `serial` only for ADB sessions.
 
+### Tests and privacy audit (seventh M12.1 item, 2026-12-07)
+
+- **Fake `ssh`:** besides the fixed options, the host and the exact script, `fake-ssh` follows a remote file by name as `tail -F` does: a truncated file is read again from its start, and a replaced one is read from the start of the new file, with `tail`'s notices on stderr. A test rotates and truncates the remote file: every line arrives once, in order, on one connection and without a gap, and the notices stay in `stderr.log`. Rotation is left to the remote `tail -F`, so a real one is part of the acceptance on a host.
+- **Refused authentication:** with `Permission denied (publickey).` and code 255, the session fails at once: one probe, one connection, no retry, and the message in `stderr.log`.
+- **Privacy:** the audit is recorded as an amendment of ADR-0054. The host is now redacted in the end reason, the gap details and the first line of a session, as it already was in the status.
+
 ## Consequences
 
 - No new dependency and no network code in LogScope.

@@ -2,7 +2,12 @@
 //! only LogScope's fixed options, a host and one of the remote scripts of ADR-0055, and
 //! refuses anything else with exit code 2, so that a test can prove nothing else was sent.
 //!
-//! - A remote file `/a/b.log` is `FAKE_SSH_ROOT/a/b.log`, followed from its end; the journal
+//! - A remote file `/a/b.log` is `FAKE_SSH_ROOT/a/b.log`, followed from its end by name, as
+//!   `tail -F` does: an open file that shrank below the position read was truncated (read
+//!   again from its start), and a path that now holds a smaller file than the one open was
+//!   replaced (the new file is read from its start); `tail`'s notices go to stderr. The open
+//!   file's size is read before the path's, so that an append in between is never taken for
+//!   a replacement. The journal
 //!   prints `FAKE_SSH_LINES` entries (default 20), one every 5 ms, then waits. Each entry has
 //!   a `__CURSOR`; `--after-cursor` starts after the entry it names.
 //! - The end of stdin ends the remote command, as the script's watchdog does: exit code 143.
@@ -10,6 +15,8 @@
 //!   to the nanosecond, and the UTC offset `FAKE_SSH_ZONE` (default `+0000`). Probes are not
 //!   counted as calls below.
 //! - `FAKE_SSH_EXIT=255`: the connection is refused before any output (exit code 255).
+//! - `FAKE_SSH_DENY=1`: authentication fails, as with `BatchMode=yes` and no usable key
+//!   (`Permission denied (publickey).`, exit code 255), the clock probe included.
 //! - `FAKE_SSH_REFUSE=2,3`: these calls (counted in `FAKE_SSH_LOG` from 1) are refused;
 //!   `FAKE_SSH_REFUSE_FROM=N`: every call from the Nth is.
 //! - `FAKE_SSH_DROP_AFTER=N`: the connection is lost after N lines (exit code 255).
@@ -132,6 +139,10 @@ fn main() -> ExitCode {
         return refuse("options");
     }
     let host = &args[9];
+    if std::env::var("FAKE_SSH_DENY").is_ok_and(|v| v == "1") {
+        let _ = writeln!(std::io::stderr(), "{host}: Permission denied (publickey).");
+        return ExitCode::from(255);
+    }
     if args[10] == PROBE {
         if std::env::var("FAKE_SSH_EXIT").is_ok_and(|v| v == "255") {
             return ExitCode::from(255);
@@ -250,6 +261,23 @@ fn main() -> ExitCode {
                 }
                 let n = file.read(&mut buffer).unwrap_or(0);
                 if n == 0 {
+                    let position = file.stream_position().unwrap_or(0);
+                    let open_len = file.metadata().map_or(0, |m| m.len());
+                    if open_len < position {
+                        let _ = writeln!(std::io::stderr(), "tail: {path}: file truncated");
+                        let _ = file.seek(SeekFrom::Start(0));
+                        continue;
+                    }
+                    if std::fs::metadata(&local).is_ok_and(|m| m.len() < open_len)
+                        && let Ok(new) = std::fs::File::open(&local)
+                    {
+                        let _ = writeln!(
+                            std::io::stderr(),
+                            "tail: '{path}' has been replaced;  following new file"
+                        );
+                        file = new;
+                        continue;
+                    }
                     std::thread::sleep(Duration::from_millis(20));
                     continue;
                 }

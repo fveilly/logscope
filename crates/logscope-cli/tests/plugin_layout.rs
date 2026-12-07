@@ -48,3 +48,20 @@ fn skill_has_frontmatter_and_safety_rules() {
     }
     assert!(text.contains("untrusted"));
 }
+
+/// The repository is a Claude Code marketplace holding the plugin (M13, ADR-0058).
+#[test]
+fn the_repository_is_a_marketplace_of_the_plugin() {
+    let root = plugin_dir().join("..");
+    let text = std::fs::read_to_string(root.join(".claude-plugin/marketplace.json")).unwrap();
+    let market: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(market["name"], "logscope");
+    assert!(market["owner"]["name"].is_string());
+    let plugins = market["plugins"].as_array().unwrap();
+    assert_eq!(plugins.len(), 1);
+    let entry = &plugins[0];
+    assert_eq!(entry["name"], json(".claude-plugin/plugin.json")["name"]);
+    assert_eq!(entry["source"], "./plugin");
+    // plugin.json alone carries the version, which a release tag must match.
+    assert!(entry.get("version").is_none());
+}

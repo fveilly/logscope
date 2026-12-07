@@ -77,6 +77,38 @@ claude --plugin-dir ./plugin
 
 `cargo install` puts the binary in `~/.cargo/bin`, which rustup adds to `PATH`.
 
+## Installation from the marketplace
+
+The repository is also a Claude Code plugin marketplace named `logscope`
+(`.claude-plugin/marketplace.json`). The marketplace installs the plugin only: install the
+`logscope` binary first, from a release archive or from source, so that `logscope mcp` is on
+`PATH`. Then:
+
+```bash
+claude plugin marketplace add thehiddenworkshop/logscope
+claude plugin install logscope@logscope
+```
+
+In a session, `/plugin marketplace add thehiddenworkshop/logscope` then
+`/plugin install logscope@logscope` do the same. While the repository is private, Claude Code
+clones it with the machine's existing Git credentials (a credential helper such as
+`gh auth login`, or an SSH key loaded in an agent); it never asks for them. A team can
+declare the marketplace in a project's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "logscope": {
+      "source": {"source": "github", "repo": "thehiddenworkshop/logscope"}
+    }
+  }
+}
+```
+
+Each member still runs `claude plugin install logscope@logscope`. The plugin's version is
+the one in `plugin/.claude-plugin/plugin.json`, which a release tag must match; Claude Code
+offers an update when it changes (`claude plugin update logscope@logscope`).
+
 ## Release files, updates and support
 
 Each release has, per target, the archive, its `.sha256` file and a CycloneDX 1.5 SBOM
@@ -97,7 +129,7 @@ update:
 1. Stop live sessions (`logscope live stop ID`) and quit Claude Code, which runs
    `logscope mcp`. On Windows a running `logscope.exe` cannot be replaced.
 2. Verify and install the new archive as above, over the old binary, and use its `plugin/`
-   directory.
+   directory, or update the marketplace plugin (`claude plugin update logscope@logscope`).
 3. Check `logscope --version`.
 
 Local data is kept across updates:
@@ -118,6 +150,35 @@ incompatible changes need a major version. JSON outputs carry a schema version.
 **Support:** only the latest release gets fixes. A security fix is published as a new patch
 release of the latest version; dependencies are updated and their licenses checked when a
 release is prepared.
+
+## Uninstall and purge
+
+1. Stop live sessions (`logscope live stop ID`), then quit Claude Code, so that no
+   `logscope mcp` runs.
+2. Look at what LogScope stored, then remove it:
+
+   ```bash
+   logscope purge
+   logscope purge --yes
+   ```
+
+   This removes the registry (investigations, captures, budgets), the captured outputs, the
+   live sessions, the index cache, the redaction salt and the list of trusted formats from the
+   state directory (`LOGSCOPE_HOME`, otherwise `~/.local/state/logscope` on Linux or
+   `%LOCALAPPDATA%\LogScope` on Windows), then the directory itself if nothing else is in
+   it. Other files there are kept and listed. It refuses while a live session runs, and works
+   even when the configuration is invalid.
+3. Remove the plugin: `claude plugin uninstall logscope@logscope` and
+   `claude plugin marketplace remove logscope` (removing the marketplace also deletes Claude
+   Code's cached copy at once; after an uninstall alone, Claude Code deletes it after 14
+   days). With `--plugin-dir`, there is nothing to uninstall.
+4. Remove the binary: `~/.local/bin/logscope`, `%LOCALAPPDATA%\Programs\LogScope`, or
+   `cargo uninstall logscope-cli`, and the `Path` entry added at installation on Windows.
+5. What `purge` leaves, because the user wrote it: the configuration (`config.toml` with
+   `formats/` and `profiles/`, in `~/.config/logscope` or `%APPDATA%\LogScope`), each
+   project's `.logscope/` directory, and permission rules such as
+   `Bash(logscope run -- cargo test:*)` in Claude Code settings. Remove them by hand if
+   wanted.
 
 ## Tools and permissions
 

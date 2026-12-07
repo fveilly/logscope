@@ -1,0 +1,15 @@
+{
+  "name": "logscope",
+  "owner": {
+    "name": "LogScope maintainers"
+  },
+  "description": "LogScope: token-efficient local log and command output investigation for Claude Code",
+  "plugins": [
+    {
+      "name": "logscope",
+      "source": "./plugin",
+      "description": "Bounded, redacted MCP tools and an investigation Skill; needs the logscope binary on PATH",
+      "license": "Apache-2.0"
+    }
+  ]
+}

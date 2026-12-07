@@ -12,6 +12,7 @@ mod code;
 mod formats;
 mod hook;
 mod outcome;
+mod purge;
 mod run;
 
 use std::io::Write as _;
@@ -76,6 +77,9 @@ enum Command {
     Captures(run::CapturesArgs),
     /// Persisted index cache: status, purge.
     Cache(run::CacheArgs),
+    /// Removes what LogScope stored for the user (registry, captures, live sessions, index
+    /// cache), before an uninstall. Lists it; `--yes` removes it.
+    Purge(purge::PurgeArgs),
     /// Bytes captured, printed and delivered by the wrapper, the hooks and the investigations
     /// of the project (local registry only; estimates, not a bill).
     Stats(run::StatsArgs),
@@ -278,6 +282,13 @@ fn main() -> ExitCode {
     match &cli.command {
         Command::Version => return print(&format!("logscope {VERSION}\n")),
         Command::Mcp => return run_mcp(),
+        // No configuration needed: a purge works even when the configuration is broken.
+        Command::Purge(args) => {
+            return match purge::run_purge(args) {
+                Ok(text) => print(&format!("{text}\n")),
+                Err(e) => report_error(&e, args.json),
+            };
+        }
         _ => {}
     }
     let registry = formats::format_registry();
@@ -336,6 +347,7 @@ fn main() -> ExitCode {
             Command::Live(a) => a.action.json(),
             Command::Version
             | Command::Mcp
+            | Command::Purge(_)
             | Command::Run(_)
             | Command::Hook(_)
             | Command::Config(_) => false,
@@ -396,7 +408,11 @@ fn main() -> ExitCode {
         std::process::exit(code);
     }
     let (result, json_output) = match &cli.command {
-        Command::Version | Command::Mcp | Command::Run(_) | Command::Hook(_) => {
+        Command::Version
+        | Command::Mcp
+        | Command::Purge(_)
+        | Command::Run(_)
+        | Command::Hook(_) => {
             unreachable!("handled above")
         }
         Command::Config(args) => match args.action {

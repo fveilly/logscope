@@ -54,7 +54,7 @@ Measured on the project's reproducible corpus of six incidents, which holds 19 "
 2. **Add the Claude Code plugin:**
 
    ```bash
-   claude plugin marketplace add thehiddenworkshop/logscope
+   claude plugin marketplace add fveilly/logscope
    claude plugin install logscope@logscope
    ```
 

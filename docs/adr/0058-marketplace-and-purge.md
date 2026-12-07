@@ -26,7 +26,7 @@ The Claude Code documentation (code.claude.com, plugin marketplaces, CLI and loa
 
 - **The manifest:** `.claude-plugin/marketplace.json` names the marketplace `logscope`; this name is not reserved. It holds one entry, `logscope`, with source `./plugin`, a description saying the binary must be on `PATH`, and the license.
   - The entry has no version: `plugin/.claude-plugin/plugin.json` carries it. A release tag must match it (ADR-0057), and Claude Code offers an update when it changes.
-- **Installation:** `claude plugin marketplace add thehiddenworkshop/logscope`, then `claude plugin install logscope@logscope`. The slash-command and team settings forms are in `plugin/README.md`.
+- **Installation:** `claude plugin marketplace add fveilly/logscope`, then `claude plugin install logscope@logscope`. The slash-command and team settings forms are in `plugin/README.md`.
 - **Private or public is not decided here:** the same file serves both, since the repository's visibility decides who can add it. A private repository needs the users' Git credentials; Claude Code never asks for them.
 - **The binary is not in the marketplace:** the plugin starts `logscope mcp` from `PATH`. It still comes from a release archive (checksums, SBOM, notices; ADR-0057) or from source. Shipping it in the plugin would put a binary in Git, or need a source that runs a download, against "no unrequested network access".
 

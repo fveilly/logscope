@@ -85,11 +85,11 @@ The repository is also a Claude Code plugin marketplace named `logscope`
 `PATH`. Then:
 
 ```bash
-claude plugin marketplace add thehiddenworkshop/logscope
+claude plugin marketplace add fveilly/logscope
 claude plugin install logscope@logscope
 ```
 
-In a session, `/plugin marketplace add thehiddenworkshop/logscope` then
+In a session, `/plugin marketplace add fveilly/logscope` then
 `/plugin install logscope@logscope` do the same. While the repository is private, Claude Code
 clones it with the machine's existing Git credentials (a credential helper such as
 `gh auth login`, or an SSH key loaded in an agent); it never asks for them. A team can
@@ -99,7 +99,7 @@ declare the marketplace in a project's `.claude/settings.json`:
 {
   "extraKnownMarketplaces": {
     "logscope": {
-      "source": {"source": "github", "repo": "thehiddenworkshop/logscope"}
+      "source": {"source": "github", "repo": "fveilly/logscope"}
     }
   }
 }

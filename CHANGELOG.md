@@ -18,7 +18,7 @@ No version has been released yet. The entries below cover the development toward
 
 **Hardening and distribution (M13):**
 - `logscope purge`: lists, then with `--yes` removes, everything LogScope stored for the user. Added with an uninstall procedure ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
-- The repository is a Claude Code plugin marketplace (`claude plugin marketplace add thehiddenworkshop/logscope`) ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
+- The repository is a Claude Code plugin marketplace (`claude plugin marketplace add fveilly/logscope`) ([ADR-0058](docs/adr/0058-marketplace-and-purge.md)).
 - Release archives now include third-party license notices and a CycloneDX SBOM. Releases list every file in `SHA256SUMS`, and tags must match the plugin version. The update policy is written ([ADR-0057](docs/adr/0057-release-files-and-update-policy.md)).
 - User guide, extension guide, API reference generated from the binary and checked by the tests, Android and non-Android examples, and this changelog ([ADR-0059](docs/adr/0059-user-docs-and-versioned-api.md)).
 - Nine holdout incidents never used for tuning, a quality check against a committed baseline run in CI, and a report of regressions and limitations ([ADR-0060](docs/adr/0060-holdout-corpus-and-quality-baseline.md)).

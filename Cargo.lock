@@ -845,6 +845,7 @@ dependencies = [
  "getrandom",
  "libc",
  "logscope-model",
+ "proptest",
  "serde",
  "serde_json",
  "tempfile",

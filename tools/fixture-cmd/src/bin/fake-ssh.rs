@@ -23,6 +23,7 @@
 //! - `FAKE_SSH_EXIT_AFTER=N`: the remote command exits with code 1 after N lines.
 //! - `FAKE_SSH_LOG`: a file every invocation's arguments are appended to, one line each,
 //!   separated by tabs; then `opened` once a remote file is opened at its end.
+//! - `FAKE_SSH_ENDED`: a file `ended` is appended to when stdin closes (the watchdog).
 //! - `FAKE_SSH_SHELL=1`: the remote command runs through `sh -c`, as `sshd` runs it through
 //!   the login shell, so the real script runs (POSIX systems).
 
@@ -193,6 +194,14 @@ fn main() -> ExitCode {
     let flag = closed.clone();
     std::thread::spawn(move || {
         let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        if let Ok(path) = std::env::var("FAKE_SSH_ENDED")
+            && let Ok(mut file) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+        {
+            let _ = writeln!(file, "ended");
+        }
         flag.store(true, Ordering::SeqCst);
     });
     let drop_after = env_number("FAKE_SSH_DROP_AFTER");

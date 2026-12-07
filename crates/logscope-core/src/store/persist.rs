@@ -855,6 +855,82 @@ mod tests {
         assert_eq!(cache.sweep_stale(), 1);
         assert!(!v1.exists() && path.exists());
     }
+
+    /// A damaged byte range of an index file: overwritten, cut, or followed by extra bytes.
+    #[derive(Debug, Clone)]
+    enum Damage {
+        Overwrite(usize, Vec<u8>),
+        Truncate(usize),
+        Append(Vec<u8>),
+    }
+
+    fn damage() -> impl proptest::strategy::Strategy<Value = Damage> {
+        use proptest::prelude::*;
+        prop_oneof![
+            (
+                any::<usize>(),
+                proptest::collection::vec(any::<u8>(), 1..16)
+            )
+                .prop_map(|(at, bytes)| Damage::Overwrite(at, bytes)),
+            any::<usize>().prop_map(Damage::Truncate),
+            proptest::collection::vec(any::<u8>(), 1..64).prop_map(Damage::Append),
+        ]
+    }
+
+    proptest::proptest! {
+        #![proptest_config(proptest::prelude::ProptestConfig::with_cases(300))]
+
+        /// Whatever the damage, a load never panics. With the digest left as it is, a damaged
+        /// file is always refused and removed. With a digest recomputed over the damaged
+        /// bytes, only the structural checks stand between the file and the mapped columns:
+        /// an accepted index must then be readable in full without an out-of-bounds access.
+        #[test]
+        fn a_damaged_index_file_is_refused_or_safe(damage in damage(), rehash in proptest::bool::ANY) {
+            let dir = tempfile::tempdir().unwrap();
+            let cache = IndexCache::new(dir.path());
+            let snapshot = SnapshotId::from_digest([4; 32]);
+            let key = CacheKey([5; 32]);
+            let mut builder = IndexBuilder::new(snapshot);
+            feed(&mut builder, 20);
+            let meta = meta(snapshot, builder.domains());
+            let index = builder.finish_in_memory().unwrap();
+            let path = cache.store(&key, &meta, &index).unwrap();
+            let original = fs::read(&path).unwrap();
+            let mut bytes = original.clone();
+            match &damage {
+                Damage::Overwrite(at, new) => {
+                    let at = at % bytes.len();
+                    let end = (at + new.len()).min(bytes.len());
+                    bytes[at..end].copy_from_slice(&new[..end - at]);
+                }
+                Damage::Truncate(at) => bytes.truncate(at % bytes.len()),
+                Damage::Append(more) => bytes.extend_from_slice(more),
+            }
+            if rehash && bytes.len() >= 32 {
+                let body = bytes.len() - 32;
+                let digest = *blake3::hash(&bytes[..body]).as_bytes();
+                bytes[body..].copy_from_slice(&digest);
+            }
+            fs::write(&path, &bytes).unwrap();
+            let (lookup, loaded) = cache.load(&key, &snapshot);
+            match loaded {
+                Some((_, loaded)) => {
+                    proptest::prop_assert_eq!(&lookup, &CacheLookup::Hit);
+                    proptest::prop_assert!(rehash || bytes == original, "{:?}", damage);
+                    for e in loaded.events() {
+                        let _ = (e.id(), e.byte_len(), e.line_start(), e.message_offset());
+                        let _ = (e.severity(), e.quality(), e.component(), e.pid(), e.tid());
+                        let _ = e.time();
+                        let _ = e.attributes().count();
+                    }
+                }
+                None => {
+                    proptest::prop_assert!(matches!(lookup, CacheLookup::Rejected(_)), "{:?}", lookup);
+                    proptest::prop_assert!(!path.exists(), "a refused file is removed");
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

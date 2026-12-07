@@ -168,3 +168,125 @@ fn every_backend_keeps_the_parser_contract_on_every_fixture() {
         failures.join("\n")
     );
 }
+
+/// Every fixture, read once.
+fn fixtures() -> &'static [Vec<u8>] {
+    static FIXTURES: std::sync::OnceLock<Vec<Vec<u8>>> = std::sync::OnceLock::new();
+    FIXTURES.get_or_init(|| {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+        let mut paths = Vec::new();
+        files(&root, &mut paths);
+        paths.sort();
+        paths.iter().map(|p| std::fs::read(p).unwrap()).collect()
+    })
+}
+
+/// One change to a fixture's bytes; positions are taken modulo the current length.
+#[derive(Debug, Clone)]
+enum Mutation {
+    Flip(usize, u8),
+    Insert(usize, Vec<u8>),
+    Delete(usize, usize),
+    /// A range of another fixture, inserted: formats mixed in one file.
+    Splice(usize, usize, usize, usize),
+    Truncate(usize),
+}
+
+fn mutation() -> impl proptest::strategy::Strategy<Value = Mutation> {
+    use proptest::prelude::*;
+    // Bytes that matter to the parsers: terminators, JSON and XML punctuation, digits.
+    let byte = prop_oneof![
+        Just(b'\n'),
+        Just(b'\r'),
+        Just(b'{'),
+        Just(b'}'),
+        Just(b'"'),
+        Just(b'<'),
+        Just(b'>'),
+        Just(b':'),
+        Just(b' '),
+        b'0'..=b'9',
+        any::<u8>(),
+    ];
+    prop_oneof![
+        (any::<usize>(), any::<u8>()).prop_map(|(at, b)| Mutation::Flip(at, b)),
+        (any::<usize>(), proptest::collection::vec(byte, 1..24))
+            .prop_map(|(at, bytes)| Mutation::Insert(at, bytes)),
+        (any::<usize>(), 1usize..200).prop_map(|(at, n)| Mutation::Delete(at, n)),
+        (any::<usize>(), any::<usize>(), any::<usize>(), 1usize..400)
+            .prop_map(|(at, from, start, n)| Mutation::Splice(at, from, start, n)),
+        any::<usize>().prop_map(Mutation::Truncate),
+    ]
+}
+
+fn mutate(mut bytes: Vec<u8>, mutations: &[Mutation]) -> Vec<u8> {
+    let at = |i: usize, bytes: &Vec<u8>| if bytes.is_empty() { 0 } else { i % bytes.len() };
+    for m in mutations {
+        match m {
+            Mutation::Flip(i, b) if !bytes.is_empty() => {
+                let i = at(*i, &bytes);
+                bytes[i] = *b;
+            }
+            Mutation::Flip(..) => {}
+            Mutation::Insert(i, more) => {
+                let i = at(*i, &bytes);
+                bytes.splice(i..i, more.iter().copied());
+            }
+            Mutation::Delete(i, n) => {
+                let i = at(*i, &bytes);
+                let end = (i + n).min(bytes.len());
+                bytes.drain(i..end);
+            }
+            Mutation::Splice(i, from, start, n) => {
+                let other = &fixtures()[from % fixtures().len()];
+                let start = if other.is_empty() {
+                    0
+                } else {
+                    start % other.len()
+                };
+                let end = (start + n).min(other.len());
+                let i = at(*i, &bytes);
+                bytes.splice(i..i, other[start..end].iter().copied());
+            }
+            Mutation::Truncate(i) => {
+                let i = at(*i, &bytes);
+                bytes.truncate(i);
+            }
+        }
+    }
+    bytes
+}
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(64))]
+
+    /// Fixtures damaged and mixed at random keep the contract for every backend, and the
+    /// events do not depend on the read chunk size.
+    #[test]
+    fn every_backend_keeps_the_parser_contract_on_mutated_fixtures(
+        fixture in 0usize..1000,
+        mutations in proptest::collection::vec(mutation(), 1..8),
+        chunk_size in 1usize..300,
+    ) {
+        let registry = registry();
+        let bytes = mutate(fixtures()[fixture % fixtures().len()].clone(), &mutations);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("mutated.log");
+        std::fs::write(&path, &bytes).unwrap();
+        let mut failures = Vec::new();
+        for id in registry.ids() {
+            let whole = run(&registry, &path, id, 64 * 1024);
+            for p in check(&bytes, &whole) {
+                failures.push(format!("{id}: {p}"));
+            }
+            if run(&registry, &path, id, chunk_size).0 != whole.0 {
+                failures.push(format!("{id}: depends on the chunk size {chunk_size}"));
+            }
+            let score = registry.get(id).unwrap().probe(&bytes).score;
+            if !(0.0..=1.0).contains(&score) {
+                failures.push(format!("{id}: score {score}"));
+            }
+        }
+        proptest::prop_assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+}

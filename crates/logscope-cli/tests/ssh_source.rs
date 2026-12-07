@@ -8,6 +8,7 @@
 //! Item 6: the opt-in `source_live` MCP tool, which starts declared sources by name only.
 //! Item 7: a remote file rotated and truncated under `tail -F`, a refused authentication,
 //! sources never read from the project, and the host redacted in every output.
+//! M13: a session started by the MCP server that fails on its spool stops its `ssh`.
 //! On Unix, the real remote script also runs through `sh` and `tail`.
 
 mod common;
@@ -1081,4 +1082,81 @@ fn the_host_is_redacted_in_every_output() {
             .unwrap()
             .contains("admin@db-1.corp.example")
     );
+}
+
+/// A session that fails on its spool (a segment that cannot be created) records why, and
+/// stops its `ssh` while the MCP server that started it goes on.
+#[test]
+fn a_failed_session_stops_its_ssh_in_the_server() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    std::fs::create_dir_all(&env.home).unwrap();
+    let config = env.home.join("config.toml");
+    std::fs::write(
+        &config,
+        format!(
+            "[ssh]\nprogram = '{ssh}'\n\n[live]\nmcp_tool = true\n\n[[live.sources]]\nname = \"api\"\nssh = \"box\"\nfile = \"/var/log/app.log\"\nformat = \"logcat\"\n"
+        ),
+    )
+    .unwrap();
+    let root = env.project.join("remote");
+    std::fs::create_dir_all(root.join("var/log")).unwrap();
+    let log = root.join("var/log/app.log");
+    std::fs::write(&log, "").unwrap();
+    let ended = env.project.join("ended.txt");
+    let vars = [
+        ("FAKE_SSH_LOG", env.argv.as_os_str()),
+        ("FAKE_SSH_ROOT", root.as_os_str()),
+        ("FAKE_SSH_ENDED", ended.as_os_str()),
+    ];
+    let mut server = McpChild::spawn_env(Some(&env.project), Some(&env.home), Some(&config), &vars);
+    server.initialize();
+    let (open, _) = server.ok("open_investigation", json!({"sources": []}));
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let (started, _) = server.ok(
+        "source_live",
+        json!({"investigation_id": inv, "action": "start", "source": "api"}),
+    );
+    let session = started["data"][0]["session"].as_str().unwrap().to_owned();
+    env.wait_logged("opened");
+    // Segments are 16 MiB here: the second one's name is taken before the first fills up.
+    std::fs::create_dir(env.home.join("live").join(&session).join("seg-000002.log")).unwrap();
+    let status = |server: &mut McpChild| {
+        server
+            .ok(
+                "source_live",
+                json!({"investigation_id": inv, "action": "status", "session": session}),
+            )
+            .0["data"][0]
+            .clone()
+    };
+    let line = logcat_lines(0, 1);
+    let big = line.repeat((17 << 20) / line.len() + 1);
+    append(&log, &big);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let s = status(&mut server);
+        if s["state"] == "failed" {
+            assert!(
+                s["end_reason"]
+                    .as_str()
+                    .is_some_and(|r| r.contains("seg-000002.log")),
+                "{s}"
+            );
+            break;
+        }
+        assert!(Instant::now() < deadline, "{s}");
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    // The server is still running, and `ssh` was told to stop.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !std::fs::read_to_string(&ended).is_ok_and(|t| t.contains("ended")) {
+        assert!(Instant::now() < deadline, "ssh still running");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let (open, _) = server.ok("open_investigation", json!({"sources": []}));
+    assert!(open["investigation_id"].is_string());
+    assert!(server.close().success());
 }

@@ -315,12 +315,28 @@ pub fn read_journal(dir: &Path) -> Result<(Journal, bool)> {
     let text = std::fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
     let journal: Journal = serde_json::from_str(&text)
         .map_err(|e| Error::Internal(format!("{}: {e}", path.display())))?;
+    // Segment names are joined to the session directory (status, snapshots): a journal that
+    // names anything else, such as `../x` or an absolute path, is refused.
+    if let Some(s) = journal.segments.iter().find(|s| !is_segment_name(&s.file)) {
+        return Err(Error::Internal(format!(
+            "{}: segment name `{}` refused",
+            path.display(),
+            s.file
+        )));
+    }
     let live = matches!(
         journal.state,
         SessionState::Running | SessionState::Reconnecting
     );
     let interrupted = live && now_unix_ms() - journal.updated_at_ms > STALE_AFTER_MS;
     Ok((journal, interrupted))
+}
+
+/// `seg-` and at least 6 digits, then `.log`, as the collector names segments.
+fn is_segment_name(name: &str) -> bool {
+    name.strip_prefix("seg-")
+        .and_then(|n| n.strip_suffix(".log"))
+        .is_some_and(|n| n.len() >= 6 && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Appends a request to a running session.
@@ -949,6 +965,39 @@ struct Connection {
     descendants_terminated: bool,
     /// The stdin a stop closes, and the time then given to the program to exit (SSH).
     stdin: Option<(ChildStdin, Duration)>,
+}
+
+impl Drop for Connection {
+    /// A session that ends on an error (a segment that cannot be written) still stops what it
+    /// started: the command's tree, or `adb` and `ssh`, which would otherwise outlive it.
+    fn drop(&mut self) {
+        self.stop_now();
+    }
+}
+
+impl Connection {
+    /// Stops the program unless it was already waited for.
+    fn stop_now(&mut self) {
+        if self.status.is_some() {
+            return;
+        }
+        match &self.tree {
+            Some((tree, _)) => {
+                self.status = crate::terminate(&mut self.child, Duration::ZERO, tree);
+            }
+            None => {
+                // SSH: closing stdin ends the remote command, then `ssh` itself.
+                if let Some((stdin, grace)) = self.stdin.take() {
+                    drop(stdin);
+                    self.status = wait_up_to(&mut self.child, grace);
+                }
+                if self.status.is_none() {
+                    let _ = self.child.kill();
+                    self.status = self.child.wait().ok();
+                }
+            }
+        }
+    }
 }
 
 /// Waits at most `grace` for the child to exit.
@@ -1894,43 +1943,60 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         stderr: Arc::new(AtomicU64::new(0)),
     };
     s.save()?;
-    let end = match (&options.source, followed, program) {
-        (
-            LiveSource::Adb {
-                serial,
-                all_buffers,
-                reconnect_timeout,
-                ..
-            },
-            _,
-            Some(program),
-        ) => s.follow_adb(&program, serial, *all_buffers, *reconnect_timeout)?,
-        (LiveSource::Journal { .. }, _, Some(program)) => s.follow_journal(&program)?,
-        (LiveSource::Command { args, grace, .. }, _, Some(program)) => {
-            s.follow_command(&program, args, *grace)?
+    let result = (|| -> Result<End> {
+        let end = match (&options.source, followed, program) {
+            (
+                LiveSource::Adb {
+                    serial,
+                    all_buffers,
+                    reconnect_timeout,
+                    ..
+                },
+                _,
+                Some(program),
+            ) => s.follow_adb(&program, serial, *all_buffers, *reconnect_timeout)?,
+            (LiveSource::Journal { .. }, _, Some(program)) => s.follow_journal(&program)?,
+            (LiveSource::Command { args, grace, .. }, _, Some(program)) => {
+                s.follow_command(&program, args, *grace)?
+            }
+            (
+                LiveSource::Ssh {
+                    host,
+                    target,
+                    grace,
+                    reconnect_timeout,
+                    ..
+                },
+                _,
+                Some(program),
+            ) => s.follow_ssh(&program, host, target, *grace, *reconnect_timeout)?,
+            (LiveSource::File { .. }, Some(f), _) => {
+                s.journal.connections = 1;
+                s.follow_file(f)?
+            }
+            _ => return Err(Error::Internal("live source not prepared".into())),
+        };
+        // A last line without its end is still evidence.
+        let carry = std::mem::take(&mut s.spool.carry);
+        let tail = s.spool.filter(&mut s.journal, &carry);
+        s.spool.write(&mut s.journal, &tail, now_unix_ms())?;
+        s.spool.seal(&mut s.journal)?;
+        Ok(end)
+    })();
+    let end = match result {
+        Ok(end) => end,
+        // A session that never started removed its journal: nothing is left behind.
+        Err(e) if !options.dir.join(JOURNAL_FILE).exists() => return Err(e),
+        Err(e) => {
+            // The journal says why the session ended, so that it is not left `running`.
+            let _ = s.spool.seal(&mut s.journal);
+            s.journal.state = SessionState::Failed;
+            s.journal.end_reason = Some(e.to_string());
+            s.journal.finished_at_ms = Some(now_unix_ms());
+            let _ = s.save();
+            return Err(e);
         }
-        (
-            LiveSource::Ssh {
-                host,
-                target,
-                grace,
-                reconnect_timeout,
-                ..
-            },
-            _,
-            Some(program),
-        ) => s.follow_ssh(&program, host, target, *grace, *reconnect_timeout)?,
-        (LiveSource::File { .. }, Some(f), _) => {
-            s.journal.connections = 1;
-            s.follow_file(f)?
-        }
-        _ => return Err(Error::Internal("live source not prepared".into())),
     };
-    // A last line without its end is still evidence.
-    let carry = std::mem::take(&mut s.spool.carry);
-    let tail = s.spool.filter(&mut s.journal, &carry);
-    s.spool.write(&mut s.journal, &tail, now_unix_ms())?;
-    s.spool.seal(&mut s.journal)?;
     let (state, reason) = match end {
         End::Stop(r) => (SessionState::Stopped, r),
         End::Lost(r) => (SessionState::DeviceLost, r),
@@ -2417,6 +2483,119 @@ mod tests {
                 .map(|g| g.bytes)
                 .sum::<u64>()
         );
+    }
+
+    /// A journal naming a segment outside its session is refused: neither status nor a
+    /// snapshot ever reads or copies that path.
+    /// A connection given up without a stop (an error in the session) ends its program.
+    #[test]
+    fn a_connection_given_up_stops_its_program() {
+        let dir = tempfile::tempdir().unwrap();
+        let options = LiveOptions {
+            source: LiveSource::File {
+                path: dir.path().join("unused.log"),
+            },
+            dir: dir.path().to_path_buf(),
+            session: "live_0000000000000000".into(),
+            segment_bytes: 4096,
+            max_bytes: 8192,
+            duration: None,
+            format: None,
+            queue_chunks: 1,
+            conditions: BTreeMap::new(),
+            sealed: None,
+        };
+        #[cfg(windows)]
+        let (program, args) = ("ping", vec!["-n", "60", "127.0.0.1"]);
+        #[cfg(not(windows))]
+        let (program, args) = ("sleep", vec!["60"]);
+        let args: Vec<OsString> = args.into_iter().map(OsString::from).collect();
+        let stderr = Arc::new(AtomicU64::new(0));
+        let started = Instant::now();
+        let mut c = connect(&options, OsStr::new(program), &args, "", &stderr, None).unwrap();
+        assert!(
+            c.child.try_wait().unwrap().is_none(),
+            "{program} still runs"
+        );
+        c.stop_now();
+        assert!(c.status.is_some());
+        assert!(c.child.try_wait().unwrap().is_some());
+        assert!(started.elapsed() < Duration::from_secs(20));
+    }
+
+    #[test]
+    fn forged_segment_names_are_refused() {
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.txt"), "secret\n").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mut j = journal(200, 1000);
+        let mut sp = spool(dir.path());
+        sp.push(&mut j, line(0).as_bytes(), 1).unwrap();
+        let absolute = outside
+            .path()
+            .join("secret.txt")
+            .to_string_lossy()
+            .into_owned();
+        for name in [
+            "../secret.txt".to_owned(),
+            "seg-000001.log/../../secret.txt".to_owned(),
+            "seg-1.log".to_owned(),
+            "seg-000001.log.tmp".to_owned(),
+            absolute,
+        ] {
+            let mut forged = j.clone();
+            forged.segments[0].file = name.clone();
+            std::fs::write(
+                dir.path().join(JOURNAL_FILE),
+                serde_json::to_string(&forged).unwrap(),
+            )
+            .unwrap();
+            let error = read_journal(dir.path()).unwrap_err().to_string();
+            assert!(error.contains("refused"), "{name}: {error}");
+            assert!(freeze(dir.path()).is_err(), "{name}");
+        }
+        assert!(!dir.path().join(SNAPSHOTS_DIR).exists());
+        assert!(is_segment_name("seg-000001.log") && is_segment_name("seg-1000000.log"));
+    }
+
+    proptest::proptest! {
+        #![proptest_config(proptest::prelude::ProptestConfig::with_cases(300))]
+
+        /// A damaged journal (bytes overwritten or cut) is read or refused, never a panic,
+        /// and a snapshot of it stays inside the session directory.
+        #[test]
+        fn a_damaged_journal_is_read_or_refused(
+            at in proptest::prelude::any::<usize>(),
+            bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..12),
+            cut in proptest::prelude::any::<bool>(),
+        ) {
+            let dir = tempfile::tempdir().unwrap();
+            let mut j = journal(200, 1000);
+            let mut sp = spool(dir.path());
+            for i in 0..12 {
+                sp.push(&mut j, line(i).as_bytes(), 1).unwrap();
+            }
+            j.markers.push(Marker {
+                label: "step".into(),
+                offset: 10,
+                requested_ms: 1,
+                recorded_ms: 1,
+            });
+            let mut text = serde_json::to_vec(&j).unwrap();
+            let at = at % text.len();
+            if cut {
+                text.truncate(at);
+            } else {
+                let end = (at + bytes.len()).min(text.len());
+                text[at..end].copy_from_slice(&bytes[..end - at]);
+            }
+            std::fs::write(dir.path().join(JOURNAL_FILE), &text).unwrap();
+            if read_journal(dir.path()).is_ok()
+                && let Ok((_, snap)) = freeze(dir.path())
+            {
+                proptest::prop_assert!(snap.starts_with(dir.path()));
+            }
+        }
     }
 
     #[test]

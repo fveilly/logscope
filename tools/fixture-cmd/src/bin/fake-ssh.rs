@@ -3,9 +3,12 @@
 //! refuses anything else with exit code 2, so that a test can prove nothing else was sent.
 //!
 //! - A remote file `/a/b.log` is `FAKE_SSH_ROOT/a/b.log`, followed from its end; the journal
-//!   prints `FAKE_SSH_LINES` entries (default 20), one every 5 ms, then waits.
+//!   prints `FAKE_SSH_LINES` entries (default 20), one every 5 ms, then waits. Each entry has
+//!   a `__CURSOR`; `--after-cursor` starts after the entry it names.
 //! - The end of stdin ends the remote command, as the script's watchdog does: exit code 143.
 //! - `FAKE_SSH_EXIT=255`: the connection is refused before any output (exit code 255).
+//! - `FAKE_SSH_REFUSE=2,3`: these calls (counted in `FAKE_SSH_LOG` from 1) are refused;
+//!   `FAKE_SSH_REFUSE_FROM=N`: every call from the Nth is.
 //! - `FAKE_SSH_DROP_AFTER=N`: the connection is lost after N lines (exit code 255).
 //! - `FAKE_SSH_EXIT_AFTER=N`: the remote command exits with code 1 after N lines.
 //! - `FAKE_SSH_LOG`: a file every invocation's arguments are appended to, one line each,
@@ -33,7 +36,7 @@ const OPTIONS: [&str; 9] = [
 ];
 const HEAD: &str = "sh -c 'exec 3<&0; ";
 const TAIL: &str = " & p=$!; { cat <&3 >/dev/null 2>&1; kill $p 2>/dev/null; } 2>/dev/null & w=$!; exec 3<&-; wait $p; s=$?; kill $w 2>/dev/null; exit $s'";
-const JOURNAL: &str = "journalctl --follow --output=json --since=now --quiet";
+const JOURNAL: &str = "journalctl --follow --output=json ";
 
 fn env_number(name: &str) -> Option<u64> {
     std::env::var(name).ok().and_then(|v| v.parse().ok())
@@ -47,14 +50,23 @@ fn entry(i: u64) -> String {
         ("6", format!("job {i} done"))
     };
     format!(
-        "{{\"MESSAGE\":\"{message}\",\"PRIORITY\":\"{priority}\",\"SYSLOG_IDENTIFIER\":\"worker\",\"_PID\":\"4100\",\"_SYSTEMD_UNIT\":\"worker.service\",\"__REALTIME_TIMESTAMP\":\"{}\"}}",
+        "{{\"MESSAGE\":\"{message}\",\"__CURSOR\":\"s=1a2b;i={i:x};b=3c\",\"PRIORITY\":\"{priority}\",\"SYSLOG_IDENTIFIER\":\"worker\",\"_PID\":\"4100\",\"_SYSTEMD_UNIT\":\"worker.service\",\"__REALTIME_TIMESTAMP\":\"{}\"}}",
         1_795_165_800_000_000u64 + i * 250_000
     )
 }
 
 enum Remote {
     File(String),
-    Journal,
+    /// The journal, after the entry of this index.
+    Journal {
+        after: Option<u64>,
+    },
+}
+
+/// The entry index in a cursor of `entry`.
+fn cursor_index(cursor: &str) -> Option<u64> {
+    let i = cursor.split(';').find_map(|part| part.strip_prefix("i="))?;
+    u64::from_str_radix(i, 16).ok()
 }
 
 /// The remote command inside the fixed script, if the script is one of ADR-0055's.
@@ -68,11 +80,20 @@ fn remote(command: &str) -> Option<Remote> {
             .then(|| Remote::File(path.into()));
     }
     let rest = inner.strip_prefix(JOURNAL)?;
+    let (after, rest) = match rest.strip_prefix("--since=now --quiet") {
+        Some(rest) => (None, rest),
+        None => {
+            let rest = rest.strip_prefix("--after-cursor=\"")?;
+            let (cursor, rest) = rest.split_once('"')?;
+            (Some(cursor_index(cursor)?), rest.strip_prefix(" --quiet")?)
+        }
+    };
     if rest.is_empty() {
-        return Some(Remote::Journal);
+        return Some(Remote::Journal { after });
     }
     let unit = rest.strip_prefix(" --unit=\"")?.strip_suffix('"')?;
-    (!unit.is_empty() && !unit.contains(['"', '$', '`', '\\', '\''])).then_some(Remote::Journal)
+    (!unit.is_empty() && !unit.contains(['"', '$', '`', '\\', '\'']))
+        .then_some(Remote::Journal { after })
 }
 
 fn main() -> ExitCode {
@@ -96,7 +117,17 @@ fn main() -> ExitCode {
     let Some(target) = remote(&args[10]) else {
         return refuse("remote command");
     };
-    if std::env::var("FAKE_SSH_EXIT").is_ok_and(|v| v == "255") {
+    // This call's number, from 1.
+    let call = std::env::var("FAKE_SSH_LOG")
+        .ok()
+        .and_then(|log| std::fs::read_to_string(log).ok())
+        .map_or(1, |text| {
+            text.lines().filter(|l| l.starts_with("-T")).count()
+        });
+    let refused = std::env::var("FAKE_SSH_REFUSE")
+        .is_ok_and(|v| v.split(',').any(|n| n.parse() == Ok(call)))
+        || env_number("FAKE_SSH_REFUSE_FROM").is_some_and(|n| call as u64 >= n);
+    if refused || std::env::var("FAKE_SSH_EXIT").is_ok_and(|v| v == "255") {
         let _ = writeln!(
             std::io::stderr(),
             "ssh: connect to host {host} port 22: Connection refused"
@@ -141,9 +172,9 @@ fn main() -> ExitCode {
         None
     };
     match target {
-        Remote::Journal => {
+        Remote::Journal { after } => {
             let total = env_number("FAKE_SSH_LINES").unwrap_or(20);
-            for i in 0..total {
+            for i in after.map_or(0, |a| a + 1)..total {
                 if closed.load(Ordering::SeqCst) {
                     return ExitCode::from(143);
                 }

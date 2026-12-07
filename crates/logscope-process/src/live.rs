@@ -74,6 +74,12 @@ const HEAD_BYTES: usize = 256;
 const FILE_CHUNKS_PER_TICK: usize = 16;
 /// Time given to descendants that keep a command's output open after it exited, at least.
 const MIN_DESCENDANT_WAIT: Duration = Duration::from_millis(500);
+/// An `ssh` that ran this long, or delivered output, was connected: past `ConnectTimeout`
+/// (10 s), which covers the connection and the key exchange.
+const CONNECTED_AFTER: Duration = Duration::from_secs(15);
+/// Pauses between attempts to reconnect `ssh`: doubled from the first, up to the last.
+const FIRST_RETRY_DELAY: Duration = Duration::from_secs(1);
+const MAX_RETRY_DELAY: Duration = Duration::from_secs(15);
 
 /// `live_` and 16 random hex characters.
 pub fn new_session_id() -> Result<String> {
@@ -114,12 +120,14 @@ pub enum LiveSource {
         grace: Duration,
     },
     /// A remote file or journal through the system `ssh` (ADR-0055). A stop closes `ssh`'s
-    /// stdin, which ends the remote command, and gives `ssh` `grace` to exit.
+    /// stdin, which ends the remote command, and gives `ssh` `grace` to exit. A lost
+    /// connection is retried for `reconnect_timeout`.
     Ssh {
         ssh: OsString,
         host: String,
         target: RemoteTarget,
         grace: Duration,
+        reconnect_timeout: Duration,
     },
 }
 
@@ -374,9 +382,20 @@ fn plain(text: &str, extra: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || extra.contains(c))
 }
 
+/// Whether a journal cursor can be passed to the remote shell. The cursor's format is
+/// private to systemd: one with other characters is never sent.
+fn usable_cursor(cursor: &str) -> bool {
+    plain(cursor, "=;")
+}
+
 /// The `ssh` arguments that follow `target` on `host`, after checking every remote argument:
-/// one outside its character set is refused, never escaped.
-pub fn ssh_follow_args(host: &str, target: &RemoteTarget) -> Result<Vec<OsString>> {
+/// one outside its character set is refused, never escaped. The journal starts now, or after
+/// `cursor` when it reconnects.
+pub fn ssh_follow_args(
+    host: &str,
+    target: &RemoteTarget,
+    cursor: Option<&str>,
+) -> Result<Vec<OsString>> {
     let refuse = |what: &str, value: &str, rule: &str| {
         Err(Error::InvalidQuery(format!(
             "{what} `{value}` refused: {rule} (ADR-0055)"
@@ -401,7 +420,14 @@ pub fn ssh_follow_args(host: &str, target: &RemoteTarget) -> Result<Vec<OsString
             format!("tail -F -n 0 -- \"{path}\"")
         }
         RemoteTarget::Journal { unit } => {
-            let mut command = "journalctl --follow --output=json --since=now --quiet".to_owned();
+            let start = match cursor {
+                None => "--since=now".to_owned(),
+                Some(c) if usable_cursor(c) => format!("--after-cursor=\"{c}\""),
+                Some(c) => {
+                    return refuse("cursor", c, "it must be made of letters, digits and = ;");
+                }
+            };
+            let mut command = format!("journalctl --follow --output=json {start} --quiet");
             if let Some(unit) = unit {
                 if !plain(unit, "@._-:") || unit.starts_with('-') {
                     return refuse(
@@ -451,6 +477,22 @@ struct Spool {
     last_lines: Vec<Vec<u8>>,
     replay: Option<Replay>,
     sealed: Option<Sender<PathBuf>>,
+    /// Keep the `__CURSOR` of the last journal entry taken (remote journals).
+    track_cursor: bool,
+    cursor: Option<String>,
+}
+
+/// The `__CURSOR` of a `journalctl --output=json` line.
+fn journal_cursor(line: &[u8]) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Entry {
+        #[serde(rename = "__CURSOR")]
+        cursor: Option<String>,
+    }
+    if !line.windows(10).any(|w| w == b"\"__CURSOR\"") {
+        return None;
+    }
+    serde_json::from_slice::<Entry>(line).ok()?.cursor
 }
 
 impl Spool {
@@ -522,6 +564,11 @@ impl Spool {
                 if self.last_lines.len() < MAX_LAST_LINES {
                     self.last_lines.push(line.to_vec());
                 }
+            }
+            if self.track_cursor
+                && let Some(cursor) = journal_cursor(line)
+            {
+                self.cursor = Some(cursor);
             }
             out.extend_from_slice(line);
         }
@@ -1244,49 +1291,128 @@ impl Session<'_> {
         })
     }
 
-    /// Follows a remote file or journal through `ssh` until the session ends. Exit code 255 is
-    /// `ssh`'s own error: a refused connection before any output, a lost one after.
+    /// Waits `delay` while serving requests; the end of the session if one came.
+    fn pause(&mut self, delay: Duration) -> Result<Option<End>> {
+        let until = Instant::now() + delay;
+        loop {
+            if let Some(end) = self.housekeeping()? {
+                return Ok(Some(end));
+            }
+            if Instant::now() >= until {
+                return Ok(None);
+            }
+            std::thread::sleep(TICK);
+        }
+    }
+
+    /// Follows a remote file or journal through `ssh` until the session ends (ADR-0055).
+    /// Exit code 255 is `ssh`'s own error. At the first attempt, it fails the session (refused,
+    /// unknown host, authentication). Once connected, it opens a `disconnected` gap, and `ssh`
+    /// is started again until `reconnect_timeout`: the journal after the last entry taken,
+    /// a file from its end.
     fn follow_ssh(
         &mut self,
         program: &OsStr,
         host: &str,
-        args: &[OsString],
+        target: &RemoteTarget,
         grace: Duration,
+        reconnect_timeout: Duration,
     ) -> Result<End> {
-        let mut connection = match connect(
-            self.options,
-            program,
-            args,
-            "install the OpenSSH client or give its path with --ssh or [ssh] program",
-            &self.stderr,
-            Some(grace),
-        ) {
-            Ok(connection) => connection,
-            Err(e) => {
-                let _ = std::fs::remove_file(self.options.dir.join(JOURNAL_FILE));
-                return Err(e);
-            }
-        };
-        self.journal.connections += 1;
-        self.save()?;
-        let end = self.follow(&mut connection)?;
-        let code = connection.status.and_then(|s| s.code());
-        self.journal.exit_code = code;
-        Ok(match end {
-            Some(end) => end,
-            None if code == Some(255) && connection.received == 0 => End::Failed(format!(
-                "ssh could not connect to `{host}` or was refused (exit code 255); see {STDERR_FILE}"
-            )),
-            None if code == Some(255) => End::Lost(format!(
-                "the connection to `{host}` was lost (exit code 255); see {STDERR_FILE}"
-            )),
-            None => End::Exited(match code {
-                Some(code) => {
-                    format!("the remote command exited with code {code}; see {STDERR_FILE}")
+        // When the connection was lost, and the index of its gap.
+        let mut outage: Option<(Instant, usize)> = None;
+        let mut delay = FIRST_RETRY_DELAY;
+        loop {
+            let cursor = self.spool.cursor.clone().filter(|c| usable_cursor(c));
+            let args = ssh_follow_args(host, target, cursor.as_deref())?;
+            let started = Instant::now();
+            let mut connection = match connect(
+                self.options,
+                program,
+                &args,
+                "install the OpenSSH client or give its path with --ssh or [ssh] program",
+                &self.stderr,
+                Some(grace),
+            ) {
+                Ok(connection) => connection,
+                Err(e) => {
+                    if self.journal.connections == 0 {
+                        let _ = std::fs::remove_file(self.options.dir.join(JOURNAL_FILE));
+                    }
+                    return Err(e);
                 }
-                None => format!("ssh ended without an exit code; see {STDERR_FILE}"),
-            }),
-        })
+            };
+            self.journal.connections += 1;
+            self.journal.state = SessionState::Running;
+            // The gap ends with this attempt, unless it turns out it never connected.
+            if let Some((_, i)) = outage {
+                self.journal.gaps[i].until_ms = Some(now_unix_ms());
+            }
+            self.save()?;
+            let end = self.follow(&mut connection)?;
+            let code = connection.status.and_then(|s| s.code());
+            self.journal.exit_code = code;
+            let connected = connection.received > 0 || started.elapsed() >= CONNECTED_AFTER;
+            if let Some((_, i)) = outage
+                && !connected
+            {
+                self.journal.gaps[i].until_ms = None;
+            }
+            if let Some(end) = end {
+                return Ok(end);
+            }
+            if code != Some(255) {
+                return Ok(End::Exited(match code {
+                    Some(code) => {
+                        format!("the remote command exited with code {code}; see {STDERR_FILE}")
+                    }
+                    None => format!("ssh ended without an exit code; see {STDERR_FILE}"),
+                }));
+            }
+            if connected {
+                let lost = format!("the connection to `{host}` was lost (exit code 255)");
+                let detail = match target {
+                    RemoteTarget::File(_) => format!(
+                        "{lost}; the file is followed again from its end: lines written meanwhile are missing (their size is unknown)"
+                    ),
+                    RemoteTarget::Journal { .. }
+                        if self.spool.cursor.as_deref().is_some_and(usable_cursor) =>
+                    {
+                        format!("{lost}; the journal resumes after the last entry received")
+                    }
+                    RemoteTarget::Journal { .. } => format!(
+                        "{lost}; no usable cursor was received: entries logged meanwhile are missing"
+                    ),
+                };
+                let gap = Gap {
+                    kind: GapKind::Disconnected,
+                    offset: self.journal.written,
+                    bytes: 0,
+                    at_ms: now_unix_ms(),
+                    until_ms: None,
+                    detail,
+                };
+                self.spool.break_line(&mut self.journal, gap, false);
+                outage = Some((Instant::now(), self.journal.gaps.len() - 1));
+                delay = FIRST_RETRY_DELAY;
+            }
+            let Some((since, _)) = outage else {
+                return Ok(End::Failed(format!(
+                    "ssh could not connect to `{host}` or was refused (exit code 255); see {STDERR_FILE}"
+                )));
+            };
+            if since.elapsed() >= reconnect_timeout {
+                return Ok(End::Lost(format!(
+                    "the connection to `{host}` was lost and is not back after {} s; see {STDERR_FILE}",
+                    reconnect_timeout.as_secs()
+                )));
+            }
+            self.journal.state = SessionState::Reconnecting;
+            self.save()?;
+            if let Some(end) = self.pause(delay)? {
+                return Ok(end);
+            }
+            delay = (delay * 2).min(MAX_RETRY_DELAY);
+        }
     }
 
     /// Follows a file from its end until the session ends, through truncations and
@@ -1513,7 +1639,6 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
     };
     // The file is opened, or the program resolved, before the session exists.
     let mut host = None;
-    let mut ssh_args = Vec::new();
     let (kind, serial, file, command) = match &options.source {
         LiveSource::Adb {
             serial,
@@ -1555,18 +1680,13 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         LiveSource::Ssh {
             host: name, target, ..
         } => {
-            ssh_args = ssh_follow_args(name, target)?;
+            let ssh_args = ssh_follow_args(name, target, None)?;
             host = Some(name.clone());
             let file = match target {
                 RemoteTarget::File(path) => path.rsplit('/').next().map(str::to_owned),
                 RemoteTarget::Journal { .. } => None,
             };
-            (
-                SourceKind::Ssh,
-                String::new(),
-                file,
-                args("ssh", ssh_args.clone()),
-            )
+            (SourceKind::Ssh, String::new(), file, args("ssh", ssh_args))
         }
     };
     let followed = match &options.source {
@@ -1620,6 +1740,14 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
             last_lines: Vec::new(),
             replay: None,
             sealed: options.sealed.clone(),
+            track_cursor: matches!(
+                &options.source,
+                LiveSource::Ssh {
+                    target: RemoteTarget::Journal { .. },
+                    ..
+                }
+            ),
+            cursor: None,
         },
         started: Instant::now(),
         requests_offset: 0,
@@ -1643,9 +1771,17 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         (LiveSource::Command { args, grace, .. }, _, Some(program)) => {
             s.follow_command(&program, args, *grace)?
         }
-        (LiveSource::Ssh { host, grace, .. }, _, Some(program)) => {
-            s.follow_ssh(&program, host, &ssh_args, *grace)?
-        }
+        (
+            LiveSource::Ssh {
+                host,
+                target,
+                grace,
+                reconnect_timeout,
+                ..
+            },
+            _,
+            Some(program),
+        ) => s.follow_ssh(&program, host, target, *grace, *reconnect_timeout)?,
         (LiveSource::File { .. }, Some(f), _) => {
             s.journal.connections = 1;
             s.follow_file(f)?
@@ -1876,6 +2012,8 @@ mod tests {
             last_lines: Vec::new(),
             replay: None,
             sealed: None,
+            track_cursor: true,
+            cursor: None,
         }
     }
 
@@ -2186,6 +2324,7 @@ mod tests {
         let args = ssh_follow_args(
             "admin@box-1",
             &RemoteTarget::File("/var/log/app 1.log".into()),
+            None,
         )
         .unwrap();
         let args: Vec<String> = args
@@ -2210,6 +2349,7 @@ mod tests {
             &RemoteTarget::Journal {
                 unit: Some("worker@1.service".into()),
             },
+            None,
         )
         .unwrap();
         assert!(journal[10].to_string_lossy().contains(
@@ -2245,11 +2385,46 @@ mod tests {
                 },
             ),
         ] {
-            let result = ssh_follow_args(host, &target);
+            let result = ssh_follow_args(host, &target, None);
             assert!(
                 matches!(result, Err(Error::InvalidQuery(_))),
                 "{host} {target:?}: {result:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_reconnected_journal_resumes_after_the_last_cursor_taken() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut sp = spool(dir.path());
+        let mut j = journal(1 << 20, 4 << 20);
+        let entry =
+            |i: u32| format!("{{\"MESSAGE\":\"job {i}\",\"__CURSOR\":\"s=1a;i={i:x};b=2b\"}}\n");
+        let text = format!("{}{}", entry(1), entry(2));
+        // The third entry is cut: its cursor is not taken until its line ends.
+        let cut = format!("{text}{}", &entry(3)[..20]);
+        sp.push(&mut j, cut.as_bytes(), 1).unwrap();
+        assert_eq!(sp.cursor.as_deref(), Some("s=1a;i=2;b=2b"));
+
+        let args = ssh_follow_args(
+            "box",
+            &RemoteTarget::Journal { unit: None },
+            sp.cursor.as_deref(),
+        )
+        .unwrap();
+        assert!(
+            args[10].to_string_lossy().contains(
+                "journalctl --follow --output=json --after-cursor=\"s=1a;i=2;b=2b\" --quiet &"
+            ),
+            "{args:?}"
+        );
+        // A cursor in another format is never sent to the remote shell.
+        let odd = ssh_follow_args(
+            "box",
+            &RemoteTarget::Journal { unit: None },
+            Some("s=1a;i=2 $(id)"),
+        );
+        assert!(matches!(odd, Err(Error::InvalidQuery(_))), "{odd:?}");
+        assert_eq!(journal_cursor(b"{\"MESSAGE\":\"no cursor\"}\n"), None);
     }
 }

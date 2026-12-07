@@ -142,7 +142,8 @@ pub enum LiveAction {
     Run(Box<JobArgs>),
     /// Follows a file or the journal of a remote host through the system `ssh` (key or agent
     /// authentication, `BatchMode=yes`, fixed remote commands) into a segmented, rotating
-    /// spool until stopped; a stop ends the remote command too.
+    /// spool until stopped; a stop ends the remote command too, and a lost connection is
+    /// retried.
     Ssh(Box<SshArgs>),
     #[command(flatten)]
     Session(SessionAction),
@@ -232,6 +233,10 @@ pub struct SshArgs {
     /// from PATH).
     #[arg(long)]
     pub ssh: Option<PathBuf>,
+    /// How long a lost connection is retried (`30s`, `10m`); a file is then followed again
+    /// from its end, the journal after the last entry received.
+    #[arg(long, default_value = "5m")]
+    pub reconnect_timeout: String,
     #[command(flatten)]
     pub spool: SpoolArgs,
 }
@@ -612,7 +617,9 @@ pub fn run_live_follow(action: &LiveAction, cancel: &CancelToken) -> Result<(Str
                 },
             };
             // Refused before a session or a connection exists.
-            live::ssh_follow_args(&args.host, &target)?;
+            live::ssh_follow_args(&args.host, &target, None)?;
+            let reconnect_timeout =
+                Duration::from_millis(parse_duration_ms(&args.reconnect_timeout)?);
             let format = match target {
                 RemoteTarget::File(_) => args.format.clone(),
                 RemoteTarget::Journal { .. } => Some("journald".into()),
@@ -627,6 +634,7 @@ pub fn run_live_follow(action: &LiveAction, cancel: &CancelToken) -> Result<(Str
                 host: args.host.clone(),
                 target,
                 grace: Duration::from_millis(config.capture.grace_ms),
+                reconnect_timeout,
             };
             run_session_follow(source, format, &args.spool, conditions, cancel)
         }

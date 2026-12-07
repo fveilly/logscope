@@ -1,7 +1,9 @@
-//! M12.1 item 2 through the binaries: `logscope live ssh` with `fake-ssh` (fixed options and
-//! the exact remote script, a remote file and journal, a stop that ends the remote command, a
-//! refused or lost connection, a remote command that exits, and arguments refused before any
-//! connection). On Unix, the real remote script also runs through `sh` and `tail`.
+//! M12.1 items 2 and 3 through the binaries: `logscope live ssh` with `fake-ssh` (fixed
+//! options and the exact remote script, a remote file and journal, a stop that ends the
+//! remote command, a refused connection, a remote command that exits, arguments refused
+//! before any connection, and lost connections: the journal resumed after its last cursor
+//! without a duplicate, a file followed again from its end, a host that does not come back).
+//! On Unix, the real remote script also runs through `sh` and `tail`.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -126,6 +128,15 @@ impl Env {
             assert!(Instant::now() < deadline, "{status}");
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    /// How many times `fake-ssh` logged `line`.
+    fn logged(&self, line: &str) -> usize {
+        std::fs::read_to_string(&self.argv)
+            .unwrap_or_default()
+            .lines()
+            .filter(|l| *l == line)
+            .count()
     }
 
     /// Waits until `fake-ssh` logged `line`.
@@ -306,17 +317,29 @@ fn refused_lost_and_ended_connections_end_the_session() {
         "{journal}"
     );
 
-    let (code, journal) = env.run(&args, &[("FAKE_SSH_DROP_AFTER", "3")]);
+    // Lost after 3 entries, then refused until the reconnection timeout.
+    // Calls are counted from this run.
+    std::fs::remove_file(&env.argv).unwrap();
+    let mut lost = args.to_vec();
+    lost.extend(["--reconnect-timeout", "2s"]);
+    let (code, journal) = env.run(
+        &lost,
+        &[("FAKE_SSH_DROP_AFTER", "3"), ("FAKE_SSH_REFUSE_FROM", "2")],
+    );
     assert_eq!(code, 1);
     assert_eq!(journal["state"], "device_lost", "{journal}");
     assert!(
         journal["end_reason"]
             .as_str()
             .unwrap()
-            .contains("connection to `box` was lost"),
+            .contains("connection to `box` was lost and is not back after 2 s"),
         "{journal}"
     );
     assert_eq!(env.kept(&journal).lines().count(), 3);
+    assert!(journal["connections"].as_u64().unwrap() >= 2, "{journal}");
+    let gap = &journal["gaps"][0];
+    assert_eq!(gap["kind"], "disconnected", "{journal}");
+    assert!(gap["until_ms"].is_null(), "never reconnected: {journal}");
 
     let (code, journal) = env.run(&args, &[("FAKE_SSH_EXIT_AFTER", "3")]);
     assert_eq!(code, 1, "the remote command's code");
@@ -408,4 +431,131 @@ fn the_remote_script_ends_tail_on_stop() {
             );
         }
     }
+}
+
+#[test]
+fn a_lost_journal_resumes_after_its_last_entry() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    // Lost after 8 entries; the first attempt to reconnect is refused; lost again after 8
+    // more; then the last 4 entries.
+    let (child, session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "box",
+            "--journal",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[("FAKE_SSH_DROP_AFTER", "8"), ("FAKE_SSH_REFUSE", "2")],
+    );
+    let status = env.wait_status(&session, |s| {
+        s["state"] == "running" && env.kept(s).lines().count() == 20
+    });
+    // Each entry once, in order.
+    for (i, line) in env.kept(&status).lines().enumerate() {
+        assert!(
+            line.contains(&format!("\"__CURSOR\":\"s=1a2b;i={i:x};b=3c\"")),
+            "{i}: {line}"
+        );
+    }
+    assert_eq!(status["connections"], 4, "{status}");
+    let gaps = status["gaps"].as_array().unwrap();
+    assert_eq!(gaps.len(), 2, "{status}");
+    for gap in gaps {
+        assert_eq!(gap["kind"], "disconnected", "{status}");
+        assert!(gap["until_ms"].is_i64(), "{status}");
+        assert!(
+            gap["detail"]
+                .as_str()
+                .unwrap()
+                .contains("the journal resumes after the last entry received"),
+            "{status}"
+        );
+    }
+    let calls: Vec<String> = std::fs::read_to_string(&env.argv)
+        .unwrap()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    assert!(calls[0].contains("--since=now"), "{calls:?}");
+    assert!(
+        calls[2].contains("--after-cursor=\"s=1a2b;i=7;b=3c\""),
+        "{calls:?}"
+    );
+    assert!(
+        calls[3].contains("--after-cursor=\"s=1a2b;i=f;b=3c\""),
+        "{calls:?}"
+    );
+
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    let out = child.wait_with_output().unwrap();
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(
+        json_of(&String::from_utf8_lossy(&out.stdout))["state"],
+        "stopped"
+    );
+}
+
+#[test]
+fn a_lost_file_is_followed_again_from_its_end() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    let dir = env.project.join("remote/var/log");
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("app.log");
+    std::fs::write(&log, "").unwrap();
+    let (child, session) = env.start(
+        &[
+            "live",
+            "ssh",
+            "box",
+            "--file",
+            "/var/log/app.log",
+            "--ssh",
+            &ssh,
+            "--duration",
+            "60s",
+            "--json",
+        ],
+        &[("FAKE_SSH_DROP_AFTER", "4")],
+    );
+    env.wait_logged("opened");
+    let first = logcat_lines(0, 4);
+    append(&log, &first);
+    // The connection is lost after these lines; the file is opened again at its end.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while env.logged("opened") < 2 {
+        assert!(Instant::now() < deadline, "not reconnected");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let second = logcat_lines(10, 3);
+    append(&log, &second);
+    let status = env.wait_status(&session, |s| s["written"] == first.len() + second.len());
+    assert_eq!(env.kept(&status), format!("{first}{second}"));
+    assert_eq!(status["state"], "running", "{status}");
+    let gap = &status["gaps"][0];
+    assert_eq!(gap["kind"], "disconnected", "{status}");
+    assert_eq!(gap["offset"], first.len(), "{status}");
+    assert!(gap["until_ms"].is_i64(), "{status}");
+    assert!(
+        gap["detail"]
+            .as_str()
+            .unwrap()
+            .contains("followed again from its end"),
+        "{status}"
+    );
+
+    let (code, _) = env.logscope(&["live", "stop", &session]);
+    assert_eq!(code, 0);
+    assert_eq!(child.wait_with_output().unwrap().status.code(), Some(0));
 }

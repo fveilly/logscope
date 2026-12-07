@@ -136,7 +136,8 @@ logscope live mark live_5b0e9d2c7a134f86 "load test start"
 logscope live stop live_5b0e9d2c7a134f86
 
 # Follow a file or the journal of a remote host through the system ssh (key or agent
-# authentication, host already known; fixed remote commands, a stop ends them too).
+# authentication, host already known; fixed remote commands, a stop ends them too). A lost
+# connection is retried for --reconnect-timeout (5m); the journal resumes after its last entry.
 logscope live ssh web-1 --file /var/log/nginx/error.log
 logscope live ssh admin@db-1 --journal --unit postgresql.service
 logscope captures list

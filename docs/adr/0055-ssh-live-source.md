@@ -97,9 +97,22 @@ The journal records the source kind `ssh`, the host as typed (`host`), the remot
 - **End states:**
   - a stop, `--duration` or Ctrl-C closes stdin, waits up to `[capture] grace_ms` for `ssh` to exit, then kills `ssh`. The session is `stopped`, with the code `ssh` returned (143 when the watchdog ended the remote command);
   - code 255 before any output is `failed` (refused, unknown host, authentication);
-  - code 255 after some output is `device_lost`, the state of a lost source; reconnection is the next item;
+  - code 255 after some output is `device_lost`, the state of a lost source (since the third item: once reconnection gives up);
   - any other code is `exited`, and the CLI exits with it.
 - Checked with the system client (OpenSSH for Windows 9.5p2) against an unresolvable host: the options are accepted and the session ends `failed` with code 255 and `ssh`'s message in `stderr.log`.
+
+### Reconnection (third M12.1 item, 2026-12-07)
+
+- **Connected or not:** an `ssh` that delivered output, or ran at least 15 seconds (past `ConnectTimeout`, which covers the connection and the key exchange), was connected.
+  - Code 255 from an `ssh` that never connected, at the first attempt, fails the session (`failed`).
+  - Code 255 from a connected `ssh` opens a `disconnected` gap at the current position, drops the partial line, and sets the state to `reconnecting`.
+- **Retries:** `ssh` is started again after 1, 2, 4, 8 and then every 15 seconds, while stop requests, markers, the duration and cancellation are still served. After `--reconnect-timeout` (5 minutes by default) without a connection, the session ends as `device_lost`.
+- **The gap's end:** an attempt sets the gap's `until_ms` when it starts, and clears it again if it never connected. A gap that never ends keeps `until_ms` empty.
+- **Journal:** LogScope keeps the `__CURSOR` of the last whole entry written. `journalctl` prints `__CURSOR` in its JSON output (`--output-fields` in journalctl(1): it is "always printed"), and `--after-cursor` starts "after the location specified by the passed cursor". The next attempt uses `--after-cursor="CURSOR"` in place of `--since=now`, so no entry is repeated and none is lost while the remote journal keeps it.
+  - The manual says that "the format of the cursor is private and subject to change". A cursor with characters outside letters, digits, `=` and `;` is never sent: the attempt then starts `--since=now`, and the gap says that entries logged meanwhile are missing.
+  - The manual does not describe `--after-cursor` together with `--follow`; this is checked with `fake-ssh` only, and on a real host as part of the M12.1 acceptance.
+- **File:** the next attempt runs the same `tail -F -n 0`, from the file's end. The gap says that lines written meanwhile are missing, with an unknown size.
+- **Stop:** unchanged from the second item. The stdin watchdog ends the remote command on every stop, without a terminal or a remote process id. The Unix test with the real script checks that no process still follows the file after a stop.
 
 ## Consequences
 

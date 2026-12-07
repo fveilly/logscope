@@ -2,7 +2,7 @@
 //!
 //! This crate depends on no concrete format and no storage (ADR-0001). It defines the
 //! contracts shared by ingestion, formats, the registry and the adapters.
-//! References: spec `docs/LogScope-Technical-Design-v0.3.md` section 4, ADR-0002 and ADR-0003.
+//! References: spec `docs/LogScope-Technical-Design-v0.4.md` section 4, ADR-0002 and ADR-0003.
 
 pub mod cancel;
 pub mod error;

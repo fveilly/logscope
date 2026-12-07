@@ -1,5 +1,7 @@
 # LogScope — Technical specification and implementation plan
 
+> **Superseded on 2026-12-07 by [v0.4](LogScope-Technical-Design-v0.4.md).** This file is kept as the v0.3 record and is no longer updated: checklists, status notes and new milestones continue in v0.4.
+
 **Version:** 0.3 — post-review revision (identity, storage, registry, budget, platforms)  
 **Status:** to be validated before implementation  
 **Initial target:** Claude Code + Android/ADB logs + outputs of the commands Claude runs  

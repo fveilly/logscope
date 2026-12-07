@@ -74,7 +74,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 
 - Status: Proposed | Accepted | Superseded by ADR-XXXX
 - Date: YYYY-MM-DD
-- Spec: relevant sections of docs/LogScope-Technical-Design-v0.3.md
+- Spec: relevant sections of docs/LogScope-Technical-Design-v0.4.md
 
 ## Context
 ## Decision

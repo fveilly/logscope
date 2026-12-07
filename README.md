@@ -135,7 +135,7 @@ See the [changelog](CHANGELOG.md).
 - [Extending](docs/extending.md): formats, profiles, redaction rules, remote sources.
 - [API and versions](docs/api.md): the CLI JSON, the MCP tools and the compatibility rules.
 - [Compatibility](docs/compatibility.md): platforms, Claude Code versions validated and how to validate one.
-- [Benchmarks](docs/benchmarks.md), [design specification](docs/LogScope-Technical-Design-v0.3.md) and [decision records](docs/adr/README.md).
+- [Benchmarks](docs/benchmarks.md), [design specification](docs/LogScope-Technical-Design-v0.4.md) and [decision records](docs/adr/README.md).
 - [Development](docs/development.md): build, tests, golden fixtures, corpus.
 
 ## Development

@@ -190,11 +190,17 @@ mod acl {
                 )
             };
             assert_ne!(ok, 0, "{}", io::Error::last_os_error());
+            to_sddl(buffer.as_mut_ptr().cast())
+        }
+
+        /// The DACL of a valid descriptor in SDDL form, as Windows writes it: well-known
+        /// SIDs become aliases (`LA` for the built-in Administrator, as on CI runners).
+        fn to_sddl(descriptor: PSECURITY_DESCRIPTOR) -> String {
             let mut text: PWSTR = null_mut();
-            // SAFETY: `buffer` holds a valid descriptor; `text` is freed with LocalFree.
+            // SAFETY: `descriptor` is valid; `text` is freed with LocalFree.
             let ok = unsafe {
                 ConvertSecurityDescriptorToStringSecurityDescriptorW(
-                    buffer.as_mut_ptr().cast(),
+                    descriptor,
                     SDDL_REVISION_1,
                     DACL_SECURITY_INFORMATION,
                     &mut text,
@@ -211,6 +217,26 @@ mod acl {
             }
         }
 
+        /// `sddl` as Windows writes it back, so that a SID with an alias compares equal.
+        fn normalized(sddl: &str) -> String {
+            let text = wide(OsStr::new(sddl));
+            let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+            // SAFETY: `text` is NUL-terminated; `descriptor` is freed below with LocalFree.
+            let ok = unsafe {
+                ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                    text.as_ptr(),
+                    SDDL_REVISION_1,
+                    &mut descriptor,
+                    null_mut(),
+                )
+            };
+            assert_ne!(ok, 0, "{}", io::Error::last_os_error());
+            let s = to_sddl(descriptor);
+            // SAFETY: allocated by the conversion above, freed exactly once.
+            unsafe { LocalFree(descriptor) };
+            s
+        }
+
         #[test]
         fn a_private_directory_grants_only_the_user_and_system() {
             let root = tempfile::tempdir().unwrap();
@@ -219,7 +245,7 @@ mod acl {
             let sid = user_sid().unwrap();
             assert_eq!(
                 dacl(&dir),
-                format!("D:P(A;OICI;FA;;;{sid})(A;OICI;FA;;;SY)")
+                normalized(&format!("D:P(A;OICI;FA;;;{sid})(A;OICI;FA;;;SY)"))
             );
             // What it holds gets the same two entries (whether marked inherited or not).
             let inner = dir.join("index");

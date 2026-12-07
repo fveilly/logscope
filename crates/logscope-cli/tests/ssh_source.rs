@@ -5,14 +5,18 @@
 //! without a duplicate, a file followed again from its end, a host that does not come back).
 //! Item 4: the host's clock probed once, recorded in the conditions, and used by `merge`.
 //! Item 5: a source declared in the user configuration, started by its name.
+//! Item 6: the opt-in `source_live` MCP tool, which starts declared sources by name only.
 //! On Unix, the real remote script also runs through `sh` and `tail`.
+
+mod common;
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use common::McpChild;
+use serde_json::{Value, json};
 
 const PROBE: &str = "sh -c 'date -u +%s.%N; read x; date -u +%s.%N; date +%z'";
 const OPTIONS: &str = "-T\t-o\tBatchMode=yes\t-o\tConnectTimeout=10\t-o\tServerAliveInterval=15\t-o\tServerAliveCountMax=3";
@@ -712,4 +716,156 @@ fn a_named_source_starts_from_the_user_configuration() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("declared: api, worker"), "{stderr}");
     assert_eq!(std::fs::read_to_string(&env.argv).unwrap(), calls);
+}
+
+fn mcp_tool_names(server: &mut McpChild) -> Vec<String> {
+    server.send(&json!({"jsonrpc": "2.0", "id": 7, "method": "tools/list"}));
+    server.response(7)["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// `source_live` is listed only when the user enables it, starts a declared source by its
+/// name and never takes a host, a path or a program from the client.
+#[test]
+fn mcp_starts_named_sources_only() {
+    let Some(ssh) = fixture("fake-ssh") else {
+        return;
+    };
+    let env = Env::new();
+    std::fs::create_dir_all(&env.home).unwrap();
+    let sources = "[[live.sources]]\nname = \"api\"\nssh = \"admin@box-1\"\nfile = \"/var/log/app/app.log\"\nformat = \"logcat\"\n\n[[live.sources]]\nname = \"worker\"\nssh = \"box\"\njournal = true\n";
+    let config = env.home.join("config.toml");
+    std::fs::write(&config, sources).unwrap();
+    let root = env.project.join("remote");
+    let vars = [
+        ("FAKE_SSH_LOG", env.argv.as_os_str()),
+        ("FAKE_SSH_ROOT", root.as_os_str()),
+    ];
+    // Declared sources alone do not list the tool.
+    let mut server = McpChild::spawn_env(Some(&env.project), Some(&env.home), Some(&config), &vars);
+    server.initialize();
+    assert!(!mcp_tool_names(&mut server).contains(&"source_live".to_owned()));
+    assert!(server.close().success());
+
+    std::fs::write(
+        &config,
+        format!(
+            "[ssh]\nprogram = '{ssh}'\n\n[live]\nmcp_tool = true\nmax_duration_secs = 120\n\n{sources}"
+        ),
+    )
+    .unwrap();
+    let dir = root.join("var/log/app");
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("app.log");
+    std::fs::write(&log, "").unwrap();
+    let mut server = McpChild::spawn_env(Some(&env.project), Some(&env.home), Some(&config), &vars);
+    let init = server.initialize();
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("source_live")
+    );
+    assert!(mcp_tool_names(&mut server).contains(&"source_live".to_owned()));
+    let (open, _) = server.ok("open_investigation", json!({"sources": []}));
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+
+    // The client cannot name a host, a path or a program, and only declared names start.
+    for extra in [
+        json!({"host": "evil"}),
+        json!({"file": "/etc/shadow"}),
+        json!({"program": "sh"}),
+    ] {
+        let mut args = json!({"investigation_id": inv, "action": "start", "source": "api"});
+        args.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let (is_error, text, _) = server.call("source_live", args);
+        assert!(is_error, "{text}");
+    }
+    assert_eq!(
+        server.err(
+            "source_live",
+            json!({"investigation_id": inv, "action": "start", "source": "nope"})
+        ),
+        "NOT_FOUND"
+    );
+    assert!(
+        !env.argv.exists(),
+        "ssh ran before a declared source was named"
+    );
+
+    let (listed, _) = server.ok(
+        "source_live",
+        json!({"investigation_id": inv, "action": "sources"}),
+    );
+    assert_eq!(
+        listed["data"],
+        json!([{"name": "api", "kind": "file"}, {"name": "worker", "kind": "journal"}]),
+        "{listed}"
+    );
+
+    let (started, _) = server.ok(
+        "source_live",
+        json!({"investigation_id": inv, "action": "start", "source": "api", "duration_secs": 999}),
+    );
+    assert_eq!(started["duration_secs"], 120, "{started}");
+    assert!(started["warnings"][0].as_str().unwrap().contains("capped"));
+    let session = started["data"][0]["session"].as_str().unwrap().to_owned();
+    env.wait_logged("opened");
+    let lines = logcat_lines(0, 4);
+    append(&log, &lines);
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let (status, _) = server.ok(
+            "source_live",
+            json!({"investigation_id": inv, "action": "status", "session": session}),
+        );
+        if status["data"][0]["written"] == lines.len() {
+            assert_eq!(status["data"][0]["source"], "ssh", "{status}");
+            break;
+        }
+        assert!(Instant::now() < deadline, "{status}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let (marked, _) = server.ok(
+        "source_live",
+        json!({"investigation_id": inv, "action": "mark", "session": session, "label": "tap play"}),
+    );
+    assert_eq!(
+        marked["data"][0]["markers"][0]["label"], "tap play",
+        "{marked}"
+    );
+
+    let (snapshot, _) = server.ok(
+        "source_live",
+        json!({"investigation_id": inv, "action": "snapshot", "session": session}),
+    );
+    assert_eq!(snapshot["conditions"]["live_source"], "api", "{snapshot}");
+    assert!(snapshot.get("serial").is_none(), "{snapshot}");
+    let segment = snapshot["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["kind"] == "segment")
+        .unwrap()
+        .clone();
+    assert_eq!(segment["events"], 4, "{snapshot}");
+
+    let (stopped, _) = server.ok(
+        "source_live",
+        json!({"investigation_id": inv, "action": "stop", "session": session}),
+    );
+    assert_eq!(stopped["data"][0]["state"], "stopped", "{stopped}");
+    assert!(server.close().success());
+    let follow = format!(
+        "{OPTIONS}\tadmin@box-1\t{}",
+        script("tail -F -n 0 -- \"/var/log/app/app.log\"")
+    );
+    let calls = std::fs::read_to_string(&env.argv).unwrap();
+    assert!(calls.lines().any(|l| l == follow), "{calls}");
 }

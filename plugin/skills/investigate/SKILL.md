@@ -16,6 +16,8 @@ For verbose diagnostic commands (test suites, builds, `adb logcat -d`), run `log
 
 If `adb_live` is available and the user wants to reproduce an Android issue: open an empty investigation, `devices`, `start` (with the user's `serial` when several are attached), `mark` each reproduction step the user reports, then `snapshot` to attach the frozen segments as sources (labels s1, s2...) and investigate them as above; markers come as event ids for `timeline` anchors. Read the snapshot's gaps (`rotated`, `backpressure`, `disconnected`) before concluding that something did not happen. `stop` the session when the reproduction is over. Never start a session the user did not ask for.
 
+If `source_live` is available and the user wants to watch a remote host's logs during a reproduction: `sources` lists the names the user declared; `start` the one the user means, then `mark`, `snapshot`, read the gaps and `stop` as with `adb_live`. Only declared names can be started. Never start a session the user did not ask for.
+
 If the user asks to observe a long-running command (a server) during a reproduction, start exactly that command as a job with Bash in the background: `logscope live run -- PROGRAM ARGS`. Read the job id (`live_...`) from its first stderr line. Then use `logscope live mark ID "step"` for each step, `logscope live snapshot ID` to freeze it (its segments `live_ID/snap-NNNN/seg-NNNNNN.log` are sources), and `logscope live stop ID` when done, which also stops its descendants. Never start a job the user did not ask for.
 
 When done, `close_investigation` releases its resources; its id can still be resumed later with `open_investigation`.

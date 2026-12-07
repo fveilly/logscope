@@ -30,7 +30,7 @@ use rmcp::{
 pub use state::{Config, ServerState};
 pub use tools::{
     AdbLiveParams, CapturesParams, CloseParams, EvidenceParams, InspectParams, OpenParams,
-    RankParams, SearchParams, SourceParam, TimelineParams,
+    RankParams, SearchParams, SourceLiveParams, SourceParam, TimelineParams,
 };
 
 /// Name announced by the server during MCP initialisation.
@@ -53,6 +53,9 @@ Do not read or dump the raw log files directly.";
 /// Added to the instructions when the user enabled `adb_live`.
 const LIVE_INSTRUCTIONS: &str = " adb_live (enabled by the user) follows an Android device's logs during a reproduction: devices, start (the device needs a serial when several are attached), mark the steps, stop, then snapshot to attach the frozen segments as sources; gaps in the capture are listed, never guessed. It runs no other device command.";
 
+/// Added to the instructions when the user enabled `source_live`.
+const SOURCE_INSTRUCTIONS: &str = " source_live (enabled by the user) follows the remote logs the user declared as named sources: sources lists them, start one by its name, mark the steps, stop, then snapshot to attach the frozen segments as sources. It never takes a host, a path or a command.";
+
 /// LogScope MCP server.
 #[derive(Clone)]
 pub struct LogScopeServer {
@@ -68,6 +71,9 @@ impl LogScopeServer {
         // Opt-in (spec section 13.4): listed only when the user configuration enables it.
         if !logscope_core::config::current().adb.mcp_tool {
             tool_router.remove_route("adb_live");
+        }
+        if !logscope_core::config::current().live.mcp_tool {
+            tool_router.remove_route("source_live");
         }
         Self {
             tool_router,
@@ -253,6 +259,23 @@ impl LogScopeServer {
     }
 
     #[tool(
+        description = "Live remote logs during a reproduction, from the named sources the user declared, enabled by the user: sources (declared names and kinds), start (follow one source by its name into a rotating spool, for at most the configured duration; returns a session id), status, mark (record a reproduction step), stop, snapshot (freeze the session and attach its segments to the investigation as sources, listing segments, gaps in the capture and markers as event ids). Never takes a host, a path or a command."
+    )]
+    async fn source_live(
+        &self,
+        Parameters(params): Parameters<SourceLiveParams>,
+        ctx: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        let ct = ctx.ct.clone();
+        self.run(
+            "source_live",
+            async move { ct.cancelled().await },
+            move |state, cancel| tools::source_live(state, params, cancel),
+        )
+        .await
+    }
+
+    #[tool(
         description = "Read the exact original lines of up to 20 events (ids from search_events) with surrounding context lines. Bounded and redacted; results follow the request order."
     )]
     async fn read_evidence(
@@ -275,10 +298,15 @@ impl ServerHandler for LogScopeServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new(SERVER_NAME, self.version.clone()))
-            .with_instructions(if self.tool_router.has_route("adb_live") {
-                format!("{INSTRUCTIONS}{LIVE_INSTRUCTIONS}")
-            } else {
-                INSTRUCTIONS.to_owned()
+            .with_instructions({
+                let mut text = INSTRUCTIONS.to_owned();
+                if self.tool_router.has_route("adb_live") {
+                    text.push_str(LIVE_INSTRUCTIONS);
+                }
+                if self.tool_router.has_route("source_live") {
+                    text.push_str(SOURCE_INSTRUCTIONS);
+                }
+                text
             })
     }
 }

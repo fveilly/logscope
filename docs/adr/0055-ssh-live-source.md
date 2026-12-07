@@ -134,6 +134,13 @@ The journal records the source kind `ssh`, the host as typed (`host`), the remot
 - **Never from the project:** the entries are read only from the user configuration (`LOGSCOPE_CONFIG` or the default location). A repository cannot declare a host or a path that LogScope would connect to; no `.logscope/` file is read for them.
 - **Unknown names:** the error lists the declared names (or says none is declared) and no `ssh` is started.
 
+### MCP start of named sources (sixth M12.1 item, 2026-12-07)
+
+- **Opt-in:** the `source_live` MCP tool is listed only when the user configuration sets `[live] mcp_tool = true`, as `adb_live` needs `[adb] mcp_tool` (ADR-0051). Declared sources alone do not list it. An assistant cannot enable it: the user configuration is never read from the project.
+- **Names only:** the actions are `sources` (the declared names and their kind, `file` or `journal`; no host or path), `start` (a declared name), `status`, `mark`, `stop` and `snapshot`. The parameters are closed: a host, a path, a unit, a format or a program given by the client is refused, and an undeclared name is `NOT_FOUND` before any `ssh` runs. The `ssh` program comes from `[ssh] program` or PATH, as for the CLI.
+- **Bounds:** a session lasts at most `[live] max_duration_secs` (3600 by default, 60 to 86400; a longer request is capped with a warning) and keeps at most `[live] max_bytes` (256 MiB, at least 32 MiB). A lost connection is retried for 5 minutes. As for `adb_live`, one session started by the server runs at a time, and it is stopped when the server exits.
+- **Shared session actions:** `status`, `mark`, `stop` and `snapshot` are the same code in both tools. The status of an SSH session shows its `host:path` target through the redaction rules, like log text; a snapshot gives a `serial` only for ADB sessions.
+
 ## Consequences
 
 - No new dependency and no network code in LogScope.

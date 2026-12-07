@@ -282,6 +282,9 @@ pub fn capabilities() -> Value {
     if logscope_core::config::current().adb.mcp_tool {
         tools.push("adb_live");
     }
+    if logscope_core::config::current().live.mcp_tool {
+        tools.push("source_live");
+    }
     json!({
         "tools": tools,
         "inspect_views": ["overview", "components", "patterns", "activity", "anomalies", "related", "compare", "source", "session"],
@@ -340,6 +343,45 @@ pub struct AdbLiveParams {
     pub label: Option<String>,
     /// start: stop after this many seconds (default and maximum: the user's
     /// `[adb] max_duration_secs`).
+    #[serde(default)]
+    pub duration_secs: Option<u64>,
+    /// start: more conditions recorded with the session (`build=1.3.0`), at most 10.
+    #[serde(default)]
+    pub conditions: Vec<String>,
+    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    #[serde(default)]
+    pub max_tokens: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceLiveAction {
+    Sources,
+    Start,
+    Status,
+    Mark,
+    Stop,
+    Snapshot,
+}
+
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceLiveParams {
+    pub investigation_id: String,
+    /// sources: the sources the user declared; start: follow one; status, mark, stop and
+    /// snapshot: of `session`. snapshot attaches the frozen segments to the investigation.
+    pub action: SourceLiveAction,
+    /// start: name of a declared source (from sources).
+    #[serde(default)]
+    pub source: Option<String>,
+    /// Session id (`live_...`, returned by start), for status, mark, stop and snapshot.
+    #[serde(default)]
+    pub session: Option<String>,
+    /// mark: label of the step (`tap play`), at most 200 bytes.
+    #[serde(default)]
+    pub label: Option<String>,
+    /// start: stop after this many seconds (default and maximum: the user's
+    /// `[live] max_duration_secs`).
     #[serde(default)]
     pub duration_secs: Option<u64>,
     /// start: more conditions recorded with the session (`build=1.3.0`), at most 10.
@@ -2444,7 +2486,12 @@ fn live_status(dir: &Path, redactions: &mut Redactions) -> Result<Value> {
         "end_reason": journal.end_reason,
         "exit_code": journal.exit_code,
         "source": journal.source,
-        "target": journal.target(),
+        // A remote target names the user's host and path: redacted like log text.
+        "target": if journal.source == live::SourceKind::Ssh {
+            redactions.clean(&journal.target())
+        } else {
+            journal.target()
+        },
         "started_at_ms": journal.started_at_ms,
         "connections": journal.connections,
         "received": journal.received,
@@ -2474,6 +2521,136 @@ fn wait_journal(
     Ok(())
 }
 
+/// What `adb_live` and `source_live` share: status, mark, stop and snapshot of a live session.
+#[allow(clippy::too_many_arguments)]
+fn live_session_action(
+    state: &ServerState,
+    investigation_id: &str,
+    investigation: &InvestigationId,
+    action: LiveAction,
+    live_id: Option<&str>,
+    label: Option<&str>,
+    cancel: &CancelToken,
+    e: &mut Map<String, Value>,
+    warnings: &mut Vec<String>,
+    redactions: &mut Redactions,
+) -> Result<Vec<Value>> {
+    let state_dir = &state.config.state_dir;
+    let live_id = live_id.ok_or_else(|| {
+        Error::InvalidQuery("give `session` (live_..., returned by start)".into())
+    })?;
+    let dir = session_dir(state_dir, live_id)?;
+    let mut items = Vec::new();
+    match action {
+        LiveAction::Mark | LiveAction::Stop => {
+            let (journal, interrupted) = live::read_journal(&dir)?;
+            if !is_running(&journal, interrupted) {
+                return Err(Error::Conflict(format!(
+                    "session {live_id} is {}",
+                    state_name(journal.state, interrupted)
+                )));
+            }
+            if let LiveAction::Mark = action {
+                let label = label.unwrap_or("").trim();
+                if label.is_empty() || label.len() > 200 {
+                    return Err(Error::InvalidQuery(
+                        "mark needs a label of 1 to 200 bytes".into(),
+                    ));
+                }
+                let before = journal.markers.len();
+                live::request(
+                    &dir,
+                    &json!({"mark": label, "time_ms": logscope_process::now_unix_ms()}),
+                )?;
+                wait_journal(&dir, cancel, |j, i| {
+                    j.markers.len() > before || !is_running(j, i)
+                })?;
+            } else {
+                live::request(&dir, &json!({"stop": true}))?;
+                wait_journal(&dir, cancel, |j, i| !is_running(j, i))?;
+            }
+            items.push(live_status(&dir, redactions)?);
+        }
+        LiveAction::Snapshot => {
+            let (frozen, snap_dir) = live::freeze(&dir)?;
+            let request = SourceRequest {
+                format: frozen.segment_format(),
+                options: BTreeMap::new(),
+            };
+            let summary = summarise(frozen, &snap_dir, redactions, |path| {
+                let loaded = state.open_source(path, &request, String::new(), cancel)?;
+                state.attach(investigation, &loaded, &request)?;
+                Ok(loaded.opened)
+            })?;
+            // Rebuild the session so that the frozen segments get their labels.
+            state.forget(investigation);
+            let (rebuilt, more) = state.session(investigation_id, cancel)?;
+            warnings.extend(more);
+            items = summary.items;
+            for item in &mut items {
+                let label = rebuilt
+                    .sources
+                    .iter()
+                    .find(|s| item["kind"] == "segment" && item["source"] == s.display.as_str())
+                    .map(|s| s.label.clone());
+                if let Some(label) = label {
+                    item["label"] = json!(label);
+                }
+            }
+            let frozen = &summary.frozen;
+            e.insert("session".into(), json!(frozen.session));
+            e.insert("snapshot".into(), json!(frozen.name));
+            e.insert(
+                "state".into(),
+                json!(state_name(frozen.state, frozen.interrupted)),
+            );
+            if frozen.source == live::SourceKind::Adb {
+                e.insert("serial".into(), json!(frozen.serial));
+            }
+            e.insert(
+                "conditions".into(),
+                json!(crate::captures::redacted_conditions(
+                    &frozen.conditions,
+                    redactions
+                )),
+            );
+            e.insert("written".into(), json!(frozen.written));
+            e.insert("kept_bytes".into(), json!(summary.kept));
+            e.insert("missing_bytes".into(), json!(summary.missing));
+            e.insert("disconnections".into(), json!(summary.disconnections));
+        }
+        LiveAction::Status | LiveAction::Devices | LiveAction::Start => {
+            items.push(live_status(&dir, redactions)?);
+        }
+    }
+    Ok(items)
+}
+
+/// Checks the duration and the conditions of a session started from the MCP server.
+fn live_start_limits(
+    duration_secs: Option<u64>,
+    max: u64,
+    section: &str,
+    conditions: &[String],
+    warnings: &mut Vec<String>,
+) -> Result<u64> {
+    let secs = duration_secs.unwrap_or(max);
+    if secs == 0 {
+        return Err(Error::InvalidQuery("duration_secs must be positive".into()));
+    }
+    if secs > max {
+        warnings.push(format!(
+            "duration capped at {max} s by the user's [{section}] max_duration_secs"
+        ));
+    }
+    if conditions.len() > 10 {
+        return Err(Error::InvalidQuery("at most 10 conditions".into()));
+    }
+    // The client's conditions are checked before anything is started.
+    parse_conditions(conditions)?;
+    Ok(secs.min(max))
+}
+
 pub fn adb_live(
     state: &ServerState,
     params: AdbLiveParams,
@@ -2494,11 +2671,6 @@ pub fn adb_live(
         .clone()
         .map_or_else(|| OsString::from("adb"), PathBuf::into_os_string);
     let state_dir = &state.config.state_dir;
-    let live_id = || {
-        params.session.as_deref().ok_or_else(|| {
-            Error::InvalidQuery("give `session` (live_..., returned by start)".into())
-        })
-    };
     let mut redactions = Redactions::default();
     let mut items = Vec::new();
     let mut e = call.envelope();
@@ -2514,21 +2686,13 @@ pub fn adb_live(
             }
         }
         LiveAction::Start => {
-            let max = adb.max_duration_secs;
-            let secs = params.duration_secs.unwrap_or(max);
-            if secs == 0 {
-                return Err(Error::InvalidQuery("duration_secs must be positive".into()));
-            }
-            if secs > max {
-                warnings.push(format!(
-                    "duration capped at {max} s by the user's [adb] max_duration_secs"
-                ));
-            }
-            if params.conditions.len() > 10 {
-                return Err(Error::InvalidQuery("at most 10 conditions".into()));
-            }
-            // The client's conditions are checked before the device is touched.
-            parse_conditions(&params.conditions)?;
+            let secs = live_start_limits(
+                params.duration_secs,
+                adb.max_duration_secs,
+                "adb",
+                &params.conditions,
+                &mut warnings,
+            )?;
             let (serial, all_buffers, all) =
                 probe(&program, params.serial.as_deref(), &params.conditions)?;
             let conditions = parse_conditions(&all)?;
@@ -2544,98 +2708,28 @@ pub fn adb_live(
                 session: id,
                 segment_bytes: LIVE_SEGMENT_BYTES,
                 max_bytes: adb.max_bytes,
-                duration: Some(Duration::from_secs(secs.min(max))),
+                duration: Some(Duration::from_secs(secs)),
                 format: Some("logcat".into()),
                 queue_chunks: 256,
                 conditions,
                 sealed: None,
             })?;
-            e.insert("duration_secs".into(), json!(secs.min(max)));
+            e.insert("duration_secs".into(), json!(secs));
             items.push(live_status(&dir, &mut redactions)?);
         }
-        LiveAction::Status => {
-            items.push(live_status(
-                &session_dir(state_dir, live_id()?)?,
+        action => {
+            items = live_session_action(
+                state,
+                &params.investigation_id,
+                &session.id,
+                action,
+                params.session.as_deref(),
+                params.label.as_deref(),
+                cancel,
+                &mut e,
+                &mut warnings,
                 &mut redactions,
-            )?);
-        }
-        LiveAction::Mark | LiveAction::Stop => {
-            let id = live_id()?;
-            let dir = session_dir(state_dir, id)?;
-            let (journal, interrupted) = live::read_journal(&dir)?;
-            if !is_running(&journal, interrupted) {
-                return Err(Error::Conflict(format!(
-                    "session {id} is {}",
-                    state_name(journal.state, interrupted)
-                )));
-            }
-            if let LiveAction::Mark = params.action {
-                let label = params.label.as_deref().unwrap_or("").trim();
-                if label.is_empty() || label.len() > 200 {
-                    return Err(Error::InvalidQuery(
-                        "mark needs a label of 1 to 200 bytes".into(),
-                    ));
-                }
-                let before = journal.markers.len();
-                live::request(
-                    &dir,
-                    &json!({"mark": label, "time_ms": logscope_process::now_unix_ms()}),
-                )?;
-                wait_journal(&dir, cancel, |j, i| {
-                    j.markers.len() > before || !is_running(j, i)
-                })?;
-            } else {
-                live::request(&dir, &json!({"stop": true}))?;
-                wait_journal(&dir, cancel, |j, i| !is_running(j, i))?;
-            }
-            items.push(live_status(&dir, &mut redactions)?);
-        }
-        LiveAction::Snapshot => {
-            let dir = session_dir(state_dir, live_id()?)?;
-            let (frozen, snap_dir) = live::freeze(&dir)?;
-            let request = SourceRequest {
-                format: frozen.segment_format(),
-                options: BTreeMap::new(),
-            };
-            let summary = summarise(frozen, &snap_dir, &mut redactions, |path| {
-                let loaded = state.open_source(path, &request, String::new(), cancel)?;
-                state.attach(&session.id, &loaded, &request)?;
-                Ok(loaded.opened)
-            })?;
-            // Rebuild the session so that the frozen segments get their labels.
-            state.forget(&session.id);
-            let (rebuilt, more) = state.session(&params.investigation_id, cancel)?;
-            warnings.extend(more);
-            items = summary.items;
-            for item in &mut items {
-                let label = rebuilt
-                    .sources
-                    .iter()
-                    .find(|s| item["kind"] == "segment" && item["source"] == s.display.as_str())
-                    .map(|s| s.label.clone());
-                if let Some(label) = label {
-                    item["label"] = json!(label);
-                }
-            }
-            let frozen = &summary.frozen;
-            e.insert("session".into(), json!(frozen.session));
-            e.insert("snapshot".into(), json!(frozen.name));
-            e.insert(
-                "state".into(),
-                json!(state_name(frozen.state, frozen.interrupted)),
-            );
-            e.insert("serial".into(), json!(frozen.serial));
-            e.insert(
-                "conditions".into(),
-                json!(crate::captures::redacted_conditions(
-                    &frozen.conditions,
-                    &mut redactions
-                )),
-            );
-            e.insert("written".into(), json!(frozen.written));
-            e.insert("kept_bytes".into(), json!(summary.kept));
-            e.insert("missing_bytes".into(), json!(summary.missing));
-            e.insert("disconnections".into(), json!(summary.disconnections));
+            )?;
         }
     }
     e.insert(
@@ -2647,6 +2741,137 @@ pub fn adb_live(
             LiveAction::Mark => "mark",
             LiveAction::Stop => "stop",
             LiveAction::Snapshot => "snapshot",
+        }),
+    );
+    e.insert(
+        "warnings".into(),
+        json!(bounded_warnings(&warnings, &mut redactions)),
+    );
+    e.insert("redactions".into(), json!(redactions.0));
+    let page = call.page(e, items);
+    call.finish(state, &page)
+}
+
+/// Named live sources of the user configuration (ADR-0055): the client names a declared
+/// source, never a host, a path or a command.
+pub fn source_live(
+    state: &ServerState,
+    params: SourceLiveParams,
+    cancel: &CancelToken,
+) -> Result<String> {
+    let config = logscope_core::config::current();
+    let live_config = &config.live;
+    if !live_config.mcp_tool {
+        return Err(Error::PermissionDenied(
+            "source_live is disabled; the user enables it with `[live] mcp_tool = true` in the LogScope configuration".into(),
+        ));
+    }
+    let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let call = Call::begin(state, "source_live", &session.id, params.max_tokens)?;
+    warnings.extend(call.warnings.iter().cloned());
+    let state_dir = &state.config.state_dir;
+    let mut redactions = Redactions::default();
+    let mut items = Vec::new();
+    let mut e = call.envelope();
+    let shared = match params.action {
+        SourceLiveAction::Sources => {
+            for s in &live_config.sources {
+                items.push(json!({
+                    "name": s.name,
+                    "kind": if s.journal { "journal" } else { "file" },
+                }));
+            }
+            None
+        }
+        SourceLiveAction::Start => {
+            let name = params.source.as_deref().ok_or_else(|| {
+                Error::InvalidQuery("give `source`: a name listed by sources".into())
+            })?;
+            let Some(named) = live_config.sources.iter().find(|s| s.name == name) else {
+                return Err(Error::NotFound(format!(
+                    "no live source `{name}` is declared by the user (see the sources action)"
+                )));
+            };
+            let secs = live_start_limits(
+                params.duration_secs,
+                live_config.max_duration_secs,
+                "live",
+                &params.conditions,
+                &mut warnings,
+            )?;
+            let mut conditions = parse_conditions(&params.conditions)?;
+            conditions
+                .entry("live_source".into())
+                .or_insert_with(|| named.name.clone());
+            let target = match &named.file {
+                Some(path) => live::RemoteTarget::File(path.clone()),
+                None => live::RemoteTarget::Journal {
+                    unit: named.unit.clone(),
+                },
+            };
+            // Refused before a session or a connection exists.
+            live::ssh_follow_args(&named.ssh, &target, None)?;
+            let format = match target {
+                live::RemoteTarget::File(_) => named.format.clone(),
+                live::RemoteTarget::Journal { .. } => Some("journald".into()),
+            };
+            // The program comes from the user configuration only, never from the client.
+            let ssh = config
+                .ssh
+                .program
+                .clone()
+                .map_or_else(|| OsString::from("ssh"), PathBuf::into_os_string);
+            let (id, dir) = crate::live::new_session_dir(state_dir)?;
+            state.start_live(LiveOptions {
+                source: LiveSource::Ssh {
+                    ssh,
+                    host: named.ssh.clone(),
+                    target,
+                    grace: Duration::from_millis(config.capture.grace_ms),
+                    reconnect_timeout: LIVE_RECONNECT,
+                },
+                dir: dir.clone(),
+                session: id,
+                segment_bytes: LIVE_SEGMENT_BYTES,
+                max_bytes: live_config.max_bytes,
+                duration: Some(Duration::from_secs(secs)),
+                format,
+                queue_chunks: 256,
+                conditions,
+                sealed: None,
+            })?;
+            e.insert("duration_secs".into(), json!(secs));
+            items.push(live_status(&dir, &mut redactions)?);
+            None
+        }
+        SourceLiveAction::Status => Some(LiveAction::Status),
+        SourceLiveAction::Mark => Some(LiveAction::Mark),
+        SourceLiveAction::Stop => Some(LiveAction::Stop),
+        SourceLiveAction::Snapshot => Some(LiveAction::Snapshot),
+    };
+    if let Some(action) = shared {
+        items = live_session_action(
+            state,
+            &params.investigation_id,
+            &session.id,
+            action,
+            params.session.as_deref(),
+            params.label.as_deref(),
+            cancel,
+            &mut e,
+            &mut warnings,
+            &mut redactions,
+        )?;
+    }
+    e.insert(
+        "action".into(),
+        json!(match params.action {
+            SourceLiveAction::Sources => "sources",
+            SourceLiveAction::Start => "start",
+            SourceLiveAction::Status => "status",
+            SourceLiveAction::Mark => "mark",
+            SourceLiveAction::Stop => "stop",
+            SourceLiveAction::Snapshot => "snapshot",
         }),
     );
     e.insert(

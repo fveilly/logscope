@@ -14,7 +14,7 @@ crates/
   logscope-registry/   SQLite registry: investigations, captures, budget
   logscope-process/    command execution and capture for `logscope run` (M5.1)
   logscope-cli/        `logscope` binary: analysis commands, run, captures, mcp
-  logscope-mcp/        stdio MCP server (eight tools, plus opt-in `adb_live`) and capture attachment
+  logscope-mcp/        stdio MCP server (eight tools, plus opt-in `adb_live` and `source_live`) and capture attachment
 plugin/                Claude Code plugin: MCP server, `investigate` Skill, opt-in Bash hooks
 tools/
   logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
@@ -193,6 +193,11 @@ max_bytes = 268435456               # bytes kept in the segments of such a sessi
 
 [ssh]
 program = "/usr/bin/ssh"            # optional absolute path for `logscope live ssh`; `ssh` from PATH otherwise
+
+[live]
+mcp_tool = false                    # true lists the `source_live` MCP tool (starts the sources below by name)
+max_duration_secs = 3600            # longest session `source_live` may start (60 to 86400)
+max_bytes = 268435456               # bytes kept in the segments of such a session (at least 32 MiB)
 
 [[live.sources]]                    # started with `logscope live source api`; never read from a project
 name = "api"

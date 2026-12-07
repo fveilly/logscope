@@ -99,6 +99,17 @@ server, and it is stopped when the server exits. Log lines reach the model only 
 calls, never continuously. Sessions started with `logscope adb follow` can be read, marked,
 stopped and frozen with the same tool.
 
+## Live remote sources (opt-in)
+
+`source_live` is listed only when the user configuration sets `[live] mcp_tool = true`. It
+follows the remote files and journals the user declared as `[[live.sources]]` in the user
+configuration, through the system `ssh` (key or agent authentication, `BatchMode=yes`). The
+model only names a declared source: it lists the names and kinds, starts one, records
+markers, reports the status, stops it, and freezes it into segments attached to the
+investigation. It never takes a host, a path, a unit or a program. A session lasts at most
+`[live] max_duration_secs` and keeps at most `[live] max_bytes`; one session runs at a time
+per server, and it is stopped when the server exits.
+
 ## Long-running jobs (CLI only)
 
 The MCP server never starts processes. A long-running command (a server, a daemon in the

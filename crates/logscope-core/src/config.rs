@@ -240,10 +240,27 @@ pub struct NamedSource {
 }
 
 /// Live sessions (spec section 13.4).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LiveConfig {
     pub sources: Vec<NamedSource>,
+    /// Lists the `source_live` MCP tool, which starts the named sources only (ADR-0055).
+    pub mcp_tool: bool,
+    /// Longest session the MCP tool may start, in seconds.
+    pub max_duration_secs: u64,
+    /// Bytes kept in the segments of a session started by the MCP tool.
+    pub max_bytes: u64,
+}
+
+impl Default for LiveConfig {
+    fn default() -> Self {
+        Self {
+            sources: Vec::new(),
+            mcp_tool: false,
+            max_duration_secs: 3_600,
+            max_bytes: 256 << 20,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -317,7 +334,14 @@ impl Config {
         if self.ssh.program.as_ref().is_some_and(|p| !p.is_absolute()) {
             return bad("ssh.program must be an absolute path".into());
         }
-        let sources = &self.live.sources;
+        let l = &self.live;
+        if !(60..=86_400).contains(&l.max_duration_secs) {
+            return bad("live.max_duration_secs must be between 60 and 86400".into());
+        }
+        if l.max_bytes < 32 << 20 {
+            return bad("live.max_bytes must be at least 33554432".into());
+        }
+        let sources = &l.sources;
         if sources.len() > MAX_NAMED_SOURCES {
             return bad(format!("at most {MAX_NAMED_SOURCES} live.sources"));
         }
@@ -518,6 +542,10 @@ mod tests {
             c.live.sources[1].unit.as_deref(),
             Some("postgresql.service")
         );
+        let c = parse("[live]\nmcp_tool = true\nmax_duration_secs = 600\n", "t").unwrap();
+        assert!(c.live.mcp_tool);
+        assert_eq!(c.live.max_duration_secs, 600);
+        assert_eq!(c.live.max_bytes, 256 << 20);
         let c = parse("[adb]\nmcp_tool = true\nmax_duration_secs = 600\n", "t").unwrap();
         assert!(c.adb.mcp_tool);
         assert_eq!(c.adb.max_duration_secs, 600);
@@ -527,6 +555,8 @@ mod tests {
             "[adb]\nmax_bytes = 1000\n",
             "[adb]\ncommand = \"shell\"\n",
             "[ssh]\nprogram = \"ssh\"\n",
+            "[live]\nmax_duration_secs = 86401\n",
+            "[live]\nmax_bytes = 1000\n",
             "[[live.sources]]\nname = \"a b\"\nssh = \"box\"\njournal = true\n",
             "[[live.sources]]\nname = \"a\"\nssh = \"box\"\n",
             "[[live.sources]]\nname = \"a\"\nssh = \"box\"\njournal = true\nfile = \"/x\"\n",

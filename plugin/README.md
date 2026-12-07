@@ -18,7 +18,8 @@ default (see below).
 
 Release archives `logscope-<version>-<target>.tar.gz` exist for `x86_64-unknown-linux-gnu` and
 `aarch64-unknown-linux-gnu` (built on Ubuntu 24.04, so they need glibc 2.39 or later). Each
-contains the `logscope` binary, this `plugin/` directory and the README.
+contains the `logscope` binary, this `plugin/` directory, the README, the license, the
+third-party license notices (`THIRD-PARTY-LICENSES.txt`) and an SBOM (`logscope.cdx.json`).
 
 ```bash
 sha256sum -c logscope-<version>-<target>.tar.gz.sha256
@@ -39,8 +40,8 @@ claude --plugin-dir logscope-<version>-<target>/plugin
 
 ## Installation on Windows (release archive)
 
-`logscope-<version>-x86_64-pc-windows-msvc.zip` contains `logscope.exe`, `plugin\` and the
-README. In PowerShell:
+`logscope-<version>-x86_64-pc-windows-msvc.zip` contains `logscope.exe`, `plugin\`, the
+README, the license, the third-party license notices and the SBOM. In PowerShell:
 
 ```powershell
 (Get-FileHash logscope-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash
@@ -75,6 +76,48 @@ claude --plugin-dir ./plugin
 ```
 
 `cargo install` puts the binary in `~/.cargo/bin`, which rustup adds to `PATH`.
+
+## Release files, updates and support
+
+Each release has, per target, the archive, its `.sha256` file and a CycloneDX 1.5 SBOM
+(`logscope-<version>-<target>.cdx.json`: every crate compiled into the binary, with its
+version, license and `Cargo.lock` checksum), plus a `SHA256SUMS` file for all of them:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Releases are built by the repository's CI from a tag, which must match the version of the
+binary and of the plugin. They are not signed: the checksums protect against a damaged
+download, not against a compromised release page.
+
+**Updates are manual.** LogScope never checks for updates and never connects to the network. To
+update:
+
+1. Stop live sessions (`logscope live stop ID`) and quit Claude Code, which runs
+   `logscope mcp`. On Windows a running `logscope.exe` cannot be replaced.
+2. Verify and install the new archive as above, over the old binary, and use its `plugin/`
+   directory.
+3. Check `logscope --version`.
+
+Local data is kept across updates:
+
+- The registry (investigations, captures, budgets) is migrated forward when the new version
+  first opens it. An older version refuses a registry written by a newer one ("upgrade
+  logscope"): going back means installing the newer version again, or purging the state
+  directory.
+- Index files are keyed by the LogScope version, so the first query after an update rebuilds
+  them. Index files of an older format are removed by the cache sweep.
+- Captures and live session files stay where they are; their manifests carry a schema
+  version.
+
+**Versions** follow Semantic Versioning. Before 1.0, a minor version may change commands,
+outputs, MCP tools or configuration keys; the release notes say what changed. From 1.0, such
+incompatible changes need a major version. JSON outputs carry a schema version.
+
+**Support:** only the latest release gets fixes. A security fix is published as a new patch
+release of the latest version; dependencies are updated and their licenses checked when a
+release is prepared.
 
 ## Tools and permissions
 

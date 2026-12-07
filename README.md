@@ -18,6 +18,7 @@ crates/
 plugin/                Claude Code plugin: MCP server, `investigate` Skill, opt-in Bash hooks
 tools/
   logscope-corpus/     deterministic incident corpus, baselines and MCP benchmark
+  logscope-release/    release files: CycloneDX SBOM and third-party license notices
   fixture-cmd/         deterministic commands for capture tests
   hook-probe/          probe for the Claude Code hooks spike
 tests/fixtures/        hand-written format fixtures (M2)
@@ -258,7 +259,7 @@ cargo install --path crates/logscope-cli --locked
 claude --plugin-dir ./plugin
 ```
 
-Linux release archives (x86_64, aarch64) are built by `.github/workflows/release.yml` on a `v*` tag; installation steps are in [plugin/README.md](plugin/README.md). The server reads files under the project directory only (`CLAUDE_PROJECT_DIR`, plus `[access] allowed_roots` and `LOGSCOPE_ALLOWED_ROOTS`); investigations, their budget and the history of evidence already sent live in the registry, so a new server process resumes them. stdout is reserved for the protocol; diagnostics go to stderr (`LOGSCOPE_LOG=info`). See [plugin/README.md](plugin/README.md).
+Release archives (Linux x86_64 and aarch64, Windows x86_64), with third-party license notices, a CycloneDX SBOM and `SHA256SUMS`, are built by `.github/workflows/release.yml` on a `v*` tag ([ADR-0057](docs/adr/0057-release-files-and-update-policy.md)); installation, update and support policy are in [plugin/README.md](plugin/README.md). The server reads files under the project directory only (`CLAUDE_PROJECT_DIR`, plus `[access] allowed_roots` and `LOGSCOPE_ALLOWED_ROOTS`); investigations, their budget and the history of evidence already sent live in the registry, so a new server process resumes them. stdout is reserved for the protocol; diagnostics go to stderr (`LOGSCOPE_LOG=info`). See [plugin/README.md](plugin/README.md).
 
 ## License
 

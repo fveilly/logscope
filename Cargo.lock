@@ -866,6 +866,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "logscope-release"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "matchers"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

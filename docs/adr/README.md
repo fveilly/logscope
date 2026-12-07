@@ -60,6 +60,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0054](0054-privacy-audit.md) | Privacy audit before 1.0 (M13) | Accepted |
 | [0055](0055-ssh-live-source.md) | Remote live sources through the system OpenSSH client (M12.1) | Accepted |
 | [0056](0056-hardening-tests.md) | Hardening tests: fuzzing, concurrency, cancellation, snapshots and disk failures (M13) | Accepted |
+| [0057](0057-release-files-and-update-policy.md) | Release files: SBOM, license notices, checksums, and the update policy (M13) | Accepted |
 
 ## Template
 

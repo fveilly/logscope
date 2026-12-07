@@ -2,7 +2,9 @@ name: Release
 
 # Binaries packaged with the Claude Code plugin: Linux x86_64 (native) and aarch64 (cross),
 # Windows x86_64. Built and smoke-tested on every push to main (artifacts only); a tag
-# vX.Y.Z, which must match the workspace version, also creates a draft GitHub release.
+# vX.Y.Z, which must match the workspace and plugin versions, also creates a draft GitHub
+# release. Each archive carries its third-party license notices and a CycloneDX SBOM, also
+# published next to it; SHA256SUMS lists every release file (ADR-0057).
 on:
   push:
     branches: [main]
@@ -56,9 +58,21 @@ jobs:
             echo "tag ${GITHUB_REF_NAME} does not match workspace version ${version}" >&2
             exit 1
           fi
+          plugin=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' plugin/.claude-plugin/plugin.json)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${plugin}" != "${version}" ]; then
+            echo "plugin version ${plugin} does not match workspace version ${version}" >&2
+            exit 1
+          fi
           echo "VERSION=${version}" >> "$GITHUB_ENV"
           echo "NAME=logscope-${version}-${{ matrix.target }}" >> "$GITHUB_ENV"
       - run: cargo build --release --locked -p logscope-cli --target ${{ matrix.target }}
+      - name: SBOM and license notices
+        run: |
+          # Fails on a dependency license outside the allowed list.
+          mkdir -p "dist/${NAME}"
+          cargo run --release --locked -p logscope-release -- notices --target ${{ matrix.target }} --out "dist/${NAME}/THIRD-PARTY-LICENSES.txt"
+          cargo run --release --locked -p logscope-release -- sbom --target ${{ matrix.target }} --out "dist/${NAME}/logscope.cdx.json"
+          cp "dist/${NAME}/logscope.cdx.json" "dist/${NAME}.cdx.json"
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -93,6 +107,7 @@ jobs:
           path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*.cdx.json
             dist/*.sha256
 
   release:
@@ -107,6 +122,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum *.tar.gz *.zip *.cdx.json > SHA256SUMS && cat SHA256SUMS
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}

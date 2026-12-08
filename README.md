@@ -1,8 +1,10 @@
 # LogScope
 
+**Give your AI agent evidence, not megabytes of logs.**
+
 LogScope helps AI coding assistants investigate logs and command outputs that are too large for a context window. It indexes them locally, ranks what matters for the symptom, and answers with small, redacted pages in which every fact points to an original line.
 
-It ships as a single binary with a CLI and an MCP server, plus a Claude Code plugin (MCP tools and an investigation Skill). It runs on Linux and Windows. Everything stays on your machine.
+It ships as a single binary with a CLI and an MCP server, plus a Claude Code plugin (MCP tools and an investigation Skill). It runs on Linux and Windows. Indexing and search stay on your machine; only bounded, redacted evidence goes back to the assistant ([SECURITY.md](SECURITY.md)).
 
 ## Why
 
@@ -42,7 +44,8 @@ Measured on the project's reproducible corpus of six incidents, which holds 19 "
 - They come from one Windows desktop (Ryzen 7 7800X3D), not the Linux reference machine.
 - The six incidents are synthetic and written by the author, and the investigations are scripted query strategies, not live assistant sessions.
 - The result does not carry over to every format. On all 30 incidents of the corpus, the same strategy finds 90 % of the essential lines on the development set and 94 % on eight incidents held out from tuning ([M13 report](docs/benchmarks/2026-12-07-m13-windows-quality.md), then the M13.1 fixes: [timeline first page](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-first-timeline-page-starts-near-the-anchor), [templates](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-templates-on-the-decoded-message), [scorer](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-scorer-credits-multi-line-rows-and-time-coverage-references), [ranking representatives](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-ranked-components-show-events-near-the-anchors-and-their-one-off-events), [payloads](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-payload-enrichment), [record-order timelines](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-record-order-timelines)).
-- Runs with Claude Code itself are specified ([protocol](docs/benchmarks/agentic-protocol.md)) but not done yet.
+- **Real logs score much lower.** On 652 failed CI builds from the public LogChunks data set, whose cause chunks were labelled by other people, the scripted strategies reach at least one labelled line in up to 393 of 468 development incidents (84 %), but find at most 18 % of the labelled lines, or 32 % with an exhaustive search that returns 8 MB. Build logs without timestamps or severity levels are a weak spot ([report](docs/benchmarks/2026-12-07-m13.1-logchunks.md)).
+- **Live sessions show no saving yet.** With Claude Code on two incidents, one run each, the model diagnosed both correctly through LogScope without reading the log. Without LogScope it also diagnosed both, with its own `grep` and scripts, at a similar or lower cost ([live report](docs/benchmarks/2026-12-07-m13-windows-live.md)). Two runs prove nothing either way; the [protocol](docs/benchmarks/agentic-protocol.md) asks for three per incident and condition.
 
 ## Quick start
 
@@ -73,6 +76,15 @@ i01-playback-freeze.log  snapshot d08065415267  1956800 bytes  format logcat  18
     1 event(s) match 2 term(s): dequeue, timed out; in profile android.playback; 1 warning(s), 0 error(s), 0 fatal
 ...
 ```
+
+Following the top component with `search`, `timeline` and `evidence`, the investigation of this synthetic incident ends with four cited events, each a line a person can open:
+
+| Event id | Line | What it shows |
+|---|---:|---|
+| `d08065415267:1590533` | 14817 | the buffered duration reaches zero (`bufferedDurationUs=0`) |
+| `d08065415267:1590653` | 14818 | one millisecond later, the player goes from `READY` to `BUFFERING` |
+| `d08065415267:1593291` | 14843 | the decoder gets no input (`dequeueOutputBuffer timed out`) |
+| `d08065415267:1609594` | 14995 | the download of segment 15 times out (`SocketTimeoutException`) |
 
 Full walk-throughs: [an Android playback freeze](docs/examples/android.md), and [a web service and a failing test run](docs/examples/non-android.md).
 

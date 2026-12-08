@@ -748,6 +748,12 @@ fn compare_two_runs() {
     assert_eq!(first["baseline"], Value::Null);
     let id = first["target"]["first"].as_str().unwrap().to_owned();
     assert_eq!(out["first_new_problem"], id.as_str());
+    // The DRM error is also the first divergence: the earliest point change in the target.
+    assert_eq!(out["first_divergence"]["rank"], 1, "{out}");
+    assert_eq!(out["first_divergence"]["component"], "MediaDrm");
+    assert_eq!(out["first_divergence"]["target_at"], id.as_str());
+    assert!(out["divergence_alternatives"].is_array(), "{out}");
+    assert!(out["landmarks"].is_u64(), "{out}");
     assert!(
         !out.to_string().contains("SECRETPASS000"),
         "redacted: {out}"
@@ -765,6 +771,12 @@ fn compare_two_runs() {
     assert_eq!(text.code, 0, "{}", text.stderr);
     assert!(
         text.stdout.contains("first new problem in the target"),
+        "{}",
+        text.stdout
+    );
+    assert!(
+        text.stdout
+            .contains(&format!("first divergence: #1 new at {id}")),
         "{}",
         text.stdout
     );

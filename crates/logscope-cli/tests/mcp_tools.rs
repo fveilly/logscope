@@ -883,6 +883,17 @@ fn inspect_compare_between_two_sources() {
         .collect();
     assert_eq!(kinds[0], ("new", "Disk"), "{c}");
     assert!(kinds.contains(&("missing", "Pool")), "{c}");
+    let missing = c["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["kind"] == "missing")
+        .unwrap();
+    assert!(missing["covered"].is_boolean(), "{c}");
+    let first = &c["first_divergence"];
+    assert!(first["target_at"].as_str().is_some(), "{c}");
+    assert!(first["rank"].as_u64().is_some(), "{c}");
+    assert!(c["landmarks"].is_u64(), "{c}");
     let id = c["data"][0]["target"]["first"].as_str().unwrap().to_owned();
     let (ev, _) = server.ok(
         "read_evidence",

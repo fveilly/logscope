@@ -3,12 +3,27 @@
 //! The corpus must be identical byte for byte on every platform and Rust version: neither
 //! `rand` nor floating point is used to produce data.
 
+use std::cell::Cell;
+
+thread_local! {
+    static VARIANT: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Runs `f` with every generator created in it seeded for another run of the same scenarios:
+/// variant 0 is the reference corpus.
+pub fn with_variant<T>(variant: u64, f: impl FnOnce() -> T) -> T {
+    let before = VARIANT.replace(variant);
+    let out = f();
+    VARIANT.set(before);
+    out
+}
+
 #[derive(Debug, Clone)]
 pub struct Rng(u64);
 
 impl Rng {
     pub fn new(seed: u64) -> Self {
-        Self(seed)
+        Self(seed ^ VARIANT.get().wrapping_mul(0x9E37_79B9_7F4A_7C15))
     }
 
     pub fn next_u64(&mut self) -> u64 {
@@ -37,6 +52,13 @@ impl Rng {
 #[cfg(test)]
 mod tests {
     use super::Rng;
+
+    #[test]
+    fn a_variant_changes_the_sequence_and_variant_0_does_not() {
+        let first = |v| super::with_variant(v, || Rng::new(42).next_u64());
+        assert_eq!(first(0), Rng::new(42).next_u64());
+        assert_ne!(first(1), first(0));
+    }
 
     #[test]
     fn sequence_is_frozen() {

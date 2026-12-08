@@ -9,7 +9,7 @@ LogScope 0.1.0 is an alpha. It is not production-ready, it does not meet its own
 - **On real build logs the results are much lower.** On 652 failed CI builds from LogChunks, labelled by other people, the strategies reach at least one line of the labelled cause in up to 393 of 468 development incidents, and find at most 18 % of the labelled lines within their budget ([report](benchmarks/2026-12-07-m13.1-logchunks.md)).
 - **Logs without timestamps** get no time window, no activity anomaly and no time proximity in ranking. Timelines on them follow record order only ([ADR-0071](adr/0071-record-order-timelines.md)).
 - **Logs in an unknown format** are read as generic text. A line gets a severity only when it opens with a level word such as `ERROR:` or `[WARNING]` ([ADR-0072](adr/0072-leading-level-words-in-generic-text.md)). Without timestamps or severities, component ranking rarely brings a single failing line to the top.
-- **Comparison** of a good and a failing run is tested on synthetic pairs only. No real healthy/failing pair has been evaluated, and the first meaningful divergence (spec section 8.7) is still to be improved.
+- **Comparison** of a good and a failing run is tested on synthetic pairs only: healthy runs built from each incident, with the same noise or another run's. No real healthy/failing pair has been evaluated. Even with synthetic noise, counters that reach zero and messages that only one run produced remain false differences ([report](benchmarks/2026-12-08-m13.1-divergence.md)).
 - **Redaction** is pattern-based and works within one event ([SECURITY.md](../SECURITY.md#redaction)).
 
 ## Platforms and clients

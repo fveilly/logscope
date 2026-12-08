@@ -1,0 +1,2080 @@
+{
+  "schema_version": 2,
+  "method": "target: the incident; baseline: the incident without its essential, supporting and consequence records (distractors kept), with the incident's noise (shared) or another run's (other); shown: first or last occurrence of one of the top changes; false difference: a top change showing no essential, supporting or consequence line",
+  "baselines": [
+    {
+      "noise": "shared",
+      "totals": [
+        {
+          "split": "development",
+          "incidents": 22,
+          "essential_total": 47,
+          "essential_shown": [
+            29,
+            33
+          ],
+          "false_differences": [
+            5,
+            14
+          ],
+          "first_new_problem_essential": 10,
+          "first_divergence_roles": {
+            "absent": 2,
+            "distractor": 1,
+            "essential": 9,
+            "supporting": 10
+          }
+        },
+        {
+          "split": "holdout",
+          "incidents": 8,
+          "essential_total": 18,
+          "essential_shown": [
+            11,
+            11
+          ],
+          "false_differences": [
+            1,
+            1
+          ],
+          "first_new_problem_essential": 2,
+          "first_divergence_roles": {
+            "absent": 1,
+            "essential": 3,
+            "supporting": 4
+          }
+        }
+      ],
+      "incidents": [
+        {
+          "incident": "i01-playback-freeze",
+          "split": "development",
+          "baseline_events": 18237,
+          "target_events": 18245,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 8,
+          "new": 7,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 1,
+          "essential_total": 5,
+          "essential_shown": [
+            3,
+            5
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 14289,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 13295,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 5
+        },
+        {
+          "incident": "i02-drm-renewal",
+          "split": "development",
+          "baseline_events": 19340,
+          "target_events": 19347,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 7,
+          "new": 7,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 14664,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 9743,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 3
+        },
+        {
+          "incident": "i03-vendor-hdcp",
+          "split": "development",
+          "baseline_events": 19102,
+          "target_events": 19108,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 4,
+          "essential_shown": [
+            3,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 15452,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 15142,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 4
+        },
+        {
+          "incident": "i04-hbbtv-info-only",
+          "split": "development",
+          "baseline_events": 22491,
+          "target_events": 22497,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 6,
+          "new": 6,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            3,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 19554,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 4962,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 5
+        },
+        {
+          "incident": "i05-inconclusive-truncated",
+          "split": "development",
+          "baseline_events": 3201,
+          "target_events": 3204,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 253,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "i06-jsonl-pool-exhaustion",
+          "split": "development",
+          "baseline_events": 16691,
+          "target_events": 16694,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 11756,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "i07-syslog-oom-kill",
+          "split": "development",
+          "baseline_events": 1666,
+          "target_events": 1673,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 6,
+          "new": 6,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 703,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 5
+        },
+        {
+          "incident": "i08-journald-restart-loop",
+          "split": "development",
+          "baseline_events": 1754,
+          "target_events": 1761,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 1086,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 1039,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 4
+        },
+        {
+          "incident": "i09-docker-heap-crash",
+          "split": "development",
+          "baseline_events": 1455,
+          "target_events": 1461,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 1216,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 7
+        },
+        {
+          "incident": "i10-cri-staging-dns",
+          "split": "development",
+          "baseline_events": 688,
+          "target_events": 692,
+          "scale": 1.029,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 462,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 1
+        },
+        {
+          "incident": "i11-chromium-gpu-crash",
+          "split": "development",
+          "baseline_events": 1530,
+          "target_events": 1535,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 1530,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 1522,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 8
+        },
+        {
+          "incident": "i12-ffmpeg-disk-full",
+          "split": "development",
+          "baseline_events": 1489,
+          "target_events": 1553,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 5,
+          "new": 5,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 18,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 29
+        },
+        {
+          "incident": "i13-ffmpeg-progress-live",
+          "split": "development",
+          "baseline_events": 1200,
+          "target_events": 1200,
+          "scale": 1.0,
+          "scale_from_shared_patterns": false,
+          "changes": 0,
+          "new": 0,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": null,
+          "first_divergence_kind": null,
+          "first_divergence_role": null,
+          "landmarks": 1
+        },
+        {
+          "incident": "i14-winevt-service-logon",
+          "split": "development",
+          "baseline_events": 252,
+          "target_events": 256,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 0,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            1,
+            1
+          ],
+          "false_differences": [
+            4,
+            4
+          ],
+          "first_new_problem_line": 1,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 1,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "distractor",
+          "landmarks": 6
+        },
+        {
+          "incident": "i15-winevt-json-sql-log-full",
+          "split": "development",
+          "baseline_events": 303,
+          "target_events": 308,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 190,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 190,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 1
+        },
+        {
+          "incident": "i16-otlp-fraud-model",
+          "split": "development",
+          "baseline_events": 1868,
+          "target_events": 1873,
+          "scale": 1.004,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 4,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 3,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "i17-gcc-missing-include",
+          "split": "development",
+          "baseline_events": 36,
+          "target_events": 38,
+          "scale": 1.056,
+          "scale_from_shared_patterns": false,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 41,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 36
+        },
+        {
+          "incident": "i18-libtest-port-in-use",
+          "split": "development",
+          "baseline_events": 94,
+          "target_events": 92,
+          "scale": 0.979,
+          "scale_from_shared_patterns": false,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 78,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 69,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 68
+        },
+        {
+          "incident": "i19-ctest-expired-cert",
+          "split": "development",
+          "baseline_events": 67,
+          "target_events": 71,
+          "scale": 1.06,
+          "scale_from_shared_patterns": false,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 25,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 21,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 56
+        },
+        {
+          "incident": "i20-junit-default-locale",
+          "split": "development",
+          "baseline_events": 15,
+          "target_events": 15,
+          "scale": 1.0,
+          "scale_from_shared_patterns": false,
+          "changes": 15,
+          "new": 15,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            2
+          ],
+          "false_differences": [
+            1,
+            10
+          ],
+          "first_new_problem_line": 21,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 1,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 0
+        },
+        {
+          "incident": "i21-cargo-json-patch-break",
+          "split": "development",
+          "baseline_events": 45,
+          "target_events": 49,
+          "scale": 1.089,
+          "scale_from_shared_patterns": false,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 46,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 43,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 45
+        },
+        {
+          "incident": "h01-logcat-native-lib-crash",
+          "split": "holdout",
+          "baseline_events": 27176,
+          "target_events": 27178,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 14632,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 5
+        },
+        {
+          "incident": "h02-logcat-hdmi-no-audio",
+          "split": "holdout",
+          "baseline_events": 32339,
+          "target_events": 32344,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 29358,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 14692,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 9
+        },
+        {
+          "incident": "h03-jsonl-retry-storm",
+          "split": "holdout",
+          "baseline_events": 49002,
+          "target_events": 49006,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 33175,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "h04-jsonl-empty-search-index",
+          "split": "holdout",
+          "baseline_events": 29513,
+          "target_events": 29517,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 4559,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 2
+        },
+        {
+          "incident": "h05-syslog-disk-full",
+          "split": "holdout",
+          "baseline_events": 1904,
+          "target_events": 1908,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 258,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 4
+        },
+        {
+          "incident": "h06-journald-nfs-backup",
+          "split": "holdout",
+          "baseline_events": 98,
+          "target_events": 103,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 5,
+          "new": 5,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            3,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 46,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 31,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 5
+        },
+        {
+          "incident": "h07-docker-worker-timeout",
+          "split": "holdout",
+          "baseline_events": 530,
+          "target_events": 533,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 0,
+          "new": 0,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": null,
+          "first_divergence_kind": null,
+          "first_divergence_role": null,
+          "landmarks": 4
+        },
+        {
+          "incident": "h08-cri-gc-restart",
+          "split": "development",
+          "baseline_events": 1781,
+          "target_events": 1784,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 0,
+          "new": 0,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": null,
+          "first_divergence_kind": null,
+          "first_divergence_role": null,
+          "landmarks": 1
+        },
+        {
+          "incident": "h09-libtest-missing-env",
+          "split": "holdout",
+          "baseline_events": 70,
+          "target_events": 72,
+          "scale": 1.029,
+          "scale_from_shared_patterns": false,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            1,
+            1
+          ],
+          "first_new_problem_line": 62,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 55,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 48
+        }
+      ]
+    },
+    {
+      "noise": "other",
+      "totals": [
+        {
+          "split": "development",
+          "incidents": 22,
+          "essential_total": 47,
+          "essential_shown": [
+            26,
+            33
+          ],
+          "false_differences": [
+            20,
+            36
+          ],
+          "first_new_problem_essential": 10,
+          "first_divergence_roles": {
+            "absent": 2,
+            "distractor": 1,
+            "essential": 9,
+            "none": 4,
+            "supporting": 6
+          }
+        },
+        {
+          "split": "holdout",
+          "incidents": 8,
+          "essential_total": 18,
+          "essential_shown": [
+            10,
+            11
+          ],
+          "false_differences": [
+            12,
+            16
+          ],
+          "first_new_problem_essential": 2,
+          "first_divergence_roles": {
+            "absent": 1,
+            "essential": 2,
+            "none": 2,
+            "supporting": 3
+          }
+        }
+      ],
+      "incidents": [
+        {
+          "incident": "i01-playback-freeze",
+          "split": "development",
+          "baseline_events": 18150,
+          "target_events": 18245,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 12,
+          "new": 9,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 3,
+          "essential_total": 5,
+          "essential_shown": [
+            3,
+            5
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            4
+          ],
+          "first_new_problem_line": 14289,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 11812,
+          "first_divergence_kind": "new",
+          "first_divergence_role": null,
+          "landmarks": 3
+        },
+        {
+          "incident": "i02-drm-renewal",
+          "split": "development",
+          "baseline_events": 19335,
+          "target_events": 19347,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 7,
+          "new": 7,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 14664,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 9743,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 3
+        },
+        {
+          "incident": "i03-vendor-hdcp",
+          "split": "development",
+          "baseline_events": 19125,
+          "target_events": 19108,
+          "scale": 0.988,
+          "scale_from_shared_patterns": true,
+          "changes": 6,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 2,
+          "essential_total": 4,
+          "essential_shown": [
+            2,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            2,
+            2
+          ],
+          "first_new_problem_line": 15452,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 2973,
+          "first_divergence_kind": "reaches_zero",
+          "first_divergence_role": null,
+          "landmarks": 4
+        },
+        {
+          "incident": "i04-hbbtv-info-only",
+          "split": "development",
+          "baseline_events": 22580,
+          "target_events": 22497,
+          "scale": 0.994,
+          "scale_from_shared_patterns": true,
+          "changes": 8,
+          "new": 7,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 1,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            1,
+            2
+          ],
+          "first_new_problem_line": 19554,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 3302,
+          "first_divergence_kind": "reaches_zero",
+          "first_divergence_role": null,
+          "landmarks": 4
+        },
+        {
+          "incident": "i05-inconclusive-truncated",
+          "split": "development",
+          "baseline_events": 3186,
+          "target_events": 3204,
+          "scale": 1.042,
+          "scale_from_shared_patterns": true,
+          "changes": 8,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 6,
+          "essential_total": 2,
+          "essential_shown": [
+            0,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            5,
+            6
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 253,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "i06-jsonl-pool-exhaustion",
+          "split": "development",
+          "baseline_events": 16616,
+          "target_events": 16694,
+          "scale": 1.016,
+          "scale_from_shared_patterns": true,
+          "changes": 3,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 2,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            2,
+            2
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 11756,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "i07-syslog-oom-kill",
+          "split": "development",
+          "baseline_events": 1682,
+          "target_events": 1673,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 7,
+          "new": 6,
+          "missing": 1,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            1,
+            1
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 703,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 4
+        },
+        {
+          "incident": "i08-journald-restart-loop",
+          "split": "development",
+          "baseline_events": 1754,
+          "target_events": 1761,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 1086,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 1039,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 4
+        },
+        {
+          "incident": "i09-docker-heap-crash",
+          "split": "development",
+          "baseline_events": 1464,
+          "target_events": 1461,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 1216,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 7
+        },
+        {
+          "incident": "i10-cri-staging-dns",
+          "split": "development",
+          "baseline_events": 671,
+          "target_events": 692,
+          "scale": 1.085,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 462,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 1
+        },
+        {
+          "incident": "i11-chromium-gpu-crash",
+          "split": "development",
+          "baseline_events": 1490,
+          "target_events": 1535,
+          "scale": 0.979,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 1530,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 1522,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 8
+        },
+        {
+          "incident": "i12-ffmpeg-disk-full",
+          "split": "development",
+          "baseline_events": 1518,
+          "target_events": 1553,
+          "scale": 1.002,
+          "scale_from_shared_patterns": true,
+          "changes": 6,
+          "new": 5,
+          "missing": 1,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            1,
+            1
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 18,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 28
+        },
+        {
+          "incident": "i13-ffmpeg-progress-live",
+          "split": "development",
+          "baseline_events": 1200,
+          "target_events": 1200,
+          "scale": 1.0,
+          "scale_from_shared_patterns": false,
+          "changes": 0,
+          "new": 0,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": null,
+          "first_divergence_kind": null,
+          "first_divergence_role": null,
+          "landmarks": 1
+        },
+        {
+          "incident": "i14-winevt-service-logon",
+          "split": "development",
+          "baseline_events": 256,
+          "target_events": 256,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 0,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            1,
+            1
+          ],
+          "false_differences": [
+            4,
+            4
+          ],
+          "first_new_problem_line": 1,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 1,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "distractor",
+          "landmarks": 6
+        },
+        {
+          "incident": "i15-winevt-json-sql-log-full",
+          "split": "development",
+          "baseline_events": 328,
+          "target_events": 308,
+          "scale": 0.886,
+          "scale_from_shared_patterns": true,
+          "changes": 1,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 190,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 190,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 1
+        },
+        {
+          "incident": "i16-otlp-fraud-model",
+          "split": "development",
+          "baseline_events": 1796,
+          "target_events": 1873,
+          "scale": 1.064,
+          "scale_from_shared_patterns": true,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 4,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 3,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "i17-gcc-missing-include",
+          "split": "development",
+          "baseline_events": 36,
+          "target_events": 38,
+          "scale": 1.056,
+          "scale_from_shared_patterns": false,
+          "changes": 2,
+          "new": 2,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 41,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 36
+        },
+        {
+          "incident": "i18-libtest-port-in-use",
+          "split": "development",
+          "baseline_events": 94,
+          "target_events": 92,
+          "scale": 0.979,
+          "scale_from_shared_patterns": false,
+          "changes": 7,
+          "new": 7,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            3,
+            4
+          ],
+          "first_new_problem_line": 78,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 27,
+          "first_divergence_kind": "new",
+          "first_divergence_role": null,
+          "landmarks": 40
+        },
+        {
+          "incident": "i19-ctest-expired-cert",
+          "split": "development",
+          "baseline_events": 67,
+          "target_events": 71,
+          "scale": 1.06,
+          "scale_from_shared_patterns": false,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 25,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 21,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 56
+        },
+        {
+          "incident": "i20-junit-default-locale",
+          "split": "development",
+          "baseline_events": 15,
+          "target_events": 15,
+          "scale": 1.0,
+          "scale_from_shared_patterns": false,
+          "changes": 15,
+          "new": 15,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            2
+          ],
+          "false_differences": [
+            1,
+            10
+          ],
+          "first_new_problem_line": 21,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 1,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 0
+        },
+        {
+          "incident": "i21-cargo-json-patch-break",
+          "split": "development",
+          "baseline_events": 45,
+          "target_events": 49,
+          "scale": 1.089,
+          "scale_from_shared_patterns": false,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 46,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 43,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 45
+        },
+        {
+          "incident": "h01-logcat-native-lib-crash",
+          "split": "holdout",
+          "baseline_events": 27330,
+          "target_events": 27178,
+          "scale": 0.989,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 3,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            3,
+            3
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 2197,
+          "first_divergence_kind": "reaches_zero",
+          "first_divergence_role": null,
+          "landmarks": 5
+        },
+        {
+          "incident": "h02-logcat-hdmi-no-audio",
+          "split": "holdout",
+          "baseline_events": 32281,
+          "target_events": 32344,
+          "scale": 0.991,
+          "scale_from_shared_patterns": true,
+          "changes": 10,
+          "new": 5,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 5,
+          "essential_total": 3,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            3,
+            6
+          ],
+          "first_new_problem_line": 29358,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 689,
+          "first_divergence_kind": "new",
+          "first_divergence_role": null,
+          "landmarks": 8
+        },
+        {
+          "incident": "h03-jsonl-retry-storm",
+          "split": "holdout",
+          "baseline_events": 49022,
+          "target_events": 49006,
+          "scale": 1.009,
+          "scale_from_shared_patterns": true,
+          "changes": 3,
+          "new": 1,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 2,
+          "essential_total": 3,
+          "essential_shown": [
+            1,
+            1
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            2,
+            2
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 33175,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 2
+        },
+        {
+          "incident": "h04-jsonl-empty-search-index",
+          "split": "holdout",
+          "baseline_events": 29619,
+          "target_events": 29517,
+          "scale": 1.001,
+          "scale_from_shared_patterns": true,
+          "changes": 7,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 4,
+          "essential_total": 2,
+          "essential_shown": [
+            1,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            3,
+            4
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 4559,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 2
+        },
+        {
+          "incident": "h05-syslog-disk-full",
+          "split": "holdout",
+          "baseline_events": 1852,
+          "target_events": 1908,
+          "scale": 1.021,
+          "scale_from_shared_patterns": true,
+          "changes": 4,
+          "new": 4,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            2,
+            2
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 258,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "essential",
+          "landmarks": 4
+        },
+        {
+          "incident": "h06-journald-nfs-backup",
+          "split": "holdout",
+          "baseline_events": 94,
+          "target_events": 103,
+          "scale": 0.875,
+          "scale_from_shared_patterns": true,
+          "changes": 5,
+          "new": 5,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 3,
+          "essential_shown": [
+            3,
+            3
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": 46,
+          "first_new_problem_essential": true,
+          "first_divergence_line": 31,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 5
+        },
+        {
+          "incident": "h07-docker-worker-timeout",
+          "split": "holdout",
+          "baseline_events": 518,
+          "target_events": 533,
+          "scale": 1.0,
+          "scale_from_shared_patterns": true,
+          "changes": 0,
+          "new": 0,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": null,
+          "first_divergence_kind": null,
+          "first_divergence_role": null,
+          "landmarks": 4
+        },
+        {
+          "incident": "h08-cri-gc-restart",
+          "split": "development",
+          "baseline_events": 1776,
+          "target_events": 1784,
+          "scale": 1.024,
+          "scale_from_shared_patterns": true,
+          "changes": 0,
+          "new": 0,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 2,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            0,
+            0
+          ],
+          "first_new_problem_line": null,
+          "first_new_problem_essential": false,
+          "first_divergence_line": null,
+          "first_divergence_kind": null,
+          "first_divergence_role": null,
+          "landmarks": 1
+        },
+        {
+          "incident": "h09-libtest-missing-env",
+          "split": "holdout",
+          "baseline_events": 70,
+          "target_events": 72,
+          "scale": 1.029,
+          "scale_from_shared_patterns": false,
+          "changes": 3,
+          "new": 3,
+          "missing": 0,
+          "more": 0,
+          "fewer": 0,
+          "values": 0,
+          "essential_total": 1,
+          "essential_shown": [
+            0,
+            0
+          ],
+          "distractors_shown": [
+            0,
+            0
+          ],
+          "false_differences": [
+            1,
+            1
+          ],
+          "first_new_problem_line": 62,
+          "first_new_problem_essential": false,
+          "first_divergence_line": 55,
+          "first_divergence_kind": "new",
+          "first_divergence_role": "supporting",
+          "landmarks": 48
+        }
+      ]
+    }
+  ]
+}

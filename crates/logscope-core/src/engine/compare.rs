@@ -14,11 +14,19 @@
 //! - value changes of a number of a pattern both sources share (part 2): it reaches zero in
 //!   the target only (`reaches_zero`), goes at least twice above the baseline's maximum
 //!   (`above_range`) or below half its minimum (`below_range`), or its mean moves by a factor
-//!   of 2 (`shifted`). Counters (values that never decrease in the target) are skipped.
+//!   of 2 (`shifted`). A new extreme must also lie beyond half the baseline's spread from
+//!   its range. Counters (values that never decrease in the target) are skipped.
 //!
 //! Changes are ordered by a deterministic score (severity, then strength of the change);
 //! every change points to its first and last occurrence on each side. A difference is never
 //! called a cause.
+//!
+//! The first divergence (spec section 8.7) is the earliest, in the target, of the
+//! highest-scored changes that happen at a point: a new pattern, a missing one, a value that
+//! reaches zero or leaves its range. Both runs are aligned by landmarks: patterns seen exactly
+//! once on each side, in the same order. A missing pattern is placed after the landmark that
+//! precedes it in the baseline, and counts only if the target covers the time (or the
+//! events) where it was expected.
 
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};
@@ -113,6 +121,25 @@ pub struct PatternChange {
     pub score: f64,
     /// Value changes only.
     pub values: Option<ValueChange>,
+    /// `missing` only: whether the target covers where the pattern was expected.
+    pub covered: Option<bool>,
+}
+
+/// Highest-scored changes searched for the first divergence: about one page.
+pub const DIVERGENCE_TOP: usize = 15;
+/// Other candidates reported with the first divergence.
+pub const DIVERGENCE_ALTERNATIVES: usize = 3;
+
+/// A change placed in the target's order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Divergence {
+    /// Position of the change in [`Comparison::changes`].
+    pub change: usize,
+    /// Target event where the change shows; for `missing`, the event after which the
+    /// pattern was expected (the aligned landmark, or the start of the capture).
+    pub target_row: usize,
+    /// Baseline counterpart: the event that differs, or the expected occurrence.
+    pub baseline_row: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -157,6 +184,12 @@ pub struct Comparison {
     pub components: Vec<ComponentChange>,
     /// First target event of a new warning-or-worse pattern: where to start reading.
     pub first_new_problem: Option<usize>,
+    /// Earliest point change among the [`DIVERGENCE_TOP`] highest-scored ones.
+    pub first_divergence: Option<Divergence>,
+    /// The next candidates in target order.
+    pub divergence_alternatives: Vec<Divergence>,
+    /// Patterns seen once on each side, in the same order, that align both runs.
+    pub landmarks: usize,
     /// Comparability limits found in the data.
     pub notes: Vec<String>,
     pub warnings: Vec<String>,
@@ -435,9 +468,12 @@ fn judge(bs: &SlotAcc, ts: &SlotAcc) -> Option<(ChangeKind, usize, usize)> {
     if b.min.0 < 0.0 || t.min.0 < 0.0 {
         return None;
     }
-    if b.max.0 > 0.0 && t.max.0 >= 2.0 * b.max.0 {
+    // A new extreme counts only beyond half the baseline's spread from its range: values
+    // drawn from a wide range reach new extremes in every run.
+    let margin = (b.max.0 - b.min.0) / 2.0;
+    if b.max.0 > 0.0 && t.max.0 >= 2.0 * b.max.0 && t.max.0 > b.max.0 + margin {
         Some((ChangeKind::AboveRange, b.max.1, t.max.1))
-    } else if b.min.0 > 0.0 && t.min.0 <= b.min.0 / 2.0 {
+    } else if b.min.0 > 0.0 && t.min.0 <= b.min.0 / 2.0 && t.min.0 < b.min.0 - margin {
         Some((ChangeKind::BelowRange, b.min.1, t.min.1))
     } else if b.mean > 0.0 && t.mean > 0.0 && t.mean / b.mean >= 2.0 {
         Some((ChangeKind::Shifted, b.max.1, t.max.1))
@@ -608,6 +644,7 @@ pub fn compare(
                 expected: 0.0,
                 score: score(ChangeKind::New, t.severity, tc, 0.0),
                 values: None,
+                covered: None,
             }),
             Some(b) => {
                 for (kind, values) in value_changes(b, t) {
@@ -624,6 +661,7 @@ pub fn compare(
                         expected: b.occ.count as f64 * scale,
                         score: score(kind, t.severity, tv, bv),
                         values: Some(values),
+                        covered: None,
                     });
                 }
                 let expected = b.occ.count as f64 * scale;
@@ -647,6 +685,7 @@ pub fn compare(
                     expected,
                     score: score(kind, t.severity, tc, expected),
                     values: None,
+                    covered: None,
                 });
             }
         }
@@ -668,6 +707,7 @@ pub fn compare(
             expected,
             score: score(ChangeKind::Missing, b.severity, 0.0, expected),
             values: None,
+            covered: None,
         });
     }
     let first_row = |c: &PatternChange| c.target.or(c.baseline).map_or(usize::MAX, |o| o.first);
@@ -691,7 +731,59 @@ pub fn compare(
         .filter_map(|c| c.target.map(|o| o.first))
         .min();
 
+    let marks = landmarks(&base, &tgt);
+    let end = (0..target.index.len())
+        .rev()
+        .find_map(|r| time_of(&target.index, r));
+    let mut placed = Vec::new();
+    let mut uncovered = 0usize;
+    for (i, c) in changes.iter_mut().enumerate() {
+        let at = match (c.kind, &c.values, c.target, c.baseline) {
+            (ChangeKind::New, _, Some(t), _) => Some((t.first, None)),
+            (
+                ChangeKind::ReachesZero | ChangeKind::AboveRange | ChangeKind::BelowRange,
+                Some(v),
+                _,
+                _,
+            ) => Some((v.target_row, Some(v.baseline_row))),
+            (ChangeKind::Missing, _, _, Some(b)) => {
+                let expected = place_missing(&baseline.index, &target.index, &marks, end, b.first);
+                c.covered = Some(expected.is_some());
+                if expected.is_none() && i < DIVERGENCE_TOP {
+                    uncovered += 1;
+                }
+                expected.map(|row| (row, Some(b.first)))
+            }
+            _ => None,
+        };
+        if let (true, Some((target_row, baseline_row))) = (i < DIVERGENCE_TOP, at) {
+            placed.push(Divergence {
+                change: i,
+                target_row,
+                baseline_row,
+            });
+        }
+    }
+    placed.sort_by_key(|d| (d.target_row, d.change));
+    let first_divergence = placed.first().copied();
+    let divergence_alternatives: Vec<Divergence> = placed
+        .iter()
+        .skip(1)
+        .take(DIVERGENCE_ALTERNATIVES)
+        .copied()
+        .collect();
+
     let mut notes = Vec::new();
+    if uncovered > 0 {
+        notes.push(format!(
+            "{uncovered} missing pattern(s) were expected where the target has no events: the target capture stops earlier, so their absence is not evidence"
+        ));
+    }
+    if marks.is_empty() && changes.iter().any(|c| c.kind == ChangeKind::Missing) {
+        notes.push(
+            "no pattern is seen exactly once in both sources: missing patterns are placed by their distance from the start of each capture".into(),
+        );
+    }
     if !from_shared {
         notes.push(format!(
             "only {shared} pattern(s) are frequent in both sources: counts are scaled by the event ratio ({event_ratio:.3}), and more/fewer changes are less reliable"
@@ -737,9 +829,95 @@ pub fn compare(
         changes_by_kind,
         components,
         first_new_problem,
+        first_divergence,
+        divergence_alternatives,
+        landmarks: marks.len(),
         notes,
         warnings,
     })
+}
+
+/// Shared patterns seen exactly once on each side, as `(baseline row, target row)`: the
+/// longest chain in the same order on both sides.
+fn landmarks(base: &Side, tgt: &Side) -> Vec<(usize, usize)> {
+    let mut pairs: Vec<(usize, usize)> = base
+        .groups
+        .iter()
+        .filter_map(|(k, b)| {
+            let t = tgt.groups.get(k)?;
+            (b.occ.count == 1 && t.occ.count == 1).then_some((b.occ.first, t.occ.first))
+        })
+        .collect();
+    pairs.sort_unstable();
+    // Longest increasing subsequence of the target rows, with its predecessors.
+    let mut tails: Vec<usize> = Vec::new();
+    let mut prev = vec![usize::MAX; pairs.len()];
+    for i in 0..pairs.len() {
+        let pos = tails.partition_point(|&j| pairs[j].1 < pairs[i].1);
+        if pos > 0 {
+            prev[i] = tails[pos - 1];
+        }
+        if pos == tails.len() {
+            tails.push(i);
+        } else {
+            tails[pos] = i;
+        }
+    }
+    let mut chain = Vec::with_capacity(tails.len());
+    let mut i = tails.last().copied().unwrap_or(usize::MAX);
+    while i != usize::MAX {
+        chain.push(pairs[i]);
+        i = prev[i];
+    }
+    chain.reverse();
+    chain
+}
+
+/// Time of an event as `(domain, ordered value)`, if it has one.
+fn time_of(index: &EventIndex, row: usize) -> Option<(u16, i128)> {
+    let d = index.columns.time_domain[row];
+    (d != crate::store::index::NONE_U16).then(|| {
+        (
+            d,
+            index.domains[usize::from(d)].order_value(index.columns.time_key[row]),
+        )
+    })
+}
+
+/// Where a baseline pattern first seen at `row` is expected in the target: after the
+/// landmark that precedes it, at the same distance (in time when both sides have it, in
+/// events otherwise). `None` when the target ends (`target_end`: its last time) before that
+/// point.
+fn place_missing(
+    baseline: &EventIndex,
+    target: &EventIndex,
+    marks: &[(usize, usize)],
+    target_end: Option<(u16, i128)>,
+    row: usize,
+) -> Option<usize> {
+    if target.is_empty() || baseline.is_empty() {
+        return None;
+    }
+    let (b0, t0) = match marks.partition_point(|m| m.0 <= row) {
+        0 => (0, 0),
+        n => marks[n - 1],
+    };
+    let scale = target.len() as f64 / baseline.len() as f64;
+    let estimate = t0 + ((row - b0) as f64 * scale).round() as usize;
+    let last = target.len() - 1;
+    let times = (
+        time_of(baseline, b0),
+        time_of(baseline, row),
+        time_of(target, t0),
+        target_end,
+    );
+    if let (Some((db, tb0)), Some((dr, tr)), Some((dt, tt0)), Some((de, te))) = times
+        && db == dr
+        && dt == de
+    {
+        return (te >= tt0 + (tr - tb0)).then_some(estimate.min(last));
+    }
+    (estimate <= last).then_some(estimate)
 }
 
 #[cfg(test)]

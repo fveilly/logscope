@@ -290,7 +290,34 @@ pub fn compare_item(
             "target_at": target.index.event(v.target_row).id().to_string(),
         });
     }
+    if let Some(covered) = change.covered {
+        out["covered"] = json!(covered);
+    }
     Ok(out)
+}
+
+/// The first divergence of a comparison, or one of its alternatives: the change (its rank in
+/// the list of changes, kind and message) and where it shows on each side. For `missing`,
+/// `target_at` is the target event where the pattern was expected.
+pub fn divergence_item(
+    formats: &FormatRegistry,
+    baseline: &OpenedIndex,
+    target: &OpenedIndex,
+    comparison: &crate::engine::compare::Comparison,
+    divergence: &crate::engine::compare::Divergence,
+    redactions: &mut Redactions,
+) -> Result<Value> {
+    let change = &comparison.changes[divergence.change];
+    let item = compare_item(formats, baseline, target, change, redactions)?;
+    Ok(json!({
+        "rank": divergence.change + 1,
+        "kind": item["kind"],
+        "sev": item["sev"],
+        "component": item["component"],
+        "message": item["message"],
+        "target_at": target.index.event(divergence.target_row).id().to_string(),
+        "baseline_at": divergence.baseline_row.map(|r| baseline.index.event(r).id().to_string()),
+    }))
 }
 
 /// A component of a comparison: `[events, warn, errors]` on each side (null when absent).

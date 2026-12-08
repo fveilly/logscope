@@ -2123,7 +2123,9 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
         }
         ViewParam::Compare => {
             use logscope_core::engine::compare::{SCALE_METHOD, compare};
-            use logscope_core::engine::views::{compare_component_item, compare_item};
+            use logscope_core::engine::views::{
+                compare_component_item, compare_item, divergence_item,
+            };
             let Some(baseline_label) = params.baseline.as_deref() else {
                 return Err(Error::InvalidQuery(
                     "compare needs `baseline` (the good run or the capture before) and `source` (the run to explain)".into(),
@@ -2182,6 +2184,26 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
             let first_new_problem = c
                 .first_new_problem
                 .map(|r| target.opened.index.event(r).id().to_string());
+            let mut divergence = |d| {
+                divergence_item(
+                    &state.formats,
+                    &base.opened,
+                    &target.opened,
+                    &c,
+                    d,
+                    &mut redactions,
+                )
+            };
+            let first_divergence = c
+                .first_divergence
+                .as_ref()
+                .map(&mut divergence)
+                .transpose()?;
+            let alternatives = c
+                .divergence_alternatives
+                .iter()
+                .map(&mut divergence)
+                .collect::<Result<Vec<_>>>()?;
             let side = |s: &LoadedSource, stats: &logscope_core::engine::compare::SideStats| json!({"source": s.label, "snapshot": s.opened.snapshot.id.short(), "events": stats.events, "severity": stats.severity, "patterns": stats.patterns});
             let baseline_json = side(&base, &c.baseline);
             let target_json = side(&target, &c.target);
@@ -2198,6 +2220,9 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
                     json!({"changes_total": c.changes.len(), "by_kind": c.changes_by_kind}),
                 );
                 e.insert("first_new_problem".into(), json!(first_new_problem));
+                e.insert("first_divergence".into(), json!(first_divergence));
+                e.insert("divergence_alternatives".into(), json!(alternatives));
+                e.insert("landmarks".into(), json!(c.landmarks));
                 e.insert("components".into(), json!(components));
                 if !notes.is_empty() {
                     e.insert("notes".into(), json!(notes));

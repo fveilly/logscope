@@ -274,3 +274,113 @@ fn reused_pids_and_versions_are_not_changes() {
     let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
     assert!(c.changes.is_empty(), "{:?}", c.changes);
 }
+
+#[test]
+fn first_divergence_is_the_earliest_point_change() {
+    let (_g, good) = open(&run(false));
+    let (_b, bad) = open(&run(true));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    // The DRM error (i = 50) comes before the first retry (i = 51); fewer frames is a rate
+    // change with no point, so it is not a candidate.
+    let first = c.first_divergence.unwrap();
+    assert_eq!(
+        c.changes[first.change].component.as_deref(),
+        Some("MediaDrm")
+    );
+    assert_eq!(
+        first.target_row,
+        c.changes[first.change].target.unwrap().first
+    );
+    assert_eq!(first.baseline_row, None);
+    let alternatives: Vec<(ChangeKind, Option<&str>)> = c
+        .divergence_alternatives
+        .iter()
+        .map(|d| {
+            (
+                c.changes[d.change].kind,
+                c.changes[d.change].component.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(alternatives, [(ChangeKind::New, Some("Net"))]);
+}
+
+/// A session that boots, becomes ready, then syncs periodically (good only); `stop` ends the
+/// capture early.
+fn session(good: bool, stop: usize) -> Vec<(char, &'static str, String)> {
+    let mut lines = vec![('I', "Boot", "boot ok".to_owned())];
+    for i in 0..100 {
+        if i == 40 {
+            lines.push(('I', "App", "ready".to_owned()));
+        }
+        lines.push(('D', "Heartbeat", format!("alive t={i}")));
+        if good && i >= 60 {
+            lines.push(('I', "Sync", format!("sync done in {} ms", 5 + i % 3)));
+        }
+    }
+    lines.truncate(stop);
+    lines
+}
+
+#[test]
+fn missing_patterns_are_placed_after_their_landmark_when_covered() {
+    let (_g, good) = open(&session(true, usize::MAX));
+    let (_b, bad) = open(&session(false, usize::MAX));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    assert_eq!(c.landmarks, 2, "boot ok and ready");
+    let first = c.first_divergence.unwrap();
+    let change = &c.changes[first.change];
+    assert_eq!(change.kind, ChangeKind::Missing);
+    assert_eq!(change.covered, Some(true));
+    // Expected after `ready` (row 41 of the bad run), 20 events later.
+    let ready = bad
+        .index
+        .events()
+        .position(|e| e.component() == Some("App"))
+        .unwrap();
+    assert!(first.target_row > ready, "{first:?} ready {ready}");
+    assert_eq!(first.baseline_row, Some(change.baseline.unwrap().first));
+    assert!(
+        !c.notes.iter().any(|n| n.contains("stops earlier")),
+        "{:?}",
+        c.notes
+    );
+}
+
+#[test]
+fn a_shorter_target_does_not_make_a_pattern_missing_evidence() {
+    let (_g, good) = open(&session(true, usize::MAX));
+    // The bad capture stops 10 events after `ready`, before the first sync was due.
+    let (_b, bad) = open(&session(false, 52));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    let sync = c
+        .changes
+        .iter()
+        .find(|ch| ch.component.as_deref() == Some("Sync"))
+        .unwrap_or_else(|| panic!("{:?}", c.changes));
+    assert_eq!(sync.kind, ChangeKind::Missing);
+    assert_eq!(sync.covered, Some(false));
+    assert!(c.first_divergence.is_none(), "{:?}", c.first_divergence);
+    assert!(
+        c.notes.iter().any(|n| n.contains("stops earlier")),
+        "{:?}",
+        c.notes
+    );
+}
+
+/// Values spread over a wide range reach new extremes in any run: not a range change.
+#[test]
+fn new_extremes_inside_a_wide_spread_are_not_range_changes() {
+    let run = |low: u32| -> Vec<(char, &'static str, String)> {
+        (0..100u32)
+            .map(|i| {
+                let v = if i == 50 { low } else { 100 + (i * 97) % 9_800 };
+                ('I', "Net", format!("request done in {v} ms"))
+            })
+            .collect()
+    };
+    let (_g, good) = open(&run(150));
+    let (_b, bad) = open(&run(3));
+    let c = compare(&good, &bad, &QuerySpec::default(), &CancelToken::new()).unwrap();
+    assert!(c.changes.is_empty(), "{:?}", c.changes);
+}

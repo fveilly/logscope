@@ -37,7 +37,8 @@ logscope activity android.log -c MediaCodec
 logscope anomalies android.log
 logscope related android.log --anchor 9f2c41ab07d3:1048576 --depth 2
 
-# A good run against a failing one: new, missing, more and fewer patterns (files or captures).
+# A good run against a failing one: new, missing, more and fewer patterns, and the first
+# divergence with its event ids on both sides (files or captures).
 logscope compare good.log bad.log
 logscope compare cap_1f0c2a9d7e3b4c55 cap_8d2e71f0a3c94b15 --severity-min warn
 

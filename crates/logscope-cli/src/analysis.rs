@@ -1616,7 +1616,7 @@ pub fn run_compare(
     cancel: &CancelToken,
 ) -> Result<Page> {
     use logscope_core::engine::compare::{SCALE_METHOD, compare};
-    use logscope_core::engine::views::{compare_component_item, compare_item};
+    use logscope_core::engine::views::{compare_component_item, compare_item, divergence_item};
     let open_side = |spec: &str| {
         open_named(
             spec,
@@ -1659,6 +1659,34 @@ pub fn run_compare(
     let first_new_problem = c
         .first_new_problem
         .map(|r| target.opened.index.event(r).id().to_string());
+    let first_divergence = c
+        .first_divergence
+        .as_ref()
+        .map(|d| {
+            divergence_item(
+                registry,
+                &base.opened,
+                &target.opened,
+                &c,
+                d,
+                &mut redactions,
+            )
+        })
+        .transpose()?;
+    let alternatives = c
+        .divergence_alternatives
+        .iter()
+        .map(|d| {
+            divergence_item(
+                registry,
+                &base.opened,
+                &target.opened,
+                &c,
+                d,
+                &mut redactions,
+            )
+        })
+        .collect::<Result<Vec<Value>>>()?;
     let mut warnings = source_warnings(&base.opened);
     warnings.extend(source_warnings(&target.opened));
     warnings.extend(c.warnings.iter().cloned());
@@ -1683,6 +1711,9 @@ pub fn run_compare(
         e.insert("changes_total".into(), json!(c.changes.len()));
         e.insert("changes_by_kind".into(), json!(c.changes_by_kind));
         e.insert("first_new_problem".into(), json!(first_new_problem));
+        e.insert("first_divergence".into(), json!(first_divergence));
+        e.insert("divergence_alternatives".into(), json!(alternatives));
+        e.insert("landmarks".into(), json!(c.landmarks));
         e.insert("components".into(), json!(components));
         e.insert("notes".into(), json!(notes));
         return Ok(json_page(finish(e, &redactions, warnings), items, &limits));
@@ -1713,6 +1744,28 @@ pub fn run_compare(
     ];
     if let Some(id) = &first_new_problem {
         header.push(format!("first new problem in the target: {id}"));
+    }
+    let divergence_line = |d: &Value| {
+        format!(
+            "#{} {} at {}{}",
+            d["rank"],
+            d["kind"].as_str().unwrap_or(""),
+            d["target_at"].as_str().unwrap_or(""),
+            d["baseline_at"]
+                .as_str()
+                .map_or(String::new(), |b| format!(" (baseline {b})"))
+        )
+    };
+    if let Some(d) = &first_divergence {
+        header.push(format!(
+            "first divergence: {}; {} landmark(s) align the runs",
+            divergence_line(d),
+            c.landmarks
+        ));
+        if !alternatives.is_empty() {
+            let alt: Vec<String> = alternatives.iter().map(divergence_line).collect();
+            header.push(format!("  then: {}", alt.join(", ")));
+        }
     }
     for comp in &components {
         let side = |v: &Value| {

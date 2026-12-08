@@ -79,6 +79,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0073](0073-ranking-term-prefilter-and-bucket-runs.md) | Term prefilter and bucket runs in global ranking (M13.1) | Accepted |
 | [0074](0074-static-c-runtime-and-release-smoke-test.md) | Static C runtime on Windows and a release smoke test (M13.2) | Accepted |
 | [0075](0075-redaction-coverage-and-alpha-privacy-scope.md) | Redaction coverage and alpha privacy scope (M13.2) | Accepted |
+| [0076](0076-first-divergence-and-range-margin.md) | First divergence, landmark alignment and a range margin in comparisons (M13.1) | Accepted |
 
 ## Template
 

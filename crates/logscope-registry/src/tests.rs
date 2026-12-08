@@ -119,6 +119,38 @@ fn salt_is_created_once_and_kept() {
     assert!(load_or_create_salt(dir.path()).is_err());
 }
 
+/// A process that finds the salt file created but not yet written by another one waits for
+/// its content instead of calling it corrupt.
+#[test]
+fn salt_being_written_by_another_process_is_awaited() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(SALT_FILE);
+    std::fs::write(&path, b"").unwrap();
+    let writer = std::thread::spawn({
+        let path = path.clone();
+        move || {
+            std::thread::sleep(Duration::from_millis(100));
+            std::fs::write(path, [7u8; 32]).unwrap();
+        }
+    });
+    assert_eq!(load_or_create_salt(dir.path()).unwrap(), [7u8; 32]);
+    writer.join().unwrap();
+}
+
+/// Processes starting together on a new state directory all get the same salt.
+#[test]
+fn concurrent_salt_creation_agrees() {
+    let dir = tempfile::tempdir().unwrap();
+    let threads: Vec<_> = (0..8)
+        .map(|_| {
+            let state = dir.path().to_path_buf();
+            std::thread::spawn(move || load_or_create_salt(&state).unwrap())
+        })
+        .collect();
+    let salts: Vec<_> = threads.into_iter().map(|t| t.join().unwrap()).collect();
+    assert!(salts.iter().all(|s| s == &salts[0]));
+}
+
 #[test]
 fn creates_schema_and_reopens_idempotently() {
     let (dir, registry) = open();

@@ -215,7 +215,13 @@ fn concurrent_processes_share_one_state_directory() {
     for out in &outputs {
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert_no_panic(&stderr);
-        assert_eq!(out.status.code(), Some(0), "{stderr}");
+        // With `--json`, an error is reported on stdout.
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{stderr}{}",
+            String::from_utf8_lossy(&out.stdout)
+        );
         data.push(json_of(&String::from_utf8_lossy(&out.stdout))["data"].clone());
     }
     assert!(data.iter().all(|d| d == &data[0]), "{data:?}");

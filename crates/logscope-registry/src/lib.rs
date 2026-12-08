@@ -54,20 +54,30 @@ pub const SALT_FILE: &str = "redaction.salt";
 pub fn load_or_create_salt(state_dir: &Path) -> Result<[u8; 32]> {
     ensure_private_dir(state_dir)?;
     let path = state_dir.join(SALT_FILE);
-    match std::fs::read(&path) {
-        Ok(bytes) if bytes.len() == 32 => {
-            let mut salt = [0u8; 32];
-            salt.copy_from_slice(&bytes);
-            return Ok(salt);
+    let corrupt = || {
+        Error::Registry(format!(
+            "{} is corrupt (expected 32 bytes); delete it to create a new salt",
+            path.display()
+        ))
+    };
+    // Another process may have created the file and not written it yet: a short file is read
+    // again for up to 500 ms before it is called corrupt.
+    let mut attempts = 0;
+    loop {
+        match std::fs::read(&path) {
+            Ok(bytes) if bytes.len() == 32 => {
+                let mut salt = [0u8; 32];
+                salt.copy_from_slice(&bytes);
+                return Ok(salt);
+            }
+            Ok(bytes) if bytes.len() < 32 && attempts < 50 => {
+                attempts += 1;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Ok(_) => return Err(corrupt()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+            Err(e) => return Err(Error::io(&path, e)),
         }
-        Ok(_) => {
-            return Err(Error::Registry(format!(
-                "{} is corrupt (expected 32 bytes); delete it to create a new salt",
-                path.display()
-            )));
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(Error::io(&path, e)),
     }
     let mut salt = [0u8; 32];
     getrandom::fill(&mut salt)

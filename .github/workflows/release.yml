@@ -32,6 +32,9 @@ jobs:
             linker: aarch64-linux-gnu-gcc
           - target: x86_64-pc-windows-msvc
             os: windows-2025
+            # The C runtime is linked in: Windows ships the UCRT but not vcruntime140.dll,
+            # which only the Visual C++ Redistributable installs.
+            rustflags: -C target-feature=+crt-static
     defaults:
       run:
         shell: bash
@@ -66,6 +69,8 @@ jobs:
           echo "VERSION=${version}" >> "$GITHUB_ENV"
           echo "NAME=logscope-${version}-${{ matrix.target }}" >> "$GITHUB_ENV"
       - run: cargo build --release --locked -p logscope-cli --target ${{ matrix.target }}
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
       - name: SBOM and license notices
         run: |
           # Fails on a dependency license outside the allowed list.
@@ -100,6 +105,11 @@ jobs:
           out=$(dist/${NAME}/logscope --version)
           echo "$out"
           case "$out" in *"${VERSION}"*) ;; *) exit 1 ;; esac
+          # The runner has the Visual C++ runtime, so only the import table shows a dependency on it.
+          if [ "${RUNNER_OS}" = "Windows" ] && grep -qai 'vcruntime140' dist/${NAME}/logscope.exe; then
+            echo "logscope.exe depends on vcruntime140.dll" >&2
+            exit 1
+          fi
           echo '{}' | dist/${NAME}/logscope hook post-tool-use
       - uses: actions/upload-artifact@v4
         with:

@@ -32,6 +32,13 @@ cargo run -p logscope-release -- sbom --target x86_64-unknown-linux-gnu
 cargo run -p logscope-release -- notices --target x86_64-unknown-linux-gnu
 ```
 
+`tools/release-smoke.ps1` packages the Windows binary as the release workflow does, installs the archive into empty directories with a minimal `PATH`, and checks the archive contents, the absence of a `vcruntime140.dll` dependency, the CLI, `run`, the MCP server and `purge` ([ADR-0074](adr/0074-static-c-runtime-and-release-smoke-test.md)). Build the binary with the workflow's flags first; `-Zip` tests a downloaded archive instead:
+
+```powershell
+$env:RUSTFLAGS = "-C target-feature=+crt-static"; cargo build --release --locked -p logscope-cli --target x86_64-pc-windows-msvc; Remove-Item Env:RUSTFLAGS
+powershell -File tools/release-smoke.ps1
+```
+
 ## Golden fixtures
 
 `crates/logscope-core/tests/m2_golden.rs` ingests every fixture of `tests/fixtures/` and compares the result with `tests/golden/`. After an intentional change, regenerate and review the diff:

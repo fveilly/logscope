@@ -41,7 +41,8 @@ claude --plugin-dir logscope-<version>-<target>/plugin
 ## Installation on Windows (release archive)
 
 `logscope-<version>-x86_64-pc-windows-msvc.zip` contains `logscope.exe`, `plugin\`, the
-README, the license, the third-party license notices and the SBOM. In PowerShell:
+README, the license, the third-party license notices and the SBOM. The C runtime is linked
+into `logscope.exe`, so the Visual C++ Redistributable is not needed. In PowerShell:
 
 ```powershell
 (Get-FileHash logscope-<version>-x86_64-pc-windows-msvc.zip -Algorithm SHA256).Hash
@@ -139,7 +140,9 @@ Local data is kept across updates:
   logscope"): going back means installing the newer version again, or purging the state
   directory.
 - Index files are keyed by the LogScope version, so the first query after an update rebuilds
-  them. Index files of an older format are removed by the cache sweep.
+  them. Index files of an older format are removed by the cache sweep; those of the same
+  format stay until the retention (30 days unused) or the quota removes them, or at once with
+  `logscope cache purge --older-than 0d`.
 - Captures and live session files stay where they are; their manifests carry a schema
   version.
 

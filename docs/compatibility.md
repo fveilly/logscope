@@ -8,7 +8,7 @@ What LogScope is built and tested on, what has been validated with Claude Code i
 |---|---|---|---|---|
 | Linux x86_64 (glibc) | CI, `ubuntu-24.04` | format, lints, every test, corpus check, quality check | yes | reference platform ([ADR-0007](adr/0007-linux-first-platforms.md)) |
 | Linux aarch64 (glibc) | release workflow, cross-compiled | **no**: built only | yes | not run anywhere yet |
-| Windows x86_64 | CI, `windows-2025` | lints, every test | yes (`.zip`) | the benchmark reports were measured here |
+| Windows x86_64 | CI, `windows-2025` | lints, every test | yes (`.zip`, C runtime linked in) | the benchmark reports were measured here; archive smoke-tested in a clean environment (`tools/release-smoke.ps1`) |
 | macOS | no | no | no | not targeted |
 
 The minimum Rust version (1.89) is checked on Linux. Release archives are built from a tag by `.github/workflows/release.yml`.

@@ -60,7 +60,7 @@ These apply to messages, decoded attributes and payload fields of every supporte
 | Live Android sessions (opt-in) | tested against a simulated `adb`; no run on a real device is recorded |
 | Live SSH sources (opt-in) | **not validated**: tested against a simulated `ssh` only, never against a real host |
 | Claude Code on Linux | **not validated** live |
-| Linux aarch64 | **not validated**: built, never run |
+| Linux aarch64 | **not validated**: the release archive passes its smoke test on an Arm runner; the test suite does not run on aarch64 |
 | macOS | **not supported**: not built or tested |
 
 See [docs/compatibility.md](docs/compatibility.md) for the full matrix.
@@ -76,5 +76,5 @@ The alpha does not claim these. They stay mandatory for a stable release (spec s
 - live SSH validation against an authorised host: allowlists, escaping, host identity, termination;
 - `wrap` against real client permissions, external hooks and managed policies;
 - a full resource check with hostile logs: nested and oversized events, archives, concurrent investigations, rotating live sources;
-- live validation on Linux, and of the Linux aarch64 build;
+- live validation on Linux, and the test suite on Linux aarch64;
 - redaction of secrets split across events.

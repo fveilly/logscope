@@ -139,7 +139,7 @@ Not yet validated:
 - Claude Code on Linux;
 - live benchmark runs beyond two incidents;
 - SSH sources on a real host (tested against a simulated `ssh` only);
-- the Linux aarch64 build, which has never run.
+- the Linux aarch64 build beyond its release smoke test (the test suite does not run on aarch64).
 
 The [known limitations](docs/limitations.md) gather what is known not to work well. See also the [changelog](CHANGELOG.md).
 

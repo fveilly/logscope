@@ -2,9 +2,13 @@
 
 Notable changes to LogScope. Versions follow Semantic Versioning; incompatible changes to the command line, the JSON outputs, the MCP tools or the configuration are listed under "Changed" or "Removed", with the schema version they bump ([docs/api.md](docs/api.md)). Each entry links to the decision record that explains it.
 
-No version has been released yet. The entries below cover the development towards 1.0, milestone by milestone (spec section 16).
+0.1.0 is the first version: a public alpha, not production-ready ([known limitations](docs/limitations.md)). Its entries cover the development towards it, milestone by milestone (spec section 16).
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-08
+
+First public alpha: the engine, the CLI, the MCP server and the Claude Code plugin, validated live with Claude Code on Windows and on Linux under WSL 2 ([compatibility](docs/compatibility.md)). Release archives for Linux x86_64, Linux aarch64 and Windows x86_64.
 
 ### Fixed
 

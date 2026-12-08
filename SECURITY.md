@@ -76,5 +76,5 @@ The alpha does not claim these. They stay mandatory for a stable release (spec s
 - live SSH validation against an authorised host: allowlists, escaping, host identity, termination;
 - `wrap` against real client permissions, external hooks and managed policies;
 - a full resource check with hostile logs: nested and oversized events, archives, concurrent investigations, rotating live sources;
-- live validation on Linux, and the test suite on Linux aarch64;
+- live validation on a Linux host outside WSL, and the test suite on Linux aarch64;
 - redaction of secrets split across events.

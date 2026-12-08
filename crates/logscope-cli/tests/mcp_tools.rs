@@ -242,6 +242,39 @@ fn investigation_round_trip_over_stdio() {
     assert_eq!(item["source"], "s1");
     assert_eq!(evidence["data"][1]["error"]["code"], "EVENT_NOT_FOUND");
 
+    // A source label in place of the snapshot prefix designates the same event, and a
+    // single term may be a string.
+    let by_label = format!("s1:{}", pool_error.split_once(':').unwrap().1);
+    let (labelled, _) = server.ok(
+        "read_evidence",
+        json!({"investigation_id": inv, "events": [by_label]}),
+    );
+    assert!(
+        labelled["data"][0]["raw"]
+            .as_str()
+            .unwrap()
+            .contains("exhausted 20/20"),
+        "{labelled}"
+    );
+    let (labelled_window, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "around": by_label, "before_ms": 300, "after_ms": 0, "include_seen": true}),
+    );
+    assert_eq!(labelled_window["stats"]["matched"], 4, "{labelled_window}");
+    let (one_term, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": "exhausted", "include_seen": true}),
+    );
+    assert_eq!(one_term["stats"]["matched"], 1, "{one_term}");
+    let (labelled_timeline, _) = server.ok(
+        "timeline",
+        json!({"investigation_id": inv, "anchors": [by_label], "before_ms": 300, "after_ms": 0}),
+    );
+    assert!(
+        labelled_timeline.to_string().contains("exhausted 20/20"),
+        "{labelled_timeline}"
+    );
+
     // Redaction everywhere, including evidence context and raw-target search.
     let (secret_search, _) = server.ok(
         "search_events",

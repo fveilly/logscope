@@ -42,6 +42,22 @@ use crate::captures::parse_conditions;
 use crate::live::{is_running, probe, session_dir, state_name, summarise};
 use crate::state::{LoadedSource, ServerState, Session, SourceRequest};
 
+/// A list of terms that also accepts a single string, as models sometimes send one term.
+fn one_or_many<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match OneOrMany::deserialize(deserializer)? {
+        OneOrMany::One(term) => vec![term],
+        OneOrMany::Many(terms) => terms,
+    })
+}
+
 /// Sources opened by one call.
 pub const MAX_SOURCES: usize = 8;
 /// Event references per `read_evidence` call.
@@ -147,7 +163,7 @@ pub struct RankParams {
     #[serde(default)]
     pub source: Option<String>,
     /// Symptoms and keywords (literal, case-insensitive), e.g. ["freeze", "no key"].
-    #[serde(default)]
+    #[serde(default, deserialize_with = "one_or_many")]
     pub terms: Vec<String>,
     /// Domain profile ids (see open_investigation `profiles`); they add terms and patterns.
     #[serde(default)]
@@ -249,7 +265,7 @@ pub struct InspectParams {
     #[serde(default)]
     pub severity_min: Option<SeverityParam>,
     /// patterns and compare: only events matching one of these terms.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "one_or_many")]
     pub terms: Vec<String>,
     /// Rows per page, 1 to 100 (default 30).
     #[serde(default)]
@@ -449,7 +465,7 @@ pub struct TimelineParams {
     #[serde(default)]
     pub mode: Option<ModeParam>,
     /// Only events matching one of these terms (message or component).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "one_or_many")]
     pub terms: Vec<String>,
     #[serde(default)]
     pub regex: bool,
@@ -483,7 +499,7 @@ pub struct SourceFilter {
     pub components: Vec<String>,
     #[serde(default)]
     pub severity_min: Option<SeverityParam>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "one_or_many")]
     pub terms: Vec<String>,
 }
 
@@ -495,7 +511,7 @@ pub struct SearchParams {
     #[serde(default)]
     pub source: Option<String>,
     /// Terms; an event matches any of them (all of them with `all_terms`). Case-insensitive.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "one_or_many")]
     pub terms: Vec<String>,
     #[serde(default)]
     pub all_terms: bool,
@@ -1026,6 +1042,18 @@ pub fn open_investigation(
 
 // --- search_events -------------------------------------------------------------------------
 
+/// Event id with a source label in place of the snapshot prefix (`s1:1048576`), as models
+/// write it after reading `ref.source`, rewritten to that source's snapshot prefix. Labels
+/// are not hexadecimal, so they cannot be mistaken for a prefix.
+fn with_snapshot_prefix(session: &Session, id: &str) -> String {
+    if let Some((label, rest)) = id.split_once(':')
+        && let Some(s) = session.sources.iter().find(|s| s.label == label)
+    {
+        return format!("{}:{rest}", s.opened.snapshot.id);
+    }
+    id.to_owned()
+}
+
 fn pick_source(
     session: &Session,
     source: Option<&str>,
@@ -1061,7 +1089,7 @@ fn pick_source(
             });
     }
     if let Some(anchor) = anchor {
-        let reference: EventRef = anchor.parse()?;
+        let reference: EventRef = with_snapshot_prefix(session, anchor).parse()?;
         return session
             .sources
             .iter()
@@ -1093,8 +1121,10 @@ pub fn search_events(
     cancel: &CancelToken,
 ) -> Result<String> {
     let started = Instant::now();
-    let spec = params.to_spec()?;
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let mut params = params;
+    params.around = params.around.map(|a| with_snapshot_prefix(&session, &a));
+    let spec = params.to_spec()?;
     let source = pick_source(&session, params.source.as_deref(), params.around.as_deref())?;
     let call = Call::begin(
         state,
@@ -1198,6 +1228,12 @@ pub fn rank_components(
 ) -> Result<String> {
     let started = Instant::now();
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let mut params = params;
+    params.anchors = params
+        .anchors
+        .iter()
+        .map(|a| with_snapshot_prefix(&session, a))
+        .collect();
     let source = pick_source(
         &session,
         params.source.as_deref(),
@@ -1303,6 +1339,12 @@ fn merged_timeline(
     use logscope_core::engine::timeline::{DEFAULT_AFTER_MS, DEFAULT_BEFORE_MS};
     use logscope_core::engine::views::fit_page;
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let mut params = params;
+    params.anchors = params
+        .anchors
+        .iter()
+        .map(|a| with_snapshot_prefix(&session, a))
+        .collect();
     let chosen = params
         .sources
         .iter()
@@ -1312,7 +1354,7 @@ fn merged_timeline(
         .paged(params.cursor.as_deref());
     warnings.extend(call.warnings.iter().cloned());
     let find = |id: &str| -> Result<(usize, usize)> {
-        let reference: EventRef = id.parse()?;
+        let reference: EventRef = with_snapshot_prefix(&session, id).parse()?;
         chosen
             .iter()
             .enumerate()
@@ -1549,6 +1591,12 @@ pub fn timeline_events(
         return merged_timeline(state, params, cancel);
     }
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
+    let mut params = params;
+    params.anchors = params
+        .anchors
+        .iter()
+        .map(|a| with_snapshot_prefix(&session, a))
+        .collect();
     let source = pick_source(
         &session,
         params.source.as_deref(),
@@ -2106,7 +2154,7 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
             let opened = &source.opened;
             let mut anchor_rows = Vec::new();
             for a in &params.anchors {
-                let reference: EventRef = a.parse()?;
+                let reference: EventRef = with_snapshot_prefix(&session, a).parse()?;
                 anchor_rows.push(opened.index.resolve(&reference)?);
             }
             let depth = params.depth.unwrap_or(1);
@@ -2405,7 +2453,11 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
                     let anchor = params.anchors[0].as_str();
                     let source = pick_source(&session, params.source.as_deref(), Some(anchor))?;
                     let opened = &source.opened;
-                    let ev = opened.index.event(opened.index.resolve(&anchor.parse()?)?);
+                    let ev = opened.index.event(
+                        opened
+                            .index
+                            .resolve(&with_snapshot_prefix(&session, anchor).parse()?)?,
+                    );
                     let raw = opened
                         .snapshot
                         .read_range(ev.byte_start(), u64::from(ev.byte_len()))?;
@@ -3092,7 +3144,7 @@ pub fn read_evidence(
     for event in &params.events {
         cancel.check()?;
         let read = |redactions: &mut Redactions| -> Result<Value> {
-            let reference: EventRef = event.parse()?;
+            let reference: EventRef = with_snapshot_prefix(&session, event).parse()?;
             let source = session
                 .sources
                 .iter()

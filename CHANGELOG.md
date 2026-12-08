@@ -10,6 +10,10 @@ Notable changes to LogScope. Versions follow Semantic Versioning; incompatible c
 
 - **Agentic benchmark (M13.3):** an `rtk` condition, a run script that runs every incident under every condition in random order with isolated sessions (`docs/benchmarks/scripts/agentic-run.sh`), and the client's cost, turns and duration in `logscope-corpus agentic-report`. A pilot on three development incidents found every cause in every condition, with LogScope the most expensive ([report](docs/benchmarks/2026-12-08-m13.3-agentic-pilot.md)). `logscope-corpus agentic-variants` writes long-capture (about 21 MB) and healthy/failing pair variants of the development incidents for the full run, `agentic-prompts --incident` keeps the workdir to the chosen logs and `agentic-report --log-name` scores them. The full run (72 sessions on six such variants) found every cause in every condition; LogScope cost 0.175 USD per correct diagnosis against 0.112 to 0.131, from more turns and tool-call errors ([report](docs/benchmarks/2026-12-09-m13.3-agentic-full.md)).
 
+### Changed
+
+- **MCP event ids:** the tools accept an event id with the source label in place of the snapshot prefix (`s1:1048576`), and `terms` accepts a single string as well as a list. In the M13.3 full run, 11 of the 38 tool-call errors of the `logscope` condition were these forms; each cost the model a turn.
+
 ## 0.1.0 - 2026-12-08
 
 First public alpha: the engine, the CLI, the MCP server and the Claude Code plugin, validated live with Claude Code on Windows and on Linux under WSL 2 ([compatibility](docs/compatibility.md)). Release archives for Linux x86_64, Linux aarch64 and Windows x86_64.

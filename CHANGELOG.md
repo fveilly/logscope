@@ -33,6 +33,9 @@ No version has been released yet. The entries below cover the development toward
 
 ### Added
 
+**Release (M13.2):**
+- Every release archive is smoke-tested on a fresh runner of its own architecture, Linux x86_64, Linux aarch64 and Windows x86_64, before a tagged release is created. `tools/release-smoke.sh` is the Linux counterpart of `tools/release-smoke.ps1` ([ADR-0074](docs/adr/0074-static-c-runtime-and-release-smoke-test.md)).
+
 **Benchmarks (M13.3):**
 - A comparison with ripgrep and grep on the same queries and files, from 100 MiB to 10 GiB (`docs/benchmarks/scripts/tool-compare.ps1`), and in-session search times in `logscope-corpus bench-scale`. ripgrep is faster than LogScope for text search; LogScope's index speeds up component and severity filters. The README's index size is corrected to 52 % of the source ([ADR-0077](docs/adr/0077-comparison-with-ripgrep-and-grep.md)).
 

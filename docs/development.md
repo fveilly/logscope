@@ -39,6 +39,12 @@ $env:RUSTFLAGS = "-C target-feature=+crt-static"; cargo build --release --locked
 powershell -File tools/release-smoke.ps1
 ```
 
+`tools/release-smoke.sh` runs the same checks, except the C runtime one, on a Linux archive and its `.sha256` file. The release workflow runs it on a fresh runner of each Linux architecture, and the PowerShell script on a fresh Windows runner:
+
+```bash
+tools/release-smoke.sh dist/logscope-0.1.0-x86_64-unknown-linux-gnu.tar.gz
+```
+
 ## Golden fixtures
 
 `crates/logscope-core/tests/m2_golden.rs` ingests every fixture of `tests/fixtures/` and compares the result with `tests/golden/`. After an intentional change, regenerate and review the diff:

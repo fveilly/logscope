@@ -42,6 +42,7 @@ This review ran on one Windows 11 machine, without WSL and without the GitHub CL
 
   The temporary directories isolate LogScope's own state, not the operating system.
 - The Linux archives are built on Ubuntu 24.04 and need glibc 2.39 or later (plugin README); this is unchanged.
+- **Update (2026-12-08):** the release workflow ran on `main` and built the three archives. The Windows artifact passes the 25 checks in an isolated environment. A `smoke` job now installs each archive on a fresh runner of its own architecture: `ubuntu-24.04`, `ubuntu-24.04-arm` and `windows-2025`. It runs `tools/release-smoke.sh`, the Linux counterpart of the script, or `tools/release-smoke.ps1`. A tagged release waits for these jobs. A fresh runner is a clean machine for LogScope, but it has developer tools installed, so the Visual C++ runtime check stays the import-table one.
 
 ## Rejected alternatives
 

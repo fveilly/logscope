@@ -1,9 +1,10 @@
 name: Release
 
 # Binaries packaged with the Claude Code plugin: Linux x86_64 (native) and aarch64 (cross),
-# Windows x86_64. Built and smoke-tested on every push to main (artifacts only); a tag
-# vX.Y.Z, which must match the workspace and plugin versions, also creates a draft GitHub
-# release. Each archive carries its third-party license notices and a CycloneDX SBOM, also
+# Windows x86_64. Built and smoke-tested on every push to main (artifacts only): each archive
+# is then installed on a fresh runner of its own architecture and checked by
+# tools/release-smoke.sh or tools/release-smoke.ps1. A tag vX.Y.Z, which must match the
+# workspace and plugin versions, also creates a draft GitHub release. Each archive carries its third-party license notices and a CycloneDX SBOM, also
 # published next to it; SHA256SUMS lists every release file (ADR-0057).
 on:
   push:
@@ -120,10 +121,41 @@ jobs:
             dist/*.cdx.json
             dist/*.sha256
 
+  smoke:
+    name: Smoke ${{ matrix.target }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: logscope-${{ matrix.target }}
+          path: dist
+      - name: Smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: bash tools/release-smoke.sh dist/logscope-*-${{ matrix.target }}.tar.gz "${RUNNER_TEMP}/smoke"
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        # Windows PowerShell 5.1, which the script is written for.
+        shell: powershell
+        run: |
+          $zip = (Get-ChildItem dist -Filter "logscope-*-${{ matrix.target }}.zip").FullName
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/release-smoke.ps1 -Zip $zip -Out (Join-Path $env:RUNNER_TEMP "smoke")
+
   release:
     name: GitHub release
     if: github.ref_type == 'tag'
-    needs: build
+    needs: [build, smoke]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

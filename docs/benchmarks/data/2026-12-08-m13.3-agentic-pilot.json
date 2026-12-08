@@ -1,0 +1,427 @@
+{
+  "date": "2026-12-08",
+  "claude_code": "2.1.335",
+  "os": "Windows 11",
+  "model": "claude-sonnet-5-5",
+  "logscope": "0.1.0 (release build of 0c91375)",
+  "rtk": "1.3.0",
+  "runs_per_case": 1,
+  "order": "random",
+  "runs": [
+    {
+      "incident": "i01-playback-freeze",
+      "condition": "grep",
+      "transcript": "i01-playback-freeze.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 26041,
+      "largest_tool_result_bytes": 8017,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 24181,
+        "cache_read_input_tokens": 207168,
+        "output_tokens": 940
+      },
+      "cost_usd": 0.1410908,
+      "num_turns": 6,
+      "duration_ms": 22194,
+      "final_answer_bytes": 2954,
+      "essential_total": 5,
+      "essential_cited": [
+        14289,
+        14593,
+        14817,
+        14818,
+        14994
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "condition": "logscope",
+      "transcript": "i01-playback-freeze.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 7,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 17640,
+      "largest_tool_result_bytes": 3988,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 27026,
+        "cache_read_input_tokens": 392363,
+        "output_tokens": 131
+      },
+      "cost_usd": 0.18475630000000004,
+      "num_turns": 13,
+      "duration_ms": 35631,
+      "final_answer_bytes": 3166,
+      "essential_total": 5,
+      "essential_cited": [
+        14289,
+        14593,
+        14817,
+        14818,
+        14994
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "condition": "native",
+      "transcript": "i01-playback-freeze.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 6,
+        "Read": 1
+      },
+      "tool_result_bytes": 30157,
+      "largest_tool_result_bytes": 7662,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 24027,
+        "cache_read_input_tokens": 322066,
+        "output_tokens": 923
+      },
+      "cost_usd": 0.16319660000000002,
+      "num_turns": 9,
+      "duration_ms": 31758,
+      "final_answer_bytes": 3141,
+      "essential_total": 5,
+      "essential_cited": [
+        14289,
+        14593,
+        14817,
+        14818,
+        14994
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze",
+      "condition": "rtk",
+      "transcript": "i01-playback-freeze.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 21220,
+      "largest_tool_result_bytes": 8737,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 20585,
+        "cache_read_input_tokens": 223678,
+        "output_tokens": 976
+      },
+      "cost_usd": 0.1325218,
+      "num_turns": 6,
+      "duration_ms": 29510,
+      "final_answer_bytes": 3529,
+      "essential_total": 5,
+      "essential_cited": [
+        14289,
+        14593,
+        14817,
+        14818,
+        14994
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "condition": "grep",
+      "transcript": "i06-jsonl-pool-exhaustion.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 10476,
+      "largest_tool_result_bytes": 6301,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14141,
+        "cache_read_input_tokens": 191802,
+        "output_tokens": 63
+      },
+      "cost_usd": 0.0994542,
+      "num_turns": 5,
+      "duration_ms": 23790,
+      "final_answer_bytes": 2790,
+      "essential_total": 2,
+      "essential_cited": [
+        11756,
+        12976
+      ],
+      "cause_keywords_cited": [
+        "pool",
+        "max_size",
+        "20",
+        "2026-11-20.3"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "condition": "logscope",
+      "transcript": "i06-jsonl-pool-exhaustion.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 17822,
+      "largest_tool_result_bytes": 4068,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 28829,
+        "cache_read_input_tokens": 293004,
+        "output_tokens": 972
+      },
+      "cost_usd": 0.1724044,
+      "num_turns": 12,
+      "duration_ms": 24462,
+      "final_answer_bytes": 2454,
+      "essential_total": 2,
+      "essential_cited": [
+        11756,
+        12976
+      ],
+      "cause_keywords_cited": [
+        "pool",
+        "max_size",
+        "20",
+        "2026-11-20.3"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "condition": "native",
+      "transcript": "i06-jsonl-pool-exhaustion.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 6409,
+      "largest_tool_result_bytes": 2389,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 12155,
+        "cache_read_input_tokens": 248415,
+        "output_tokens": 905
+      },
+      "cost_usd": 0.1075395,
+      "num_turns": 8,
+      "duration_ms": 30770,
+      "final_answer_bytes": 2911,
+      "essential_total": 2,
+      "essential_cited": [
+        11756,
+        12976
+      ],
+      "cause_keywords_cited": [
+        "pool",
+        "max_size",
+        "20",
+        "2026-11-20.3"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i06-jsonl-pool-exhaustion",
+      "condition": "rtk",
+      "transcript": "i06-jsonl-pool-exhaustion.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 16462,
+      "largest_tool_result_bytes": 12495,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 19099,
+        "cache_read_input_tokens": 216743,
+        "output_tokens": 925
+      },
+      "cost_usd": 0.13012430000000005,
+      "num_turns": 6,
+      "duration_ms": 29294,
+      "final_answer_bytes": 2769,
+      "essential_total": 2,
+      "essential_cited": [
+        11756,
+        12976
+      ],
+      "cause_keywords_cited": [
+        "pool",
+        "max_size",
+        "20",
+        "2026-11-20.3"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "condition": "grep",
+      "transcript": "i17-gcc-missing-include.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 3382,
+      "largest_tool_result_bytes": 3035,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9536,
+        "cache_read_input_tokens": 105491,
+        "output_tokens": 850
+      },
+      "cost_usd": 0.0593251,
+      "num_turns": 3,
+      "duration_ms": 11520,
+      "final_answer_bytes": 1968,
+      "essential_total": 1,
+      "essential_cited": [
+        44
+      ],
+      "cause_keywords_cited": [
+        "uint32_t",
+        "stdint.h",
+        "conn.h"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "condition": "logscope",
+      "transcript": "i17-gcc-missing-include.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__close_investigation": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 8329,
+      "largest_tool_result_bytes": 6144,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 21172,
+        "cache_read_input_tokens": 194376,
+        "output_tokens": 1625
+      },
+      "cost_usd": 0.1260356,
+      "num_turns": 5,
+      "duration_ms": 18045,
+      "final_answer_bytes": 1732,
+      "essential_total": 1,
+      "essential_cited": [
+        44
+      ],
+      "cause_keywords_cited": [
+        "uint32_t",
+        "stdint.h",
+        "conn.h"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "condition": "native",
+      "transcript": "i17-gcc-missing-include.native.1.jsonl",
+      "tool_calls": {
+        "Read": 1
+      },
+      "tool_result_bytes": 3192,
+      "largest_tool_result_bytes": 3192,
+      "direct_log_accesses": 1,
+      "usage": {
+        "input_tokens": 4,
+        "cache_creation_input_tokens": 9215,
+        "cache_read_input_tokens": 67578,
+        "output_tokens": 848
+      },
+      "cost_usd": 0.0539058,
+      "num_turns": 2,
+      "duration_ms": 10865,
+      "final_answer_bytes": 2278,
+      "essential_total": 1,
+      "essential_cited": [
+        44
+      ],
+      "cause_keywords_cited": [
+        "uint32_t",
+        "stdint.h",
+        "conn.h"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i17-gcc-missing-include",
+      "condition": "rtk",
+      "transcript": "i17-gcc-missing-include.rtk.1.jsonl",
+      "tool_calls": {
+        "Grep": 1,
+        "Read": 1
+      },
+      "tool_result_bytes": 3258,
+      "largest_tool_result_bytes": 3192,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 12129,
+        "cache_read_input_tokens": 94837,
+        "output_tokens": 800
+      },
+      "cost_usd": 0.0679617,
+      "num_turns": 3,
+      "duration_ms": 10525,
+      "final_answer_bytes": 1921,
+      "essential_total": 1,
+      "essential_cited": [
+        44
+      ],
+      "cause_keywords_cited": [
+        "uint32_t",
+        "stdint.h",
+        "conn.h"
+      ],
+      "grade": "correct"
+    }
+  ]
+}

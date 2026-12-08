@@ -6,6 +6,10 @@ Notable changes to LogScope. Versions follow Semantic Versioning; incompatible c
 
 ## Unreleased
 
+### Added
+
+- **Agentic benchmark (M13.3):** an `rtk` condition, a run script that runs every incident under every condition in random order with isolated sessions (`docs/benchmarks/scripts/agentic-run.sh`), and the client's cost, turns and duration in `logscope-corpus agentic-report`. A pilot on three development incidents found every cause in every condition, with LogScope the most expensive ([report](docs/benchmarks/2026-12-08-m13.3-agentic-pilot.md)).
+
 ## 0.1.0 - 2026-12-08
 
 First public alpha: the engine, the CLI, the MCP server and the Claude Code plugin, validated live with Claude Code on Windows and on Linux under WSL 2 ([compatibility](docs/compatibility.md)). Release archives for Linux x86_64, Linux aarch64 and Windows x86_64.

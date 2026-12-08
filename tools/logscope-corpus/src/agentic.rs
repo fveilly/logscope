@@ -34,6 +34,10 @@ pub struct AgenticResult {
     /// Tool calls whose input names the log file outside LogScope (Read, Bash, Grep...).
     pub direct_log_accesses: usize,
     pub usage: Usage,
+    /// Reported by the client in its final `result` event (`claude -p` stream output).
+    pub cost_usd: Option<f64>,
+    pub num_turns: Option<u64>,
+    pub duration_ms: Option<u64>,
     pub final_answer_bytes: usize,
     pub essential_total: usize,
     pub essential_cited: Vec<u64>,
@@ -76,6 +80,7 @@ pub fn score(
     let mut usage = Usage::default();
     let mut final_answer = String::new();
     let mut seen_messages = BTreeSet::new();
+    let (mut cost_usd, mut num_turns, mut duration_ms) = (None, None, None);
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
         let Ok(event) = serde_json::from_str::<Value>(line) else {
             continue;
@@ -124,6 +129,9 @@ pub fn score(
                 if let Some(r) = event["result"].as_str() {
                     final_answer = r.to_owned();
                 }
+                cost_usd = event["total_cost_usd"].as_f64();
+                num_turns = event["num_turns"].as_u64();
+                duration_ms = event["duration_ms"].as_u64();
             }
             _ => {}
         }
@@ -143,6 +151,9 @@ pub fn score(
         largest_tool_result_bytes: largest,
         direct_log_accesses: direct,
         usage,
+        cost_usd,
+        num_turns,
+        duration_ms,
         final_answer_bytes: final_answer.len(),
         essential_total: essential.len(),
         essential_cited: essential.intersection(&cited).copied().collect(),
@@ -182,7 +193,7 @@ summary = "b"
             r#"{"type":"user","message":{"content":[{"type":"tool_result","content":[{"type":"text","text":"abcdef"}]}]}}"#,
             r#"{"type":"assistant","message":{"id":"m2","usage":{"input_tokens":20,"output_tokens":7},"content":[{"type":"tool_use","name":"Read","input":{"file_path":"logs/i9.log"}}]}}"#,
             r#"{"type":"user","message":{"content":[{"type":"tool_result","content":"0123456789"}]}}"#,
-            r#"{"type":"result","result":"Line 120 shows the pool shrinking; see also line 99."}"#,
+            r#"{"type":"result","result":"Line 120 shows the pool shrinking; see also line 99.","total_cost_usd":0.25,"num_turns":3,"duration_ms":9000}"#,
         ]
         .join("\n");
         let dir = tempfile::tempdir().unwrap();
@@ -202,5 +213,9 @@ summary = "b"
         assert_eq!(r.usage.input_tokens, 30);
         assert_eq!(r.essential_cited, [120]);
         assert_eq!(r.cause_keywords_cited, ["pool"]);
+        assert_eq!(
+            (r.cost_usd, r.num_turns, r.duration_ms),
+            (Some(0.25), Some(3), Some(9000))
+        );
     }
 }

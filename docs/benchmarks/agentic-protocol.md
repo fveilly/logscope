@@ -1,6 +1,6 @@
 # Live Claude Code runs (M3.5 agentic benchmark)
 
-Protocol for the part of the M3.5 benchmark that only a real client can measure (spec section 15.2.1): diagnosis quality, number of calls, tokens actually observed and evidence cited, for the same incidents under three conditions. The scripted part is in the [M3.5 report](2026-11-30-m35-windows-mcp.md).
+Protocol for the part of the M3.5 benchmark that only a real client can measure (spec section 15.2.1): diagnosis quality, number of calls, tokens actually observed and evidence cited, for the same incidents under several conditions. M13.3 adds RTK, a generic command-output compressor, as a fourth condition (spec section 15.2.3). The scripted part is in the [M3.5 report](2026-11-30-m35-windows-mcp.md).
 
 These runs consume model usage on the operator's account; run them deliberately.
 
@@ -10,6 +10,7 @@ These runs consume model usage on the operator's account; run them deliberately.
 |---|---|---|
 | `native` | no plugin, no MCP server | `Read`, `Grep`, `Glob`, `Bash` |
 | `grep` | no plugin, no MCP server; the prompt adds: *"Redirect or search the file with grep/rg from Bash; do not read it whole."* | `Bash`, `Grep` |
+| `rtk` | no plugin, no MCP server; RTK's `PreToolUse` hook (`rtk hook claude`) through `--settings`, and the `RTK.md` instructions that `rtk init` installs through `--append-system-prompt-file` | `Read`, `Grep`, `Glob`, `Bash` (RTK rewrites `Bash` commands only) |
 | `logscope` | `--plugin-dir` on this repository's `plugin/` | the LogScope tools, `Skill`, plus `Read`, `Grep`, `Glob`, `Bash` (to observe whether the model still reads the raw file) |
 
 Same model, same prompt (`prompts/<incident>.md`), one fresh session per run, at least one run per incident and condition (three if the budget allows; report the median).
@@ -25,7 +26,11 @@ cargo build --release -p logscope-corpus
 
 `workdir/` contains the incident logs under neutral names (`logs/incident-01.log`...) and nothing else: the annotations and the corpus file names would give the answers away. Every run starts in that directory.
 
-## Commands (Linux reference; same flags elsewhere)
+## Commands
+
+Since M13.3, `docs/benchmarks/scripts/agentic-run.sh` runs every incident under every condition in random order, `RUNS` times, with the flags of the next paragraph; its header lists the parameters. Each session also gets `--setting-sources project,local --strict-mcp-config --no-session-persistence --max-budget-usd`, so the operator's user settings, plugins, hooks and MCP servers stay out of every condition; the `logscope` condition declares its server with `--mcp-config plugin/.mcp.json`, since strict mode also drops a plugin's server, and gets a fresh `LOGSCOPE_HOME` per run. The user `CLAUDE.md` is still loaded: `--bare`, which skips it, requires an API key.
+
+The original commands (Linux reference; same flags elsewhere):
 
 ```bash
 cd bench-out/agentic/workdir
@@ -58,7 +63,7 @@ done
   --out bench-out/agentic/scores/i06.logscope.json
 ```
 
-The score records, per run: tool calls by name; bytes of tool results returned to the model and the largest one; model usage summed over assistant messages (input, cache creation, cache read, output); direct accesses to the log outside LogScope (tool inputs naming the file); the essential evidence lines cited in the final answer; the cause keywords it contains. The diagnosis itself is then graded by hand against the annotation (`expected_cause`, `alternatives`): correct, partial, wrong or inconclusive (i05 expects *inconclusive*).
+The score records, per run: the cost, turns and duration the client reports; tool calls by name; bytes of tool results returned to the model and the largest one; model usage summed over assistant messages (input, cache creation, cache read, output); direct accesses to the log outside LogScope (tool inputs naming the file); the essential evidence lines cited in the final answer; the cause keywords it contains. The diagnosis itself is then graded by hand against the annotation (`expected_cause`, `alternatives`): correct, partial, wrong or inconclusive (i05 expects *inconclusive*).
 
 ## Acceptance (spec section 16, M3.5)
 

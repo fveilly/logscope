@@ -6,6 +6,7 @@ mod agentic;
 mod baseline;
 mod bench_hooks;
 mod bench_mcp;
+mod bench_scale;
 mod compare_eval;
 mod generate;
 mod incidents;
@@ -114,6 +115,26 @@ enum Cmd {
         #[arg(long)]
         machine: String,
         #[arg(long, default_value = "bench-out/m35-mcp.json")]
+        out: PathBuf,
+    },
+    /// M13.1: profiling of repeated global ranking and snapshot verification, with 1 to N
+    /// concurrent investigations through `logscope mcp` (spec section 6.4).
+    BenchScale {
+        /// Path of the `logscope` binary.
+        #[arg(long)]
+        logscope: String,
+        /// Source files (repeatable).
+        #[arg(long = "file", required = true)]
+        files: Vec<PathBuf>,
+        /// Numbers of concurrent servers.
+        #[arg(long, value_delimiter = ',', default_value = "1,2,4,8")]
+        concurrency: Vec<usize>,
+        /// Runs of each ranking query per server.
+        #[arg(long, default_value_t = 3)]
+        repeats: usize,
+        #[arg(long)]
+        machine: String,
+        #[arg(long, default_value = "bench-out/m13.1-scale.json")]
         out: PathBuf,
     },
     /// M13: totals of a `bench-mcp` report per split (development, holdout) and strategy;
@@ -303,6 +324,28 @@ fn main() -> Result<()> {
                 .map(|p| p.join("hooks-scratch"))
                 .unwrap_or_else(|| PathBuf::from("hooks-scratch"));
             let report = bench_hooks::hook_benchmark(&logscope, runs.max(1), &machine, &scratch)?;
+            write_json(&out, &report)?;
+        }
+        Cmd::BenchScale {
+            logscope,
+            files,
+            concurrency,
+            repeats,
+            machine,
+            out,
+        } => {
+            let home = out
+                .parent()
+                .map(|p| p.join("scale-state"))
+                .unwrap_or_else(|| PathBuf::from("scale-state"));
+            let report = bench_scale::scale_benchmark(
+                &logscope,
+                &files,
+                &concurrency,
+                repeats.max(1),
+                &machine,
+                &home,
+            )?;
             write_json(&out, &report)?;
         }
         Cmd::CompareEval { out } => {

@@ -34,6 +34,7 @@ Measured on the project's reproducible corpus of six incidents, which holds 19 "
 | A command printing 40 MiB, run through `logscope run` | 753-byte preview, same exit code, full output kept for searching ([report](docs/benchmarks/2026-12-01-m81-windows-output-economy.md)) |
 | 10 GiB of logcat | indexed in 73 s with 65 MiB of private memory; index file 45 % of the source ([report](docs/benchmarks/2026-12-01-m8-windows-index.md)) |
 | Query on 1 GiB, index cached | 0.5 s (component and severity filter) to 1.2 s (full-text search) |
+| Ranking every component of 1 GiB, index cached | 0.9 s (one term) to 1.9 s (a profile's terms); 1.5 to 2.7 s each with 8 investigations at once ([report](docs/benchmarks/2026-12-08-m13.1-ranking-scale.md)) |
 | Wrapper and hook overhead | about 65 ms per `logscope run`; about 6 ms (median) per hook call that changes nothing |
 
 **Limits of these numbers:**

@@ -76,6 +76,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0070](0070-payload-enrichment.md) | Payload enrichment of container and Chromium-in-logcat messages (M13.1) | Accepted |
 | [0071](0071-record-order-timelines.md) | Source-local record-order timelines (M13.1) | Accepted |
 | [0072](0072-leading-level-words-in-generic-text.md) | Severity from a leading level word in generic text (M13.1) | Accepted |
+| [0073](0073-ranking-term-prefilter-and-bucket-runs.md) | Term prefilter and bucket runs in global ranking (M13.1) | Accepted |
 
 ## Template
 

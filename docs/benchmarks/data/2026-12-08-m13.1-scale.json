@@ -1,0 +1,1371 @@
+{
+ "schema_version": 1,
+ "date": "2026-12-08",
+ "machine": "AMD Ryzen 7 7800X3D, Windows 11 Home (build 26300)",
+ "note": "Ranking scale runs on the generated noise files (logscope-corpus bench-scale). `before`: the ranking engine at commit 45f7ece; `after`: with the term prefilter and bucket runs (ADR-0073). The in-process phases of `before` ran with the engine before the change. `ablation`: in-process rank ms on noise-1024mib.log before the change, one run each, with one per-event step removed.",
+ "ablation": {
+  "file": "noise-1024mib.log",
+  "queries": [
+   "terms",
+   "phrase",
+   "profile",
+   "anchor"
+  ],
+  "complete": [
+   2069,
+   1984,
+   2870,
+   2017
+  ],
+  "without_term_matching": [
+   772,
+   727,
+   735,
+   758
+  ],
+  "without_template_counts": [
+   1871,
+   1840,
+   2733,
+   1850
+  ],
+  "without_time_buckets": [
+   1732,
+   1696,
+   2590,
+   1716
+  ],
+  "without_raw_reads": [
+   908,
+   867,
+   986,
+   905
+  ],
+  "without_all_four": [
+   330,
+   292,
+   298,
+   316
+  ]
+ },
+ "shared_file_check": {
+  "note": "After the change, bench-scale with one server and 3 repeats on noise-1024mib.log: alone, then two processes started together on the same file, then two on the file and a byte copy of it. Per process: in-process rank ms (terms, phrase, profile, anchor) and MCP terms p50 ms.",
+  "alone": [
+   {
+    "in_process_rank_ms": [
+     934,
+     943,
+     1868,
+     959
+    ],
+    "mcp_terms_p50_ms": 934
+   }
+  ],
+  "same_file": [
+   {
+    "in_process_rank_ms": [
+     1323,
+     1577,
+     2623,
+     1477
+    ],
+    "mcp_terms_p50_ms": 1502
+   },
+   {
+    "in_process_rank_ms": [
+     1362,
+     1569,
+     2628,
+     1459
+    ],
+    "mcp_terms_p50_ms": 1492
+   }
+  ],
+  "different_files": [
+   {
+    "in_process_rank_ms": [
+     1163,
+     1454,
+     2644,
+     1511
+    ],
+    "mcp_terms_p50_ms": 1495
+   },
+   {
+    "in_process_rank_ms": [
+     1248,
+     1466,
+     2685,
+     1578
+    ],
+    "mcp_terms_p50_ms": 1403
+   }
+  ]
+ },
+ "before": {
+  "schema_version": 1,
+  "environment": {
+   "machine": "AMD Ryzen 7 7800X3D, Windows 11 Home (build 26300)",
+   "os": "windows",
+   "arch": "x86_64",
+   "reference_platform": false,
+   "tools": [
+    {
+     "name": "logscope",
+     "version": "logscope 0.0.1"
+    }
+   ]
+  },
+  "repeats": 3,
+  "method": "in-process phases: second open of a cached index, median of `repeats` runs per ranking query; MCP: N `logscope mcp` servers started together on one file (shared index cache), each opening one investigation then running every query `repeats` times, latency per tools/call round trip; memory and CPU from the OS before each server exits",
+  "files": [
+   {
+    "file": "noise-1024mib.log",
+    "index_bytes": 561088168,
+    "phases": {
+     "events": 10019366,
+     "source_bytes": 1073741712,
+     "index_cold": true,
+     "fingerprint_ms": 283,
+     "load_ms": 191,
+     "build_ms": null,
+     "open_ms": 475,
+     "columns_pass_ms": 18,
+     "raw_pass_ms": 136,
+     "rank_ms": [
+      [
+       "terms",
+       1904
+      ],
+      [
+       "phrase",
+       1918
+      ],
+      [
+       "profile",
+       2867
+      ],
+      [
+       "anchor",
+       1987
+      ]
+     ]
+    },
+    "concurrent": [
+     {
+      "servers": 1,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 3,
+        "p50_ms": 1920,
+        "p95_ms": 1943,
+        "max_ms": 1943
+       },
+       {
+        "query": "phrase",
+        "calls": 3,
+        "p50_ms": 1935,
+        "p95_ms": 1958,
+        "max_ms": 1958
+       },
+       {
+        "query": "profile",
+        "calls": 3,
+        "p50_ms": 2877,
+        "p95_ms": 3195,
+        "max_ms": 3195
+       },
+       {
+        "query": "anchor",
+        "calls": 3,
+        "p50_ms": 1950,
+        "p95_ms": 2061,
+        "max_ms": 2061
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1137,
+        "peak_private_mib": 22.66015625,
+        "peak_working_set_mib": 459.90234375,
+        "cpu_s": 27.484375
+       }
+      ]
+     },
+     {
+      "servers": 2,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 6,
+        "p50_ms": 2946,
+        "p95_ms": 2953,
+        "max_ms": 2953
+       },
+       {
+        "query": "phrase",
+        "calls": 6,
+        "p50_ms": 3055,
+        "p95_ms": 3150,
+        "max_ms": 3150
+       },
+       {
+        "query": "profile",
+        "calls": 6,
+        "p50_ms": 4782,
+        "p95_ms": 4838,
+        "max_ms": 4838
+       },
+       {
+        "query": "anchor",
+        "calls": 6,
+        "p50_ms": 3123,
+        "p95_ms": 3193,
+        "max_ms": 3193
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1163,
+        "peak_private_mib": 22.2421875,
+        "peak_working_set_mib": 459.8046875,
+        "cpu_s": 41.734375
+       },
+       {
+        "open_ms": 1181,
+        "peak_private_mib": 21.921875,
+        "peak_working_set_mib": 459.62890625,
+        "cpu_s": 41.828125
+       }
+      ]
+     },
+     {
+      "servers": 4,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 12,
+        "p50_ms": 2877,
+        "p95_ms": 2975,
+        "max_ms": 2975
+       },
+       {
+        "query": "phrase",
+        "calls": 12,
+        "p50_ms": 2989,
+        "p95_ms": 3108,
+        "max_ms": 3108
+       },
+       {
+        "query": "profile",
+        "calls": 12,
+        "p50_ms": 4650,
+        "p95_ms": 4780,
+        "max_ms": 4780
+       },
+       {
+        "query": "anchor",
+        "calls": 12,
+        "p50_ms": 3094,
+        "p95_ms": 3189,
+        "max_ms": 3189
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1211,
+        "peak_private_mib": 22.3515625,
+        "peak_working_set_mib": 459.6953125,
+        "cpu_s": 41.484375
+       },
+       {
+        "open_ms": 1243,
+        "peak_private_mib": 22.0546875,
+        "peak_working_set_mib": 459.671875,
+        "cpu_s": 41.3125
+       },
+       {
+        "open_ms": 1241,
+        "peak_private_mib": 22.77734375,
+        "peak_working_set_mib": 460.01171875,
+        "cpu_s": 41.40625
+       },
+       {
+        "open_ms": 1209,
+        "peak_private_mib": 22.35546875,
+        "peak_working_set_mib": 459.8671875,
+        "cpu_s": 41.15625
+       }
+      ]
+     },
+     {
+      "servers": 8,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 24,
+        "p50_ms": 2940,
+        "p95_ms": 3027,
+        "max_ms": 3034
+       },
+       {
+        "query": "phrase",
+        "calls": 24,
+        "p50_ms": 3140,
+        "p95_ms": 3196,
+        "max_ms": 3210
+       },
+       {
+        "query": "profile",
+        "calls": 24,
+        "p50_ms": 4845,
+        "p95_ms": 4930,
+        "max_ms": 4937
+       },
+       {
+        "query": "anchor",
+        "calls": 24,
+        "p50_ms": 3177,
+        "p95_ms": 3244,
+        "max_ms": 3267
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1335,
+        "peak_private_mib": 22.09765625,
+        "peak_working_set_mib": 459.78125,
+        "cpu_s": 43.015625
+       },
+       {
+        "open_ms": 1354,
+        "peak_private_mib": 22.703125,
+        "peak_working_set_mib": 459.875,
+        "cpu_s": 43.15625
+       },
+       {
+        "open_ms": 1392,
+        "peak_private_mib": 22.9296875,
+        "peak_working_set_mib": 460.29296875,
+        "cpu_s": 43.0625
+       },
+       {
+        "open_ms": 1341,
+        "peak_private_mib": 22.74609375,
+        "peak_working_set_mib": 460.28515625,
+        "cpu_s": 43.484375
+       },
+       {
+        "open_ms": 1372,
+        "peak_private_mib": 22.5078125,
+        "peak_working_set_mib": 459.98828125,
+        "cpu_s": 43.078125
+       },
+       {
+        "open_ms": 1395,
+        "peak_private_mib": 21.96875,
+        "peak_working_set_mib": 459.83984375,
+        "cpu_s": 43.140625
+       },
+       {
+        "open_ms": 1466,
+        "peak_private_mib": 22.73046875,
+        "peak_working_set_mib": 460.0,
+        "cpu_s": 43.171875
+       },
+       {
+        "open_ms": 1326,
+        "peak_private_mib": 22.51953125,
+        "peak_working_set_mib": 459.8671875,
+        "cpu_s": 43.515625
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "after": {
+  "schema_version": 1,
+  "environment": {
+   "machine": "AMD Ryzen 7 7800X3D, Windows 11 Home (build 26300)",
+   "os": "windows",
+   "arch": "x86_64",
+   "reference_platform": false,
+   "tools": [
+    {
+     "name": "logscope",
+     "version": "logscope 0.0.1"
+    }
+   ]
+  },
+  "repeats": 3,
+  "method": "in-process phases: second open of a cached index, median of `repeats` runs per ranking query; MCP: N `logscope mcp` servers started together on one file (shared index cache), each opening one investigation then running every query `repeats` times, latency per tools/call round trip; memory and CPU from the OS before each server exits",
+  "files": [
+   {
+    "file": "noise-100mib.log",
+    "index_bytes": 54804352,
+    "phases": {
+     "events": 978584,
+     "source_bytes": 104857480,
+     "index_cold": true,
+     "fingerprint_ms": 31,
+     "load_ms": 19,
+     "build_ms": null,
+     "open_ms": 51,
+     "columns_pass_ms": 1,
+     "raw_pass_ms": 13,
+     "rank_ms": [
+      [
+       "terms",
+       92
+      ],
+      [
+       "phrase",
+       92
+      ],
+      [
+       "profile",
+       188
+      ],
+      [
+       "anchor",
+       94
+      ]
+     ]
+    },
+    "concurrent": [
+     {
+      "servers": 1,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 3,
+        "p50_ms": 90,
+        "p95_ms": 97,
+        "max_ms": 97
+       },
+       {
+        "query": "phrase",
+        "calls": 3,
+        "p50_ms": 92,
+        "p95_ms": 95,
+        "max_ms": 95
+       },
+       {
+        "query": "profile",
+        "calls": 3,
+        "p50_ms": 188,
+        "p95_ms": 189,
+        "max_ms": 189
+       },
+       {
+        "query": "anchor",
+        "calls": 3,
+        "p50_ms": 95,
+        "p95_ms": 96,
+        "max_ms": 96
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 126,
+        "peak_private_mib": 13.359375,
+        "peak_working_set_mib": 64.1484375,
+        "cpu_s": 1.546875
+       }
+      ]
+     },
+     {
+      "servers": 2,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 6,
+        "p50_ms": 94,
+        "p95_ms": 97,
+        "max_ms": 97
+       },
+       {
+        "query": "phrase",
+        "calls": 6,
+        "p50_ms": 93,
+        "p95_ms": 97,
+        "max_ms": 97
+       },
+       {
+        "query": "profile",
+        "calls": 6,
+        "p50_ms": 187,
+        "p95_ms": 199,
+        "max_ms": 199
+       },
+       {
+        "query": "anchor",
+        "calls": 6,
+        "p50_ms": 96,
+        "p95_ms": 106,
+        "max_ms": 106
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 122,
+        "peak_private_mib": 13.5,
+        "peak_working_set_mib": 64.2421875,
+        "cpu_s": 1.5625
+       },
+       {
+        "open_ms": 122,
+        "peak_private_mib": 13.39453125,
+        "peak_working_set_mib": 64.1171875,
+        "cpu_s": 1.53125
+       }
+      ]
+     },
+     {
+      "servers": 4,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 12,
+        "p50_ms": 103,
+        "p95_ms": 142,
+        "max_ms": 142
+       },
+       {
+        "query": "phrase",
+        "calls": 12,
+        "p50_ms": 98,
+        "p95_ms": 107,
+        "max_ms": 107
+       },
+       {
+        "query": "profile",
+        "calls": 12,
+        "p50_ms": 192,
+        "p95_ms": 204,
+        "max_ms": 204
+       },
+       {
+        "query": "anchor",
+        "calls": 12,
+        "p50_ms": 101,
+        "p95_ms": 112,
+        "max_ms": 112
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 139,
+        "peak_private_mib": 13.3359375,
+        "peak_working_set_mib": 64.1171875,
+        "cpu_s": 1.5625
+       },
+       {
+        "open_ms": 140,
+        "peak_private_mib": 13.83203125,
+        "peak_working_set_mib": 64.40625,
+        "cpu_s": 1.609375
+       },
+       {
+        "open_ms": 149,
+        "peak_private_mib": 13.3984375,
+        "peak_working_set_mib": 64.12890625,
+        "cpu_s": 1.625
+       },
+       {
+        "open_ms": 139,
+        "peak_private_mib": 13.4296875,
+        "peak_working_set_mib": 64.25,
+        "cpu_s": 1.609375
+       }
+      ]
+     },
+     {
+      "servers": 8,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 24,
+        "p50_ms": 116,
+        "p95_ms": 130,
+        "max_ms": 134
+       },
+       {
+        "query": "phrase",
+        "calls": 24,
+        "p50_ms": 108,
+        "p95_ms": 120,
+        "max_ms": 125
+       },
+       {
+        "query": "profile",
+        "calls": 24,
+        "p50_ms": 219,
+        "p95_ms": 229,
+        "max_ms": 233
+       },
+       {
+        "query": "anchor",
+        "calls": 24,
+        "p50_ms": 116,
+        "p95_ms": 125,
+        "max_ms": 131
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 136,
+        "peak_private_mib": 13.515625,
+        "peak_working_set_mib": 64.2421875,
+        "cpu_s": 1.796875
+       },
+       {
+        "open_ms": 137,
+        "peak_private_mib": 13.25,
+        "peak_working_set_mib": 64.03515625,
+        "cpu_s": 1.765625
+       },
+       {
+        "open_ms": 153,
+        "peak_private_mib": 13.46875,
+        "peak_working_set_mib": 64.1796875,
+        "cpu_s": 1.828125
+       },
+       {
+        "open_ms": 156,
+        "peak_private_mib": 13.41796875,
+        "peak_working_set_mib": 64.125,
+        "cpu_s": 1.8125
+       },
+       {
+        "open_ms": 165,
+        "peak_private_mib": 13.3828125,
+        "peak_working_set_mib": 64.16796875,
+        "cpu_s": 1.828125
+       },
+       {
+        "open_ms": 152,
+        "peak_private_mib": 13.25,
+        "peak_working_set_mib": 64.01171875,
+        "cpu_s": 1.84375
+       },
+       {
+        "open_ms": 195,
+        "peak_private_mib": 13.2734375,
+        "peak_working_set_mib": 64.01171875,
+        "cpu_s": 1.828125
+       },
+       {
+        "open_ms": 181,
+        "peak_private_mib": 13.375,
+        "peak_working_set_mib": 64.078125,
+        "cpu_s": 1.796875
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "file": "noise-1024mib.log",
+    "index_bytes": 561088168,
+    "phases": {
+     "events": 10019366,
+     "source_bytes": 1073741712,
+     "index_cold": false,
+     "fingerprint_ms": 336,
+     "load_ms": 215,
+     "build_ms": null,
+     "open_ms": 552,
+     "columns_pass_ms": 18,
+     "raw_pass_ms": 141,
+     "rank_ms": [
+      [
+       "terms",
+       971
+      ],
+      [
+       "phrase",
+       970
+      ],
+      [
+       "profile",
+       1910
+      ],
+      [
+       "anchor",
+       980
+      ]
+     ]
+    },
+    "concurrent": [
+     {
+      "servers": 1,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 3,
+        "p50_ms": 943,
+        "p95_ms": 997,
+        "max_ms": 997
+       },
+       {
+        "query": "phrase",
+        "calls": 3,
+        "p50_ms": 955,
+        "p95_ms": 956,
+        "max_ms": 956
+       },
+       {
+        "query": "profile",
+        "calls": 3,
+        "p50_ms": 1868,
+        "p95_ms": 1879,
+        "max_ms": 1879
+       },
+       {
+        "query": "anchor",
+        "calls": 3,
+        "p50_ms": 964,
+        "p95_ms": 966,
+        "max_ms": 966
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1195,
+        "peak_private_mib": 22.984375,
+        "peak_working_set_mib": 460.5,
+        "cpu_s": 15.375
+       }
+      ]
+     },
+     {
+      "servers": 2,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 6,
+        "p50_ms": 1520,
+        "p95_ms": 1529,
+        "max_ms": 1529
+       },
+       {
+        "query": "phrase",
+        "calls": 6,
+        "p50_ms": 1577,
+        "p95_ms": 1594,
+        "max_ms": 1594
+       },
+       {
+        "query": "profile",
+        "calls": 6,
+        "p50_ms": 2733,
+        "p95_ms": 2768,
+        "max_ms": 2768
+       },
+       {
+        "query": "anchor",
+        "calls": 6,
+        "p50_ms": 1633,
+        "p95_ms": 1643,
+        "max_ms": 1643
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1181,
+        "peak_private_mib": 22.63671875,
+        "peak_working_set_mib": 460.17578125,
+        "cpu_s": 22.515625
+       },
+       {
+        "open_ms": 1191,
+        "peak_private_mib": 22.98046875,
+        "peak_working_set_mib": 460.2109375,
+        "cpu_s": 22.40625
+       }
+      ]
+     },
+     {
+      "servers": 4,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 12,
+        "p50_ms": 1507,
+        "p95_ms": 1532,
+        "max_ms": 1532
+       },
+       {
+        "query": "phrase",
+        "calls": 12,
+        "p50_ms": 1525,
+        "p95_ms": 1589,
+        "max_ms": 1589
+       },
+       {
+        "query": "profile",
+        "calls": 12,
+        "p50_ms": 2684,
+        "p95_ms": 2730,
+        "max_ms": 2730
+       },
+       {
+        "query": "anchor",
+        "calls": 12,
+        "p50_ms": 1607,
+        "p95_ms": 1626,
+        "max_ms": 1626
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1215,
+        "peak_private_mib": 23.1015625,
+        "peak_working_set_mib": 460.2109375,
+        "cpu_s": 22.28125
+       },
+       {
+        "open_ms": 1215,
+        "peak_private_mib": 22.9375,
+        "peak_working_set_mib": 460.53125,
+        "cpu_s": 22.390625
+       },
+       {
+        "open_ms": 1223,
+        "peak_private_mib": 22.86328125,
+        "peak_working_set_mib": 459.94921875,
+        "cpu_s": 22.359375
+       },
+       {
+        "open_ms": 1246,
+        "peak_private_mib": 23.0,
+        "peak_working_set_mib": 460.109375,
+        "cpu_s": 22.3125
+       }
+      ]
+     },
+     {
+      "servers": 8,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 24,
+        "p50_ms": 1511,
+        "p95_ms": 1534,
+        "max_ms": 1548
+       },
+       {
+        "query": "phrase",
+        "calls": 24,
+        "p50_ms": 1557,
+        "p95_ms": 1576,
+        "max_ms": 1587
+       },
+       {
+        "query": "profile",
+        "calls": 24,
+        "p50_ms": 2713,
+        "p95_ms": 2759,
+        "max_ms": 2779
+       },
+       {
+        "query": "anchor",
+        "calls": 24,
+        "p50_ms": 1596,
+        "p95_ms": 1611,
+        "max_ms": 1617
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 1423,
+        "peak_private_mib": 22.45703125,
+        "peak_working_set_mib": 459.8828125,
+        "cpu_s": 22.859375
+       },
+       {
+        "open_ms": 1362,
+        "peak_private_mib": 22.9765625,
+        "peak_working_set_mib": 460.61328125,
+        "cpu_s": 22.6875
+       },
+       {
+        "open_ms": 1340,
+        "peak_private_mib": 22.671875,
+        "peak_working_set_mib": 459.62109375,
+        "cpu_s": 22.59375
+       },
+       {
+        "open_ms": 1360,
+        "peak_private_mib": 22.6015625,
+        "peak_working_set_mib": 459.90234375,
+        "cpu_s": 22.734375
+       },
+       {
+        "open_ms": 1367,
+        "peak_private_mib": 22.640625,
+        "peak_working_set_mib": 460.05859375,
+        "cpu_s": 22.84375
+       },
+       {
+        "open_ms": 1485,
+        "peak_private_mib": 22.56640625,
+        "peak_working_set_mib": 459.9765625,
+        "cpu_s": 22.84375
+       },
+       {
+        "open_ms": 1403,
+        "peak_private_mib": 23.23046875,
+        "peak_working_set_mib": 460.54296875,
+        "cpu_s": 22.703125
+       },
+       {
+        "open_ms": 1377,
+        "peak_private_mib": 23.36328125,
+        "peak_working_set_mib": 460.7265625,
+        "cpu_s": 23.078125
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "after_large": {
+  "schema_version": 1,
+  "environment": {
+   "machine": "AMD Ryzen 7 7800X3D, Windows 11 Home (build 26300)",
+   "os": "windows",
+   "arch": "x86_64",
+   "reference_platform": false,
+   "tools": [
+    {
+     "name": "logscope",
+     "version": "logscope 0.0.1"
+    }
+   ]
+  },
+  "repeats": 1,
+  "method": "in-process phases: second open of a cached index, median of `repeats` runs per ranking query; MCP: N `logscope mcp` servers started together on one file (shared index cache), each opening one investigation then running every query `repeats` times, latency per tools/call round trip; memory and CPU from the OS before each server exits",
+  "files": [
+   {
+    "file": "noise-5120mib.log",
+    "index_bytes": 2805577680,
+    "phases": {
+     "events": 50099536,
+     "source_bytes": 5368709086,
+     "index_cold": true,
+     "cold_build_ms": 37507,
+     "fingerprint_ms": 1488,
+     "load_ms": 1019,
+     "build_ms": null,
+     "open_ms": 2507,
+     "columns_pass_ms": 107,
+     "raw_pass_ms": 834,
+     "rank_ms": [
+      [
+       "terms",
+       5484
+      ],
+      [
+       "phrase",
+       4939
+      ],
+      [
+       "profile",
+       9517
+      ],
+      [
+       "anchor",
+       4961
+      ]
+     ]
+    },
+    "concurrent": [
+     {
+      "servers": 1,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 1,
+        "p50_ms": 5070,
+        "p95_ms": 5070,
+        "max_ms": 5070
+       },
+       {
+        "query": "phrase",
+        "calls": 1,
+        "p50_ms": 4880,
+        "p95_ms": 4880,
+        "max_ms": 4880
+       },
+       {
+        "query": "profile",
+        "calls": 1,
+        "p50_ms": 9632,
+        "p95_ms": 9632,
+        "max_ms": 9632
+       },
+       {
+        "query": "anchor",
+        "calls": 1,
+        "p50_ms": 4946,
+        "p95_ms": 4946,
+        "max_ms": 4946
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 5791,
+        "peak_private_mib": 26.92578125,
+        "peak_working_set_mib": 2180.07421875,
+        "cpu_s": 30.28125
+       }
+      ]
+     },
+     {
+      "servers": 2,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 2,
+        "p50_ms": 8158,
+        "p95_ms": 8158,
+        "max_ms": 8158
+       },
+       {
+        "query": "phrase",
+        "calls": 2,
+        "p50_ms": 8043,
+        "p95_ms": 8047,
+        "max_ms": 8047
+       },
+       {
+        "query": "profile",
+        "calls": 2,
+        "p50_ms": 13440,
+        "p95_ms": 13444,
+        "max_ms": 13444
+       },
+       {
+        "query": "anchor",
+        "calls": 2,
+        "p50_ms": 8220,
+        "p95_ms": 8226,
+        "max_ms": 8226
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 7947,
+        "peak_private_mib": 26.05859375,
+        "peak_working_set_mib": 2179.54296875,
+        "cpu_s": 45.515625
+       },
+       {
+        "open_ms": 7949,
+        "peak_private_mib": 25.48046875,
+        "peak_working_set_mib": 2179.0625,
+        "cpu_s": 45.4375
+       }
+      ]
+     },
+     {
+      "servers": 8,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 8,
+        "p50_ms": 7946,
+        "p95_ms": 7992,
+        "max_ms": 7992
+       },
+       {
+        "query": "phrase",
+        "calls": 8,
+        "p50_ms": 7888,
+        "p95_ms": 8124,
+        "max_ms": 8124
+       },
+       {
+        "query": "profile",
+        "calls": 8,
+        "p50_ms": 13749,
+        "p95_ms": 14016,
+        "max_ms": 14016
+       },
+       {
+        "query": "anchor",
+        "calls": 8,
+        "p50_ms": 8108,
+        "p95_ms": 8252,
+        "max_ms": 8252
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 8251,
+        "peak_private_mib": 26.00390625,
+        "peak_working_set_mib": 2179.734375,
+        "cpu_s": 45.1875
+       },
+       {
+        "open_ms": 8254,
+        "peak_private_mib": 25.5546875,
+        "peak_working_set_mib": 2179.2109375,
+        "cpu_s": 45.75
+       },
+       {
+        "open_ms": 8338,
+        "peak_private_mib": 26.31640625,
+        "peak_working_set_mib": 2179.828125,
+        "cpu_s": 46.09375
+       },
+       {
+        "open_ms": 8474,
+        "peak_private_mib": 26.51171875,
+        "peak_working_set_mib": 2179.96484375,
+        "cpu_s": 45.484375
+       },
+       {
+        "open_ms": 8506,
+        "peak_private_mib": 25.9765625,
+        "peak_working_set_mib": 2179.75390625,
+        "cpu_s": 45.703125
+       },
+       {
+        "open_ms": 8261,
+        "peak_private_mib": 25.87109375,
+        "peak_working_set_mib": 2179.32421875,
+        "cpu_s": 45.828125
+       },
+       {
+        "open_ms": 8343,
+        "peak_private_mib": 25.90234375,
+        "peak_working_set_mib": 2179.3828125,
+        "cpu_s": 45.5
+       },
+       {
+        "open_ms": 8306,
+        "peak_private_mib": 26.34765625,
+        "peak_working_set_mib": 2179.83984375,
+        "cpu_s": 45.328125
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "file": "noise-10240mib.log",
+    "index_bytes": 5611182816,
+    "phases": {
+     "events": 100199627,
+     "source_bytes": 10737418226,
+     "index_cold": true,
+     "cold_build_ms": 73066,
+     "fingerprint_ms": 3090,
+     "load_ms": 1962,
+     "build_ms": null,
+     "open_ms": 5052,
+     "columns_pass_ms": 194,
+     "raw_pass_ms": 1568,
+     "rank_ms": [
+      [
+       "terms",
+       9812
+      ],
+      [
+       "phrase",
+       9689
+      ],
+      [
+       "profile",
+       19193
+      ],
+      [
+       "anchor",
+       10003
+      ]
+     ]
+    },
+    "concurrent": [
+     {
+      "servers": 1,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 1,
+        "p50_ms": 10683,
+        "p95_ms": 10683,
+        "max_ms": 10683
+       },
+       {
+        "query": "phrase",
+        "calls": 1,
+        "p50_ms": 9617,
+        "p95_ms": 9617,
+        "max_ms": 9617
+       },
+       {
+        "query": "profile",
+        "calls": 1,
+        "p50_ms": 18849,
+        "p95_ms": 18849,
+        "max_ms": 18849
+       },
+       {
+        "query": "anchor",
+        "calls": 1,
+        "p50_ms": 9916,
+        "p95_ms": 9916,
+        "max_ms": 9916
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 11556,
+        "peak_private_mib": 31.27734375,
+        "peak_working_set_mib": 4329.77734375,
+        "cpu_s": 60.5
+       }
+      ]
+     },
+     {
+      "servers": 2,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 2,
+        "p50_ms": 16247,
+        "p95_ms": 16261,
+        "max_ms": 16261
+       },
+       {
+        "query": "phrase",
+        "calls": 2,
+        "p50_ms": 16031,
+        "p95_ms": 16051,
+        "max_ms": 16051
+       },
+       {
+        "query": "profile",
+        "calls": 2,
+        "p50_ms": 27186,
+        "p95_ms": 27191,
+        "max_ms": 27191
+       },
+       {
+        "query": "anchor",
+        "calls": 2,
+        "p50_ms": 16459,
+        "p95_ms": 16476,
+        "max_ms": 16476
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 16989,
+        "peak_private_mib": 31.54296875,
+        "peak_working_set_mib": 4329.9765625,
+        "cpu_s": 92.25
+       },
+       {
+        "open_ms": 16976,
+        "peak_private_mib": 31.62109375,
+        "peak_working_set_mib": 4329.84765625,
+        "cpu_s": 92.203125
+       }
+      ]
+     },
+     {
+      "servers": 8,
+      "latency": [
+       {
+        "query": "terms",
+        "calls": 8,
+        "p50_ms": 15742,
+        "p95_ms": 15776,
+        "max_ms": 15776
+       },
+       {
+        "query": "phrase",
+        "calls": 8,
+        "p50_ms": 15649,
+        "p95_ms": 16141,
+        "max_ms": 16141
+       },
+       {
+        "query": "profile",
+        "calls": 8,
+        "p50_ms": 27156,
+        "p95_ms": 29633,
+        "max_ms": 29633
+       },
+       {
+        "query": "anchor",
+        "calls": 8,
+        "p50_ms": 16014,
+        "p95_ms": 16367,
+        "max_ms": 16367
+       }
+      ],
+      "servers_usage": [
+       {
+        "open_ms": 17534,
+        "peak_private_mib": 31.921875,
+        "peak_working_set_mib": 4330.1328125,
+        "cpu_s": 92.125
+       },
+       {
+        "open_ms": 17205,
+        "peak_private_mib": 31.0703125,
+        "peak_working_set_mib": 4329.3828125,
+        "cpu_s": 90.765625
+       },
+       {
+        "open_ms": 17007,
+        "peak_private_mib": 31.18359375,
+        "peak_working_set_mib": 4329.69921875,
+        "cpu_s": 93.3125
+       },
+       {
+        "open_ms": 17156,
+        "peak_private_mib": 30.953125,
+        "peak_working_set_mib": 4329.546875,
+        "cpu_s": 91.578125
+       },
+       {
+        "open_ms": 17007,
+        "peak_private_mib": 31.9453125,
+        "peak_working_set_mib": 4330.32421875,
+        "cpu_s": 91.21875
+       },
+       {
+        "open_ms": 16954,
+        "peak_private_mib": 31.69140625,
+        "peak_working_set_mib": 4329.8125,
+        "cpu_s": 90.5625
+       },
+       {
+        "open_ms": 17277,
+        "peak_private_mib": 31.74609375,
+        "peak_working_set_mib": 4330.359375,
+        "cpu_s": 90.796875
+       },
+       {
+        "open_ms": 17049,
+        "peak_private_mib": 31.37109375,
+        "peak_working_set_mib": 4329.99609375,
+        "cpu_s": 90.78125
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -11,7 +11,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use logscope_model::{CancelToken, Error, EventRef, Result};
-use regex::bytes::{RegexSet, RegexSetBuilder};
+use regex::bytes::{Regex, RegexBuilder, RegexSet, RegexSetBuilder};
 use serde::{Deserialize, Serialize};
 
 use super::correlate::{common_limit, id_tokens, tokens_of};
@@ -141,6 +141,8 @@ struct Acc {
     best: Vec<(f64, usize, u64)>,
     in_window: u64,
     buckets: HashMap<i128, u32>,
+    /// Current run of events in one bucket, added to `buckets` when the bucket changes.
+    run: Option<(i128, u32)>,
     timed: u64,
     components: HashMap<u32, u64>,
     first_row: usize,
@@ -160,6 +162,26 @@ struct Correlation {
 }
 
 impl Acc {
+    fn count_bucket(&mut self, bucket: i128) {
+        match &mut self.run {
+            Some((b, n)) if *b == bucket => *n += 1,
+            _ => {
+                self.flush_run();
+                self.run = Some((bucket, 1));
+            }
+        }
+    }
+
+    /// No other bucket of the group was counted during the run, so one cap check for the
+    /// whole run gives the same counts as one per event.
+    fn flush_run(&mut self) {
+        if let Some((bucket, n)) = self.run.take()
+            && (self.buckets.len() < MAX_BUCKETS_PER_GROUP || self.buckets.contains_key(&bucket))
+        {
+            *self.buckets.entry(bucket).or_default() += n;
+        }
+    }
+
     fn offer(&mut self, score: f64, row: usize, template: u64) {
         // A template keeps its first event, the start of the pattern, with its best score.
         if let Some(existing) = self.best.iter_mut().find(|b| b.2 == template) {
@@ -242,17 +264,33 @@ fn term_pattern(label: &str) -> String {
     pattern
 }
 
-fn term_set(terms: &[Term]) -> Result<Option<RegexSet>> {
+/// The term set, behind a single regex of the same patterns: most messages match no term,
+/// and the regex rejects them with literal search and an early exit, which the set cannot.
+fn term_set(terms: &[Term]) -> Result<Option<(Regex, RegexSet)>> {
     if terms.is_empty() {
         return Ok(None);
     }
-    RegexSetBuilder::new(terms.iter().map(|t| term_pattern(&t.label)))
+    let patterns: Vec<String> = terms.iter().map(|t| term_pattern(&t.label)).collect();
+    let error = |e: regex::Error| Error::InvalidQuery(format!("terms: {e}"));
+    let any = RegexBuilder::new(
+        &patterns
+            .iter()
+            .map(|p| format!("(?:{p})"))
+            .collect::<Vec<_>>()
+            .join("|"),
+    )
+    .case_insensitive(true)
+    .size_limit(8 << 20)
+    .dfa_size_limit(8 << 20)
+    .build()
+    .map_err(error)?;
+    let set = RegexSetBuilder::new(&patterns)
         .case_insensitive(true)
         .size_limit(8 << 20)
         .dfa_size_limit(8 << 20)
         .build()
-        .map(Some)
-        .map_err(|e| Error::InvalidQuery(format!("terms: {e}")))
+        .map_err(error)?;
+    Ok(Some((any, set)))
 }
 
 /// Ranks the components (or processes) of an indexed snapshot.
@@ -339,9 +377,7 @@ pub fn rank(
             let v = domain.order_value(c.time_key[row]);
             acc.timed += 1;
             let bucket = v.div_euclid(BUCKET_NANOS);
-            if acc.buckets.len() < MAX_BUCKETS_PER_GROUP || acc.buckets.contains_key(&bucket) {
-                *acc.buckets.entry(bucket).or_default() += 1;
-            }
+            acc.count_bucket(bucket);
             nearest = anchors
                 .iter()
                 .filter(|(ad, _)| domain.comparable_with(&index.domains[usize::from(*ad)]))
@@ -381,7 +417,9 @@ pub fn rank(
         let mut weight = 0.0;
         // Content is the messages only: a term in the component name is the component
         // feature, not a match of every event of that component.
-        if let Some(set) = &set {
+        if let Some((any, set)) = &set
+            && any.is_match(message)
+        {
             hits.clear();
             hits.extend(set.matches(message));
             for &i in &hits {
@@ -450,7 +488,8 @@ pub fn rank(
     });
     let mut ranked: Vec<RankedGroup> = groups
         .into_iter()
-        .map(|(key, acc)| {
+        .map(|(key, mut acc)| {
+            acc.flush_run();
             score_group(
                 index,
                 &terms,
@@ -773,4 +812,54 @@ fn select(
     out.extend(leftovers.into_iter().take(missing));
     out.extend(exploratory);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bucket_runs_count_like_one_check_per_event() {
+        let mut events: Vec<i128> = (0..MAX_BUCKETS_PER_GROUP as i128).collect();
+        events.extend([-1, -1, 7, 7, 7, -2, 7, -1]);
+        let mut naive: HashMap<i128, u32> = HashMap::new();
+        let mut acc = Acc::default();
+        for &bucket in &events {
+            if naive.len() < MAX_BUCKETS_PER_GROUP || naive.contains_key(&bucket) {
+                *naive.entry(bucket).or_default() += 1;
+            }
+            acc.count_bucket(bucket);
+        }
+        acc.flush_run();
+        assert_eq!(acc.buckets, naive);
+        assert_eq!(acc.buckets[&7], 5);
+        assert!(!acc.buckets.contains_key(&-1));
+    }
+
+    #[test]
+    fn the_prefilter_rejects_only_messages_without_a_term() {
+        let terms: Vec<Term> = ["timeout", "AIT", "502", "no key"]
+            .iter()
+            .map(|t| Term {
+                label: (*t).to_owned(),
+                weight: 1.0,
+            })
+            .collect();
+        let (any, set) = term_set(&terms).unwrap().unwrap();
+        for message in [
+            "request TIMEOUT after 5 s",
+            "wait for it",
+            "AIT done",
+            "status 5023",
+            "status 502",
+            "No Key for session",
+            "nothing here",
+        ] {
+            assert_eq!(
+                any.is_match(message.as_bytes()),
+                set.matches(message.as_bytes()).matched_any(),
+                "{message}"
+            );
+        }
+    }
 }

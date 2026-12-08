@@ -207,7 +207,7 @@ pub fn covered_lines(
     lines
 }
 
-struct Client {
+pub(crate) struct Client {
     child: Child,
     stdin: Option<ChildStdin>,
     lines: Receiver<String>,
@@ -215,7 +215,7 @@ struct Client {
 }
 
 impl Client {
-    fn start(logscope: &str, project: &Path, home: &Path) -> Result<Self> {
+    pub(crate) fn start(logscope: &str, project: &Path, home: &Path) -> Result<Self> {
         let mut child = Command::new(logscope)
             .arg("mcp")
             .env("CLAUDE_PROJECT_DIR", project)
@@ -279,8 +279,12 @@ impl Client {
         Ok(serde_json::to_string(&list["result"])?.len())
     }
 
+    pub(crate) fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
     /// Calls a tool; returns the envelope text and whether it failed.
-    fn call(&mut self, name: &str, arguments: Value) -> Result<(bool, String)> {
+    pub(crate) fn call(&mut self, name: &str, arguments: Value) -> Result<(bool, String)> {
         let response = self.request("tools/call", json!({"name": name, "arguments": arguments}))?;
         let result = &response["result"];
         let text = result["content"][0]["text"]
@@ -290,7 +294,7 @@ impl Client {
         Ok((result["isError"] == json!(true), text))
     }
 
-    fn close(mut self) {
+    pub(crate) fn close(mut self) {
         drop(self.stdin.take());
         let _ = self.child.wait();
     }

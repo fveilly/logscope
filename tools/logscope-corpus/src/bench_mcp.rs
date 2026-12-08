@@ -42,6 +42,8 @@ pub struct Annotation {
     #[serde(default = "development")]
     pub split: String,
     pub log_file: String,
+    #[serde(default)]
+    pub baseline_file: Option<String>,
     pub question: String,
     #[serde(default)]
     pub status: String,

@@ -19,7 +19,7 @@ pub fn noise_file_name(mib: u64) -> String {
     format!("noise-{mib}mib.log")
 }
 
-fn annotation_for(
+pub fn annotation_for(
     incident: &Incident,
     bytes: &[u8],
     evidence: Vec<crate::model::Evidence>,
@@ -31,6 +31,7 @@ fn annotation_for(
         title: incident.title.to_owned(),
         format: incident.format.to_owned(),
         log_file: format!("logs/{}.{}", incident.id, incident.extension()),
+        baseline_file: None,
         question: incident.question.to_owned(),
         status: if incident.conclusive {
             "conclusive"

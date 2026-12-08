@@ -18,6 +18,7 @@ mod quality;
 mod render;
 mod rng;
 mod tokens;
+mod variants;
 
 use std::fs;
 use std::path::PathBuf;
@@ -155,6 +156,18 @@ enum Cmd {
         corpus: PathBuf,
         #[arg(long, default_value = "bench-out/agentic")]
         out: PathBuf,
+        /// Only these incident ids (repeatable; default: all), so the workdir holds no other log.
+        #[arg(long = "incident")]
+        incidents: Vec<String>,
+    },
+    /// M13.3: long-capture and healthy/failing pair variants of the conclusive development
+    /// incidents, with their annotations (input of `agentic-prompts --corpus`).
+    AgenticVariants {
+        #[arg(long, default_value = "bench-out/agentic-variants")]
+        out: PathBuf,
+        /// Minutes of logcat noise before each long variant's incident.
+        #[arg(long, default_value_t = 60)]
+        lead_minutes: u64,
     },
     /// Evaluation on the loghub 2k samples (fetched by corpus/fetch-loghub.*): parsing,
     /// grouping against the ground-truth templates, and alerts in relevance order.
@@ -202,6 +215,9 @@ enum Cmd {
         /// Words of the expected cause to look for in the final answer (repeatable).
         #[arg(long = "keyword")]
         keywords: Vec<String>,
+        /// Log name in the workdir, when `agentic-prompts --incident` renumbered the logs.
+        #[arg(long)]
+        log_name: Option<String>,
         #[arg(long)]
         out: PathBuf,
     },
@@ -217,9 +233,12 @@ fn neutral_log_name(position: usize, ann: &bench_mcp::Annotation) -> String {
 }
 
 /// Prompt of a live run: the incident question only, never its title or annotation.
-fn agentic_prompt(log_name: &str, ann: &bench_mcp::Annotation) -> String {
+fn agentic_prompt(log_name: &str, baseline: Option<&str>, ann: &bench_mcp::Annotation) -> String {
+    let healthy = baseline.map_or(String::new(), |b| {
+        format!(" `logs/{b}` is a healthy run of the same scenario, for comparison.")
+    });
     format!(
-        "The log file `logs/{log_name}` was captured during an incident.\n\n\
+        "The log file `logs/{log_name}` was captured during an incident.{healthy}\n\n\
          Question: {}\n\n\
          Investigate the log and answer with: the probable cause, the supporting evidence \
          (line numbers), the alternatives you ruled out and why, and what remains uncertain.\n",
@@ -424,21 +443,44 @@ fn main() -> Result<()> {
                 base.scores.len()
             );
         }
-        Cmd::AgenticPrompts { corpus, out } => {
+        Cmd::AgenticPrompts {
+            corpus,
+            out,
+            incidents,
+        } => {
             let prompts = out.join("prompts");
             let logs = out.join("workdir/logs");
             fs::create_dir_all(&prompts)?;
             fs::create_dir_all(&logs)?;
             fs::create_dir_all(out.join("runs"))?;
-            for (position, ann) in bench_mcp::annotations(&corpus)?.iter().enumerate() {
+            let mut selected = bench_mcp::annotations(&corpus)?;
+            if !incidents.is_empty() {
+                selected.retain(|a| incidents.contains(&a.id));
+                if selected.len() != incidents.len() {
+                    bail!("unknown incident among {incidents:?}");
+                }
+            }
+            for (position, ann) in selected.iter().enumerate() {
                 let name = neutral_log_name(position, ann);
+                let baseline = ann.baseline_file.as_ref().map(|b| {
+                    let healthy = name.replacen('.', "-healthy.", 1);
+                    (corpus.join(b), healthy)
+                });
                 let path = prompts.join(format!("{}.md", ann.id));
-                fs::write(&path, agentic_prompt(&name, ann))?;
+                let prompt = agentic_prompt(&name, baseline.as_ref().map(|b| b.1.as_str()), ann);
+                fs::write(&path, prompt)?;
                 let log = corpus.join(&ann.log_file);
                 fs::copy(&log, logs.join(&name)).with_context(|| log.display().to_string())?;
+                if let Some((src, healthy)) = &baseline {
+                    fs::copy(src, logs.join(healthy)).with_context(|| src.display().to_string())?;
+                }
                 println!("wrote {} (logs/{name})", path.display());
             }
             println!("logs copied to {}", logs.display());
+        }
+        Cmd::AgenticVariants { out, lead_minutes } => {
+            let written = variants::write(&out, lead_minutes)?;
+            println!("wrote {} files to {}", written.len(), out.display());
         }
         Cmd::Logchunks { dir } => {
             let s = logchunks::prepare(&dir)?;
@@ -524,6 +566,7 @@ fn main() -> Result<()> {
             condition,
             transcript,
             keywords,
+            log_name,
             out,
         } => {
             let anns = bench_mcp::annotations(&corpus)?;
@@ -532,7 +575,7 @@ fn main() -> Result<()> {
                 .position(|a| a.id == incident)
                 .with_context(|| format!("unknown incident {incident}"))?;
             let ann = &anns[position];
-            let log_name = neutral_log_name(position, ann);
+            let log_name = log_name.unwrap_or_else(|| neutral_log_name(position, ann));
             let result = agentic::score(&transcript, ann, &log_name, &condition, &keywords)?;
             write_json(&out, &result)?;
         }

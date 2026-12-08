@@ -8,7 +8,7 @@ Notable changes to LogScope. Versions follow Semantic Versioning; incompatible c
 
 ### Added
 
-- **Agentic benchmark (M13.3):** an `rtk` condition, a run script that runs every incident under every condition in random order with isolated sessions (`docs/benchmarks/scripts/agentic-run.sh`), and the client's cost, turns and duration in `logscope-corpus agentic-report`. A pilot on three development incidents found every cause in every condition, with LogScope the most expensive ([report](docs/benchmarks/2026-12-08-m13.3-agentic-pilot.md)).
+- **Agentic benchmark (M13.3):** an `rtk` condition, a run script that runs every incident under every condition in random order with isolated sessions (`docs/benchmarks/scripts/agentic-run.sh`), and the client's cost, turns and duration in `logscope-corpus agentic-report`. A pilot on three development incidents found every cause in every condition, with LogScope the most expensive ([report](docs/benchmarks/2026-12-08-m13.3-agentic-pilot.md)). `logscope-corpus agentic-variants` writes long-capture (about 21 MB) and healthy/failing pair variants of the development incidents for the full run, `agentic-prompts --incident` keeps the workdir to the chosen logs and `agentic-report --log-name` scores them. The full run (72 sessions on six such variants) found every cause in every condition; LogScope cost 0.175 USD per correct diagnosis against 0.112 to 0.131, from more turns and tool-call errors ([report](docs/benchmarks/2026-12-09-m13.3-agentic-full.md)).
 
 ## 0.1.0 - 2026-12-08
 

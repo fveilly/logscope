@@ -93,6 +93,9 @@ pub struct Annotation {
     pub title: String,
     pub format: String,
     pub log_file: String,
+    /// Healthy run of the same scenario, given with the log (agentic pair variants only).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub baseline_file: Option<String>,
     pub question: String,
     /// `conclusive` or `inconclusive`.
     pub status: String,

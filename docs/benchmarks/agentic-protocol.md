@@ -26,6 +26,26 @@ cargo build --release -p logscope-corpus
 
 `workdir/` contains the incident logs under neutral names (`logs/incident-01.log`...) and nothing else: the annotations and the corpus file names would give the answers away. Every run starts in that directory.
 
+### Variants for the full run (M13.3)
+
+The [pilot](2026-12-08-m13.3-agentic-pilot.md) showed that the corpus logs, 3 MB at most, are small enough for a few `grep` calls. `logscope-corpus agentic-variants` writes two kinds of variants of the conclusive development incidents to `bench-out/agentic-variants`, with their own annotations, and leaves the frozen corpus unchanged:
+
+- `<id>-long`: a logcat incident behind 60 minutes of logcat noise (`--lead-minutes`), about 21 MB, too large to read whole. The incident's lines and timestamps are unchanged; only their line numbers move. i05 has none: its capture must start after the crash.
+- `<id>-pair`: the incident with a healthy run of the same scenario (`logs/incident-NN-healthy.<ext>`), on other noise, as `compare-eval`'s `other` baseline. The prompt names the healthy run. `agentic-report` counts direct accesses to the failing log only.
+
+The full run uses one variant per incident, so no log of the same incident sits in the workdir twice. The set favours the cases section 15.2.3 lists where `grep` is weak: a cause visible only at INFO, an unknown vendor tag, a missing consumer, and distributed traces.
+
+```bash
+./target/release/logscope-corpus agentic-variants
+./target/release/logscope-corpus agentic-prompts --corpus bench-out/agentic-variants --out bench-out/agentic-full \
+  --incident i01-playback-freeze-long --incident i02-drm-renewal-long --incident i04-hbbtv-info-only-long \
+  --incident i03-vendor-hdcp-pair --incident i08-journald-restart-loop-pair --incident i16-otlp-fraud-model-pair
+INCIDENTS="i01-playback-freeze-long i02-drm-renewal-long i04-hbbtv-info-only-long i03-vendor-hdcp-pair i08-journald-restart-loop-pair i16-otlp-fraud-model-pair" \
+  RUNS=3 OUT=bench-out/agentic-full docs/benchmarks/scripts/agentic-run.sh .
+```
+
+Six incidents, four conditions and three runs make 72 sessions ([results](2026-12-09-m13.3-agentic-full.md)). Score them with `agentic-report --corpus bench-out/agentic-variants --log-name incident-NN.<ext>`, the name the run's prompt gives: `--incident` numbers the selected logs from 01.
+
 ## Commands
 
 Since M13.3, `docs/benchmarks/scripts/agentic-run.sh` runs every incident under every condition in random order, `RUNS` times, with the flags of the next paragraph; its header lists the parameters. Each session also gets `--setting-sources project,local --strict-mcp-config --no-session-persistence --max-budget-usd`, so the operator's user settings, plugins, hooks and MCP servers stay out of every condition; the `logscope` condition declares its server with `--mcp-config plugin/.mcp.json`, since strict mode also drops a plugin's server, and gets a fresh `LOGSCOPE_HOME` per run. The user `CLAUDE.md` is still loaded: `--bare`, which skips it, requires an API key.

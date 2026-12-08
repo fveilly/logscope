@@ -91,7 +91,7 @@ pub struct CompareReport {
     pub baselines: Vec<Baseline>,
 }
 
-fn healthy(incident: &Incident) -> Vec<crate::model::Record> {
+pub fn healthy(incident: &Incident) -> Vec<crate::model::Record> {
     incident
         .records
         .iter()

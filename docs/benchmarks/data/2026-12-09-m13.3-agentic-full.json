@@ -1,0 +1,2519 @@
+{
+  "date": "2026-12-09",
+  "claude_code": "2.1.335",
+  "os": "Windows 11",
+  "model": "claude-sonnet-5-5",
+  "logscope": "0.1.0 (release build, same engine as v0.1.0)",
+  "rtk": "1.3.0",
+  "runs_per_case": 3,
+  "order": "random",
+  "corpus": "bench-out/agentic-variants (logscope-corpus agentic-variants, lead 60 min)",
+  "runs": [
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "grep",
+      "transcript": "i01-playback-freeze-long.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 8
+      },
+      "tool_result_bytes": 39600,
+      "largest_tool_result_bytes": 11559,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 28374,
+        "cache_read_input_tokens": 392014,
+        "output_tokens": 945
+      },
+      "cost_usd": 0.18160339999999997,
+      "num_turns": 9,
+      "duration_ms": 28961,
+      "final_answer_bytes": 3370,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "grep",
+      "transcript": "i01-playback-freeze-long.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 17260,
+      "largest_tool_result_bytes": 5977,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 16132,
+        "cache_read_input_tokens": 183814,
+        "output_tokens": 941
+      },
+      "cost_usd": 0.1032094,
+      "num_turns": 5,
+      "duration_ms": 20677,
+      "final_answer_bytes": 2661,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "grep",
+      "transcript": "i01-playback-freeze-long.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 30313,
+      "largest_tool_result_bytes": 8109,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 24944,
+        "cache_read_input_tokens": 235997,
+        "output_tokens": 970
+      },
+      "cost_usd": 0.1474597,
+      "num_turns": 6,
+      "duration_ms": 25901,
+      "final_answer_bytes": 3173,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "logscope",
+      "transcript": "i01-playback-freeze-long.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 2,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 12550,
+      "largest_tool_result_bytes": 4108,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 21360,
+        "cache_read_input_tokens": 295634,
+        "output_tokens": 1009
+      },
+      "cost_usd": 0.1429814,
+      "num_turns": 9,
+      "duration_ms": 25524,
+      "final_answer_bytes": 3297,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "logscope",
+      "transcript": "i01-playback-freeze-long.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 4,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 17076,
+      "largest_tool_result_bytes": 4967,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 24214,
+        "cache_read_input_tokens": 294765,
+        "output_tokens": 1002
+      },
+      "cost_usd": 0.1566905,
+      "num_turns": 9,
+      "duration_ms": 24773,
+      "final_answer_bytes": 3026,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "logscope",
+      "transcript": "i01-playback-freeze-long.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 4,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 17944,
+      "largest_tool_result_bytes": 4971,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 24586,
+        "cache_read_input_tokens": 345628,
+        "output_tokens": 1067
+      },
+      "cost_usd": 0.1617788,
+      "num_turns": 9,
+      "duration_ms": 24876,
+      "final_answer_bytes": 2998,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "native",
+      "transcript": "i01-playback-freeze-long.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 9,
+        "Grep": 1
+      },
+      "tool_result_bytes": 39783,
+      "largest_tool_result_bytes": 8403,
+      "direct_log_accesses": 10,
+      "usage": {
+        "input_tokens": 22,
+        "cache_creation_input_tokens": 30442,
+        "cache_read_input_tokens": 474522,
+        "output_tokens": 1059
+      },
+      "cost_usd": 0.2025042,
+      "num_turns": 11,
+      "duration_ms": 36538,
+      "final_answer_bytes": 3040,
+      "essential_total": 5,
+      "essential_cited": [
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "native",
+      "transcript": "i01-playback-freeze-long.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 8
+      },
+      "tool_result_bytes": 34872,
+      "largest_tool_result_bytes": 7392,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 25866,
+        "cache_read_input_tokens": 341873,
+        "output_tokens": 980
+      },
+      "cost_usd": 0.1685933,
+      "num_turns": 9,
+      "duration_ms": 31265,
+      "final_answer_bytes": 3673,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "native",
+      "transcript": "i01-playback-freeze-long.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 8
+      },
+      "tool_result_bytes": 38716,
+      "largest_tool_result_bytes": 10992,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 29826,
+        "cache_read_input_tokens": 423011,
+        "output_tokens": 996
+      },
+      "cost_usd": 0.19380110000000003,
+      "num_turns": 9,
+      "duration_ms": 32752,
+      "final_answer_bytes": 3151,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "rtk",
+      "transcript": "i01-playback-freeze-long.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 31631,
+      "largest_tool_result_bytes": 7720,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 23877,
+        "cache_read_input_tokens": 320182,
+        "output_tokens": 954
+      },
+      "cost_usd": 0.1576882,
+      "num_turns": 8,
+      "duration_ms": 30838,
+      "final_answer_bytes": 3632,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "rtk",
+      "transcript": "i01-playback-freeze-long.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 33277,
+      "largest_tool_result_bytes": 10570,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 26477,
+        "cache_read_input_tokens": 274787,
+        "output_tokens": 935
+      },
+      "cost_usd": 0.15832469999999998,
+      "num_turns": 7,
+      "duration_ms": 27324,
+      "final_answer_bytes": 3108,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i01-playback-freeze-long",
+      "condition": "rtk",
+      "transcript": "i01-playback-freeze-long.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 8,
+        "Grep": 1
+      },
+      "tool_result_bytes": 34767,
+      "largest_tool_result_bytes": 9021,
+      "direct_log_accesses": 9,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 25898,
+        "cache_read_input_tokens": 364763,
+        "output_tokens": 108
+      },
+      "cost_usd": 0.1762343,
+      "num_turns": 10,
+      "duration_ms": 36625,
+      "final_answer_bytes": 3432,
+      "essential_total": 5,
+      "essential_cited": [
+        189767,
+        190071,
+        190295,
+        190296,
+        190472
+      ],
+      "cause_keywords_cited": [
+        "seg_00015",
+        "timeout",
+        "reset",
+        "29.24"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "grep",
+      "transcript": "i02-drm-renewal-long.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 14300,
+      "largest_tool_result_bytes": 12276,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 14413,
+        "cache_read_input_tokens": 135547,
+        "output_tokens": 899
+      },
+      "cost_usd": 0.0884327,
+      "num_turns": 4,
+      "duration_ms": 18088,
+      "final_answer_bytes": 3013,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "grep",
+      "transcript": "i02-drm-renewal-long.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 19173,
+      "largest_tool_result_bytes": 10262,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 19835,
+        "cache_read_input_tokens": 189611,
+        "output_tokens": 907
+      },
+      "cost_usd": 0.1199211,
+      "num_turns": 6,
+      "duration_ms": 21767,
+      "final_answer_bytes": 2599,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096,
+        191103
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED",
+        "ERROR_NO_KEY"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "grep",
+      "transcript": "i02-drm-renewal-long.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 15807,
+      "largest_tool_result_bytes": 8054,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 16561,
+        "cache_read_input_tokens": 153467,
+        "output_tokens": 932
+      },
+      "cost_usd": 0.0985467,
+      "num_turns": 4,
+      "duration_ms": 18080,
+      "final_answer_bytes": 2916,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096,
+        191103
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED",
+        "ERROR_NO_KEY"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "logscope",
+      "transcript": "i02-drm-renewal-long.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 8909,
+      "largest_tool_result_bytes": 4260,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 18778,
+        "cache_read_input_tokens": 231769,
+        "output_tokens": 877
+      },
+      "cost_usd": 0.11632289999999998,
+      "num_turns": 6,
+      "duration_ms": 18724,
+      "final_answer_bytes": 2533,
+      "essential_total": 3,
+      "essential_cited": [
+        190142
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "logscope",
+      "transcript": "i02-drm-renewal-long.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 5,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 7550,
+      "largest_tool_result_bytes": 2620,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 18831,
+        "cache_read_input_tokens": 288602,
+        "output_tokens": 1006
+      },
+      "cost_usd": 0.1347122,
+      "num_turns": 10,
+      "duration_ms": 27446,
+      "final_answer_bytes": 3187,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191103
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED",
+        "ERROR_NO_KEY"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "logscope",
+      "transcript": "i02-drm-renewal-long.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 4
+      },
+      "tool_result_bytes": 7391,
+      "largest_tool_result_bytes": 2620,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 18138,
+        "cache_read_input_tokens": 241959,
+        "output_tokens": 109
+      },
+      "cost_usd": 0.1215119,
+      "num_turns": 8,
+      "duration_ms": 22856,
+      "final_answer_bytes": 3247,
+      "essential_total": 3,
+      "essential_cited": [
+        190142
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "native",
+      "transcript": "i02-drm-renewal-long.native.1.jsonl",
+      "tool_calls": {
+        "Grep": 7,
+        "Read": 2
+      },
+      "tool_result_bytes": 14982,
+      "largest_tool_result_bytes": 6903,
+      "direct_log_accesses": 9,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 16005,
+        "cache_read_input_tokens": 254340,
+        "output_tokens": 962
+      },
+      "cost_usd": 0.120082,
+      "num_turns": 10,
+      "duration_ms": 26166,
+      "final_answer_bytes": 3292,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "native",
+      "transcript": "i02-drm-renewal-long.native.2.jsonl",
+      "tool_calls": {
+        "Grep": 5,
+        "Read": 1
+      },
+      "tool_result_bytes": 5415,
+      "largest_tool_result_bytes": 3021,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 12387,
+        "cache_read_input_tokens": 169481,
+        "output_tokens": 911
+      },
+      "cost_usd": 0.0911361,
+      "num_turns": 7,
+      "duration_ms": 22109,
+      "final_answer_bytes": 3130,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096,
+        191103
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED",
+        "ERROR_NO_KEY"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "native",
+      "transcript": "i02-drm-renewal-long.native.3.jsonl",
+      "tool_calls": {
+        "Grep": 6,
+        "Read": 2
+      },
+      "tool_result_bytes": 11486,
+      "largest_tool_result_bytes": 4530,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 13962,
+        "cache_read_input_tokens": 254333,
+        "output_tokens": 939
+      },
+      "cost_usd": 0.1085093,
+      "num_turns": 9,
+      "duration_ms": 25536,
+      "final_answer_bytes": 2965,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096,
+        191103
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED",
+        "ERROR_NO_KEY"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "rtk",
+      "transcript": "i02-drm-renewal-long.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 4,
+        "Grep": 1
+      },
+      "tool_result_bytes": 6980,
+      "largest_tool_result_bytes": 3078,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 10805,
+        "cache_read_input_tokens": 176947,
+        "output_tokens": 900
+      },
+      "cost_usd": 0.0806047,
+      "num_turns": 6,
+      "duration_ms": 20110,
+      "final_answer_bytes": 2847,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "rtk",
+      "transcript": "i02-drm-renewal-long.rtk.2.jsonl",
+      "tool_calls": {
+        "Grep": 7,
+        "Read": 2
+      },
+      "tool_result_bytes": 6713,
+      "largest_tool_result_bytes": 3480,
+      "direct_log_accesses": 9,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 13427,
+        "cache_read_input_tokens": 171276,
+        "output_tokens": 48
+      },
+      "cost_usd": 0.0961256,
+      "num_turns": 10,
+      "duration_ms": 21152,
+      "final_answer_bytes": 2433,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i02-drm-renewal-long",
+      "condition": "rtk",
+      "transcript": "i02-drm-renewal-long.rtk.3.jsonl",
+      "tool_calls": {
+        "Grep": 3,
+        "Read": 2
+      },
+      "tool_result_bytes": 9893,
+      "largest_tool_result_bytes": 4530,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 43793,
+        "cache_read_input_tokens": 153599,
+        "output_tokens": 905
+      },
+      "cost_usd": 0.2104619,
+      "num_turns": 6,
+      "duration_ms": 19363,
+      "final_answer_bytes": 2980,
+      "essential_total": 3,
+      "essential_cited": [
+        190142,
+        191096
+      ],
+      "cause_keywords_cited": [
+        "403",
+        "LICENSE_RENEWAL_PROHIBITED",
+        "EXPIRED"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "grep",
+      "transcript": "i03-vendor-hdcp-pair.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 31664,
+      "largest_tool_result_bytes": 8062,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 24495,
+        "cache_read_input_tokens": 331693,
+        "output_tokens": 1101
+      },
+      "cost_usd": 0.1622413,
+      "num_turns": 8,
+      "duration_ms": 30215,
+      "final_answer_bytes": 2650,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "grep",
+      "transcript": "i03-vendor-hdcp-pair.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 16079,
+      "largest_tool_result_bytes": 8881,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 17590,
+        "cache_read_input_tokens": 184714,
+        "output_tokens": 901
+      },
+      "cost_usd": 0.1079014,
+      "num_turns": 5,
+      "duration_ms": 19501,
+      "final_answer_bytes": 2707,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "grep",
+      "transcript": "i03-vendor-hdcp-pair.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 16844,
+      "largest_tool_result_bytes": 6848,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 16457,
+        "cache_read_input_tokens": 232628,
+        "output_tokens": 910
+      },
+      "cost_usd": 0.1118548,
+      "num_turns": 6,
+      "duration_ms": 22241,
+      "final_answer_bytes": 2580,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "logscope",
+      "transcript": "i03-vendor-hdcp-pair.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 5,
+        "mcp__logscope__timeline": 5
+      },
+      "tool_result_bytes": 27136,
+      "largest_tool_result_bytes": 5711,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 30554,
+        "cache_read_input_tokens": 396249,
+        "output_tokens": 1039
+      },
+      "cost_usd": 0.2047669,
+      "num_turns": 14,
+      "duration_ms": 35390,
+      "final_answer_bytes": 3100,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "logscope",
+      "transcript": "i03-vendor-hdcp-pair.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 6,
+        "mcp__logscope__timeline": 4
+      },
+      "tool_result_bytes": 25660,
+      "largest_tool_result_bytes": 5639,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 29790,
+        "cache_read_input_tokens": 350098,
+        "output_tokens": 1014
+      },
+      "cost_usd": 0.1929918,
+      "num_turns": 14,
+      "duration_ms": 32117,
+      "final_answer_bytes": 3318,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "logscope",
+      "transcript": "i03-vendor-hdcp-pair.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 2,
+        "mcp__logscope__timeline": 4
+      },
+      "tool_result_bytes": 16019,
+      "largest_tool_result_bytes": 5575,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 25606,
+        "cache_read_input_tokens": 279512,
+        "output_tokens": 1049
+      },
+      "cost_usd": 0.1595332,
+      "num_turns": 10,
+      "duration_ms": 26349,
+      "final_answer_bytes": 2938,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "native",
+      "transcript": "i03-vendor-hdcp-pair.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 34043,
+      "largest_tool_result_bytes": 11045,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 25010,
+        "cache_read_input_tokens": 301838,
+        "output_tokens": 183
+      },
+      "cost_usd": 0.16171180000000002,
+      "num_turns": 7,
+      "duration_ms": 29016,
+      "final_answer_bytes": 3271,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "native",
+      "transcript": "i03-vendor-hdcp-pair.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 14033,
+      "largest_tool_result_bytes": 6225,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 15174,
+        "cache_read_input_tokens": 260575,
+        "output_tokens": 197
+      },
+      "cost_usd": 0.1207215,
+      "num_turns": 7,
+      "duration_ms": 33153,
+      "final_answer_bytes": 3351,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "native",
+      "transcript": "i03-vendor-hdcp-pair.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 15257,
+      "largest_tool_result_bytes": 8310,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14885,
+        "cache_read_input_tokens": 186128,
+        "output_tokens": 909
+      },
+      "cost_usd": 0.0990928,
+      "num_turns": 5,
+      "duration_ms": 23509,
+      "final_answer_bytes": 2927,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "rtk",
+      "transcript": "i03-vendor-hdcp-pair.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 29392,
+      "largest_tool_result_bytes": 17059,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 23300,
+        "cache_read_input_tokens": 254537,
+        "output_tokens": 865
+      },
+      "cost_usd": 0.14839770000000002,
+      "num_turns": 7,
+      "duration_ms": 25812,
+      "final_answer_bytes": 3557,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "rtk",
+      "transcript": "i03-vendor-hdcp-pair.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 32504,
+      "largest_tool_result_bytes": 13967,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 23955,
+        "cache_read_input_tokens": 295023,
+        "output_tokens": 117
+      },
+      "cost_usd": 0.1598903,
+      "num_turns": 7,
+      "duration_ms": 32654,
+      "final_answer_bytes": 3682,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i03-vendor-hdcp-pair",
+      "condition": "rtk",
+      "transcript": "i03-vendor-hdcp-pair.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 28801,
+      "largest_tool_result_bytes": 7669,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 25174,
+        "cache_read_input_tokens": 238390,
+        "output_tokens": 181
+      },
+      "cost_usd": 0.153859,
+      "num_turns": 7,
+      "duration_ms": 27157,
+      "final_answer_bytes": 3198,
+      "essential_total": 4,
+      "essential_cited": [
+        15256,
+        15452,
+        15455,
+        15458
+      ],
+      "cause_keywords_cited": [
+        "HDCP",
+        "rx_status",
+        "0x0d",
+        "mute"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "grep",
+      "transcript": "i04-hbbtv-info-only-long.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 5301,
+      "largest_tool_result_bytes": 4597,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9203,
+        "cache_read_input_tokens": 99326,
+        "output_tokens": 841
+      },
+      "cost_usd": 0.06043660000000001,
+      "num_turns": 3,
+      "duration_ms": 13479,
+      "final_answer_bytes": 2561,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "grep",
+      "transcript": "i04-hbbtv-info-only-long.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 5236,
+      "largest_tool_result_bytes": 4537,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 11301,
+        "cache_read_input_tokens": 97295,
+        "output_tokens": 833
+      },
+      "cost_usd": 0.0670655,
+      "num_turns": 3,
+      "duration_ms": 13413,
+      "final_answer_bytes": 2344,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "grep",
+      "transcript": "i04-hbbtv-info-only-long.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 5296,
+      "largest_tool_result_bytes": 2555,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 9394,
+        "cache_read_input_tokens": 136125,
+        "output_tokens": 882
+      },
+      "cost_usd": 0.0646645,
+      "num_turns": 4,
+      "duration_ms": 16739,
+      "final_answer_bytes": 2367,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "logscope",
+      "transcript": "i04-hbbtv-info-only-long.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__search_events": 4,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 12030,
+      "largest_tool_result_bytes": 5630,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 20783,
+        "cache_read_input_tokens": 280943,
+        "output_tokens": 918
+      },
+      "cost_usd": 0.1329543,
+      "num_turns": 9,
+      "duration_ms": 22309,
+      "final_answer_bytes": 2454,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "logscope",
+      "transcript": "i04-hbbtv-info-only-long.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 4,
+        "mcp__logscope__timeline": 4
+      },
+      "tool_result_bytes": 12919,
+      "largest_tool_result_bytes": 3398,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 22088,
+        "cache_read_input_tokens": 337693,
+        "output_tokens": 980
+      },
+      "cost_usd": 0.1536733,
+      "num_turns": 11,
+      "duration_ms": 27222,
+      "final_answer_bytes": 2992,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "logscope",
+      "transcript": "i04-hbbtv-info-only-long.logscope.3.jsonl",
+      "tool_calls": {
+        "Skill": 1,
+        "ToolSearch": 1,
+        "mcp__logscope__close_investigation": 1,
+        "mcp__logscope__inspect": 2,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 7,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 28419,
+      "largest_tool_result_bytes": 5111,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 22,
+        "cache_creation_input_tokens": 33399,
+        "cache_read_input_tokens": 518681,
+        "output_tokens": 1069
+      },
+      "cost_usd": 0.2228881,
+      "num_turns": 17,
+      "duration_ms": 32933,
+      "final_answer_bytes": 3238,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "native",
+      "transcript": "i04-hbbtv-info-only-long.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 18192,
+      "largest_tool_result_bytes": 8148,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 18281,
+        "cache_read_input_tokens": 143088,
+        "output_tokens": 929
+      },
+      "cost_usd": 0.1025588,
+      "num_turns": 4,
+      "duration_ms": 16839,
+      "final_answer_bytes": 2384,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "native",
+      "transcript": "i04-hbbtv-info-only-long.native.2.jsonl",
+      "tool_calls": {
+        "Grep": 4,
+        "Read": 2
+      },
+      "tool_result_bytes": 7638,
+      "largest_tool_result_bytes": 3226,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 11204,
+        "cache_read_input_tokens": 172442,
+        "output_tokens": 911
+      },
+      "cost_usd": 0.0821602,
+      "num_turns": 7,
+      "duration_ms": 17839,
+      "final_answer_bytes": 2430,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "native",
+      "transcript": "i04-hbbtv-info-only-long.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 6,
+        "Grep": 2
+      },
+      "tool_result_bytes": 43997,
+      "largest_tool_result_bytes": 9213,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 30287,
+        "cache_read_input_tokens": 409945,
+        "output_tokens": 1064
+      },
+      "cost_usd": 0.1897885,
+      "num_turns": 9,
+      "duration_ms": 29529,
+      "final_answer_bytes": 2943,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "rtk",
+      "transcript": "i04-hbbtv-info-only-long.rtk.1.jsonl",
+      "tool_calls": {
+        "Grep": 4,
+        "Read": 2
+      },
+      "tool_result_bytes": 8274,
+      "largest_tool_result_bytes": 3609,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 11504,
+        "cache_read_input_tokens": 173469,
+        "output_tokens": 870
+      },
+      "cost_usd": 0.0833429,
+      "num_turns": 7,
+      "duration_ms": 18583,
+      "final_answer_bytes": 2506,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "rtk",
+      "transcript": "i04-hbbtv-info-only-long.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 6,
+        "Read": 2
+      },
+      "tool_result_bytes": 15421,
+      "largest_tool_result_bytes": 7051,
+      "direct_log_accesses": 9,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 17658,
+        "cache_read_input_tokens": 216994,
+        "output_tokens": 936
+      },
+      "cost_usd": 0.11772540000000002,
+      "num_turns": 10,
+      "duration_ms": 22747,
+      "final_answer_bytes": 2650,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i04-hbbtv-info-only-long",
+      "condition": "rtk",
+      "transcript": "i04-hbbtv-info-only-long.rtk.3.jsonl",
+      "tool_calls": {
+        "Grep": 4,
+        "Read": 2
+      },
+      "tool_result_bytes": 7810,
+      "largest_tool_result_bytes": 3609,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 11318,
+        "cache_read_input_tokens": 173483,
+        "output_tokens": 890
+      },
+      "cost_usd": 0.0819203,
+      "num_turns": 7,
+      "duration_ms": 17745,
+      "final_answer_bytes": 2181,
+      "essential_total": 3,
+      "essential_cited": [
+        180451,
+        180458,
+        195032
+      ],
+      "cause_keywords_cited": [
+        "ccid:12",
+        "NIT",
+        "SDT"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "grep",
+      "transcript": "i08-journald-restart-loop-pair.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 27150,
+      "largest_tool_result_bytes": 11074,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 24143,
+        "cache_read_input_tokens": 284800,
+        "output_tokens": 131
+      },
+      "cost_usd": 0.15966000000000002,
+      "num_turns": 7,
+      "duration_ms": 31747,
+      "final_answer_bytes": 3406,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "grep",
+      "transcript": "i08-journald-restart-loop-pair.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 10211,
+      "largest_tool_result_bytes": 2884,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 16199,
+        "cache_read_input_tokens": 256729,
+        "output_tokens": 876
+      },
+      "cost_usd": 0.1193569,
+      "num_turns": 7,
+      "duration_ms": 27832,
+      "final_answer_bytes": 2608,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "grep",
+      "transcript": "i08-journald-restart-loop-pair.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 14230,
+      "largest_tool_result_bytes": 7697,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 15976,
+        "cache_read_input_tokens": 183191,
+        "output_tokens": 868
+      },
+      "cost_usd": 0.1047231,
+      "num_turns": 5,
+      "duration_ms": 21752,
+      "final_answer_bytes": 2860,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "logscope",
+      "transcript": "i08-journald-restart-loop-pair.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 6,
+        "mcp__logscope__timeline": 4
+      },
+      "tool_result_bytes": 21756,
+      "largest_tool_result_bytes": 5314,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 27999,
+        "cache_read_input_tokens": 409796,
+        "output_tokens": 224
+      },
+      "cost_usd": 0.1976516,
+      "num_turns": 14,
+      "duration_ms": 36342,
+      "final_answer_bytes": 3386,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "logscope",
+      "transcript": "i08-journald-restart-loop-pair.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 12,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 25098,
+      "largest_tool_result_bytes": 4352,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 22,
+        "cache_creation_input_tokens": 30409,
+        "cache_read_input_tokens": 515499,
+        "output_tokens": 233
+      },
+      "cost_usd": 0.22606990000000005,
+      "num_turns": 17,
+      "duration_ms": 43764,
+      "final_answer_bytes": 3024,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "logscope",
+      "transcript": "i08-journald-restart-loop-pair.logscope.3.jsonl",
+      "tool_calls": {
+        "Skill": 1,
+        "ToolSearch": 1,
+        "mcp__logscope__close_investigation": 1,
+        "mcp__logscope__inspect": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 9,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 24389,
+      "largest_tool_result_bytes": 4245,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 22,
+        "cache_creation_input_tokens": 35242,
+        "cache_read_input_tokens": 536705,
+        "output_tokens": 1010
+      },
+      "cost_usd": 0.24288250000000003,
+      "num_turns": 18,
+      "duration_ms": 38513,
+      "final_answer_bytes": 3279,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "native",
+      "transcript": "i08-journald-restart-loop-pair.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 19526,
+      "largest_tool_result_bytes": 7703,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 18536,
+        "cache_read_input_tokens": 217846,
+        "output_tokens": 127
+      },
+      "cost_usd": 0.12796259999999998,
+      "num_turns": 6,
+      "duration_ms": 28658,
+      "final_answer_bytes": 3495,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "native",
+      "transcript": "i08-journald-restart-loop-pair.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 17826,
+      "largest_tool_result_bytes": 7497,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 16984,
+        "cache_read_input_tokens": 217036,
+        "output_tokens": 879
+      },
+      "cost_usd": 0.1176636,
+      "num_turns": 6,
+      "duration_ms": 27020,
+      "final_answer_bytes": 3741,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "native",
+      "transcript": "i08-journald-restart-loop-pair.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 10482,
+      "largest_tool_result_bytes": 4192,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 12922,
+        "cache_read_input_tokens": 176963,
+        "output_tokens": 884
+      },
+      "cost_usd": 0.0935943,
+      "num_turns": 5,
+      "duration_ms": 21749,
+      "final_answer_bytes": 3123,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "rtk",
+      "transcript": "i08-journald-restart-loop-pair.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 17600,
+      "largest_tool_result_bytes": 7425,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 16977,
+        "cache_read_input_tokens": 180237,
+        "output_tokens": 833
+      },
+      "cost_usd": 0.1126117,
+      "num_turns": 5,
+      "duration_ms": 26099,
+      "final_answer_bytes": 3253,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "rtk",
+      "transcript": "i08-journald-restart-loop-pair.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 14326,
+      "largest_tool_result_bytes": 7668,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 16391,
+        "cache_read_input_tokens": 178569,
+        "output_tokens": 871
+      },
+      "cost_usd": 0.1084009,
+      "num_turns": 5,
+      "duration_ms": 23071,
+      "final_answer_bytes": 3335,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i08-journald-restart-loop-pair",
+      "condition": "rtk",
+      "transcript": "i08-journald-restart-loop-pair.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 19325,
+      "largest_tool_result_bytes": 7612,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 18638,
+        "cache_read_input_tokens": 269206,
+        "output_tokens": 875
+      },
+      "cost_usd": 0.1421506,
+      "num_turns": 7,
+      "duration_ms": 35742,
+      "final_answer_bytes": 3427,
+      "essential_total": 3,
+      "essential_cited": [
+        1039,
+        1052,
+        1086
+      ],
+      "cause_keywords_cited": [
+        "AMQP_URL",
+        "RABBITMQ_URL",
+        "78",
+        "quickly"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "grep",
+      "transcript": "i16-otlp-fraud-model-pair.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 7704,
+      "largest_tool_result_bytes": 3742,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 11812,
+        "cache_read_input_tokens": 178498,
+        "output_tokens": 42
+      },
+      "cost_usd": 0.0964178,
+      "num_turns": 5,
+      "duration_ms": 30645,
+      "final_answer_bytes": 2721,
+      "essential_total": 2,
+      "essential_cited": [
+        3
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud",
+        "trace"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "grep",
+      "transcript": "i16-otlp-fraud-model-pair.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 9853,
+      "largest_tool_result_bytes": 5189,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 13652,
+        "cache_read_input_tokens": 222223,
+        "output_tokens": 60
+      },
+      "cost_usd": 0.1148643,
+      "num_turns": 6,
+      "duration_ms": 33547,
+      "final_answer_bytes": 2958,
+      "essential_total": 2,
+      "essential_cited": [
+        3
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "grep",
+      "transcript": "i16-otlp-fraud-model-pair.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 6631,
+      "largest_tool_result_bytes": 3790,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 13985,
+        "cache_read_input_tokens": 215830,
+        "output_tokens": 41
+      },
+      "cost_usd": 0.112867,
+      "num_turns": 6,
+      "duration_ms": 32695,
+      "final_answer_bytes": 2931,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud",
+        "trace"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "logscope",
+      "transcript": "i16-otlp-fraud-model-pair.logscope.1.jsonl",
+      "tool_calls": {
+        "mcp__logscope__inspect": 3,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 5
+      },
+      "tool_result_bytes": 28608,
+      "largest_tool_result_bytes": 5112,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 22156,
+        "cache_read_input_tokens": 364345,
+        "output_tokens": 155
+      },
+      "cost_usd": 0.1613345,
+      "num_turns": 13,
+      "duration_ms": 31258,
+      "final_answer_bytes": 2579,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud",
+        "trace"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "logscope",
+      "transcript": "i16-otlp-fraud-model-pair.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 2,
+        "mcp__logscope__open_investigation": 2,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 10
+      },
+      "tool_result_bytes": 21891,
+      "largest_tool_result_bytes": 3675,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 27656,
+        "cache_read_input_tokens": 389503,
+        "output_tokens": 97
+      },
+      "cost_usd": 0.1908103,
+      "num_turns": 17,
+      "duration_ms": 32692,
+      "final_answer_bytes": 2654,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud",
+        "trace"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "logscope",
+      "transcript": "i16-otlp-fraud-model-pair.logscope.3.jsonl",
+      "tool_calls": {
+        "Skill": 1,
+        "ToolSearch": 1,
+        "mcp__logscope__close_investigation": 1,
+        "mcp__logscope__inspect": 2,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 10
+      },
+      "tool_result_bytes": 23170,
+      "largest_tool_result_bytes": 3757,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 20,
+        "cache_creation_input_tokens": 34265,
+        "cache_read_input_tokens": 493992,
+        "output_tokens": 138
+      },
+      "cost_usd": 0.23206920000000003,
+      "num_turns": 19,
+      "duration_ms": 34279,
+      "final_answer_bytes": 109,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "fraud"
+      ],
+      "grade": "correct",
+      "note": "final result was a one-line closing message after close_investigation; graded from the full answer the session wrote just before it"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "native",
+      "transcript": "i16-otlp-fraud-model-pair.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 14041,
+      "largest_tool_result_bytes": 7417,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 15875,
+        "cache_read_input_tokens": 225413,
+        "output_tokens": 90
+      },
+      "cost_usd": 0.1279453,
+      "num_turns": 6,
+      "duration_ms": 37132,
+      "final_answer_bytes": 2816,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "native",
+      "transcript": "i16-otlp-fraud-model-pair.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 10232,
+      "largest_tool_result_bytes": 4638,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14998,
+        "cache_read_input_tokens": 178499,
+        "output_tokens": 49
+      },
+      "cost_usd": 0.10941189999999998,
+      "num_turns": 5,
+      "duration_ms": 28643,
+      "final_answer_bytes": 3070,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud",
+        "trace"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "native",
+      "transcript": "i16-otlp-fraud-model-pair.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 16845,
+      "largest_tool_result_bytes": 8041,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 16009,
+        "cache_read_input_tokens": 226210,
+        "output_tokens": 71
+      },
+      "cost_usd": 0.119791,
+      "num_turns": 6,
+      "duration_ms": 30164,
+      "final_answer_bytes": 2882,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "rtk",
+      "transcript": "i16-otlp-fraud-model-pair.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 9576,
+      "largest_tool_result_bytes": 3799,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 13281,
+        "cache_read_input_tokens": 218892,
+        "output_tokens": 44
+      },
+      "cost_usd": 0.1113572,
+      "num_turns": 6,
+      "duration_ms": 35291,
+      "final_answer_bytes": 3457,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "rtk",
+      "transcript": "i16-otlp-fraud-model-pair.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 17706,
+      "largest_tool_result_bytes": 10651,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 17631,
+        "cache_read_input_tokens": 231818,
+        "output_tokens": 923
+      },
+      "cost_usd": 0.1310798,
+      "num_turns": 6,
+      "duration_ms": 33174,
+      "final_answer_bytes": 3497,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud",
+        "trace"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "i16-otlp-fraud-model-pair",
+      "condition": "rtk",
+      "transcript": "i16-otlp-fraud-model-pair.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 7197,
+      "largest_tool_result_bytes": 2121,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 15455,
+        "cache_read_input_tokens": 217057,
+        "output_tokens": 77
+      },
+      "cost_usd": 0.13125969999999998,
+      "num_turns": 6,
+      "duration_ms": 38615,
+      "final_answer_bytes": 2634,
+      "essential_total": 2,
+      "essential_cited": [
+        3,
+        1007
+      ],
+      "cause_keywords_cited": [
+        "rc1",
+        "0.95",
+        "fraud"
+      ],
+      "grade": "correct"
+    }
+  ]
+}

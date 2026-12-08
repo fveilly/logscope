@@ -36,7 +36,7 @@ No version has been released yet. The entries below cover the development toward
 
 **Release (M13.2):**
 - Live validation on Linux with Claude Code 2.1.339 on Ubuntu under WSL 2: the steps of the Windows run pass with the Linux release archive and the marketplace install ([report](docs/benchmarks/2026-12-08-m13.2-linux-live.md)).
-- Live validation of the alpha on Windows with Claude Code 2.1.335: marketplace install, release archive on `PATH`, passive and active workflows, `observe` with the `PowerShell` tool, `auto` mode, a missing `logscope`, and hooks spike H7 and H12. `plugin/README.md` explains how to recover when Claude Code keeps reporting the server failed ([report](docs/benchmarks/2026-12-08-m13.2-windows-live.md)).
+- Live validation of the alpha on Windows with Claude Code 2.1.335: marketplace install, release archive on `PATH`, passive and active workflows, `observe` with the `PowerShell` tool, `auto` mode, a missing `logscope`, and hooks spike H7, H10 and H12. `plugin/README.md` explains how to recover when Claude Code keeps reporting the server failed ([report](docs/benchmarks/2026-12-08-m13.2-windows-live.md)).
 - Every release archive is smoke-tested on a fresh runner of its own architecture, Linux x86_64, Linux aarch64 and Windows x86_64, before a tagged release is created. `tools/release-smoke.sh` is the Linux counterpart of `tools/release-smoke.ps1` ([ADR-0074](docs/adr/0074-static-c-runtime-and-release-smoke-test.md)).
 
 **Benchmarks (M13.3):**

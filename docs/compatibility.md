@@ -35,7 +35,7 @@ Two Claude Code versions have been validated: 2.1.335 on Windows and 2.1.339 on 
 | 2.1.335 | Windows 11 | `--plugin-dir`, marketplace | yes | yes | yes | yes (after the saved-output import) | yes | 2026-12-07, 2026-12-08 |
 | 2.1.339 | Ubuntu 26.04 (WSL 2) | marketplace | yes | yes | yes | yes | yes | 2026-12-08 |
 
-Not run: a Windows host without the Visual C++ runtime, a Linux host outside WSL, Linux aarch64, spike H10 (interruption), and spike H7 and H12 on Linux. A missing `logscope` leaves the session usable on both systems: the server is reported failed and the hooks block nothing. Results: live reports of [2026-12-07](benchmarks/2026-12-07-m13-windows-live.md), [2026-12-08 Windows](benchmarks/2026-12-08-m13.2-windows-live.md) and [2026-12-08 Linux](benchmarks/2026-12-08-m13.2-linux-live.md), [spike results](../spikes/hooks/RESULTS.md).
+Not run: a Windows host without the Visual C++ runtime, a Linux host outside WSL, Linux aarch64, and spike H7, H10 and H12 on Linux. A Bash call stopped by the user runs no hook (H10, Windows), so `observe` makes no capture of it. A missing `logscope` leaves the session usable on both systems: the server is reported failed and the hooks block nothing. Results: live reports of [2026-12-07](benchmarks/2026-12-07-m13-windows-live.md), [2026-12-08 Windows](benchmarks/2026-12-08-m13.2-windows-live.md) and [2026-12-08 Linux](benchmarks/2026-12-08-m13.2-linux-live.md), [spike results](../spikes/hooks/RESULTS.md).
 
 ## Validation procedure
 

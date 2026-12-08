@@ -299,3 +299,8 @@ If `logscope` is not on `PATH`, Claude Code reports the MCP server as failed and
 tools are missing; Claude then falls back to its normal tools. The hooks then fail as
 non-blocking errors on each Bash call, without changing the call. Run `claude mcp list` or `/mcp`
 to check the server state.
+
+Claude Code remembers a server that failed to start and can keep reporting it as failed in new
+sessions for a while, even once `logscope` is on `PATH`. Put `logscope` on `PATH` before the
+first session, then restart Claude Code; if the server is still reported failed, reconnect it
+from `/mcp`. `claude mcp list` starts the server afresh and shows whether it can connect.

@@ -8,6 +8,7 @@ No version has been released yet. The entries below cover the development toward
 
 ### Fixed
 
+- **Exit code of `observe` captures:** `captures list` and MCP `manage_captures` gave exit code 125 for a capture imported by `observe`, whose outcome is unknown. 125 means that the wrapper failed before launch. The exit code is now `null` in JSON and `unknown` in text. Found in the live validation on Windows ([report](docs/benchmarks/2026-12-08-m13.2-windows-live.md)).
 - **False value changes in comparisons:** `compare` reported `above_range` or `below_range` whenever a number spread over a wide range reached a new extreme. A latency spread over 100 to 9,900 ms whose minimum fell from 106 to 3 ms counted as a change. A new extreme must now also lie beyond half the baseline's spread from its range. With the noise of another run, false differences in the top 15 changes of the development corpus fall from 75 to 36 ([ADR-0076](docs/adr/0076-first-divergence-and-range-margin.md)).
 - **Redaction gaps:** PEM private keys, tokens recognised by their prefix (AWS access key ids, GitHub, Slack, Google API, Stripe live keys) and options followed by their value (`--token X`, `--password X`) reached the model unredacted. Captured command lines were redacted one argument at a time, so `--token X` or `Authorization: Bearer X` kept `X`, and the `run` preview showed the command unredacted. Each argument is now redacted with the two before it, and new rules cover the other forms. Tests check redaction on every format, through the CLI and the MCP server. `SECURITY.md` states what leaves the machine, the redaction limits, the status of each mode in the alpha and the security gates still open for 1.0 ([ADR-0075](docs/adr/0075-redaction-coverage-and-alpha-privacy-scope.md)).
 - **Windows release binary:** `logscope.exe` needed `vcruntime140.dll`, which comes with the Visual C++ Redistributable and is missing from a clean Windows installation. The Windows release build now links the C runtime statically, and the release workflow fails if the dependency comes back. `tools/release-smoke.ps1` tests an archive in a clean environment ([ADR-0074](docs/adr/0074-static-c-runtime-and-release-smoke-test.md)).
@@ -34,6 +35,7 @@ No version has been released yet. The entries below cover the development toward
 ### Added
 
 **Release (M13.2):**
+- Live validation of the alpha on Windows with Claude Code 2.1.335: marketplace install, release archive on `PATH`, passive and active workflows, `observe` with the `PowerShell` tool, `auto` mode, a missing `logscope`, and hooks spike H7 and H12. `plugin/README.md` explains how to recover when Claude Code keeps reporting the server failed ([report](docs/benchmarks/2026-12-08-m13.2-windows-live.md)).
 - Every release archive is smoke-tested on a fresh runner of its own architecture, Linux x86_64, Linux aarch64 and Windows x86_64, before a tagged release is created. `tools/release-smoke.sh` is the Linux counterpart of `tools/release-smoke.ps1` ([ADR-0074](docs/adr/0074-static-c-runtime-and-release-smoke-test.md)).
 
 **Benchmarks (M13.3):**

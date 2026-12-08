@@ -227,6 +227,10 @@ fn observe_imports_large_outputs_and_keeps_the_response_shape() {
     let list: Value = serde_json::from_str(list.stdout.trim()).unwrap();
     assert_eq!(list["data"].as_array().unwrap().len(), 1);
     assert_eq!(list["data"][0]["outcome"]["kind"], "unknown");
+    // No exit code is known; 125 would claim the wrapper failed before launch.
+    assert!(list["data"][0]["exit_code"].is_null(), "{list}");
+    let text = run(&e, &["captures", "list"], "");
+    assert!(text.stdout.contains("exit unknown"), "{}", text.stdout);
 }
 
 #[test]

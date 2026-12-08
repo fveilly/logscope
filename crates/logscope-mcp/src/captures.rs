@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use logscope_core::engine::display::redact_attribute;
 use logscope_core::ingest::Snapshot;
 use logscope_core::render::{Redactions, redact, truncate};
-use logscope_model::process::{CaptureCompleteness, StreamKind};
+use logscope_model::process::{CaptureCompleteness, ProcessOutcome, StreamKind};
 use logscope_model::{CancelToken, CaptureId, Error, InvestigationId, Result};
 use logscope_registry::{CaptureRecord, Registry};
 use serde_json::{Value, json};
@@ -103,7 +103,8 @@ pub fn summary(record: &CaptureRecord, redactions: &mut Redactions) -> Value {
         "command": logscope_core::render::truncate(&command, 200).0,
         "cwd": redactions.clean(&m.invocation.cwd),
         "outcome": if finished { serde_json::to_value(&m.outcome).unwrap_or(Value::Null) } else { json!({"kind": "interrupted", "detail": "the wrapper stopped before writing the final manifest"}) },
-        "exit_code": finished.then(|| logscope_process::exit_code(&m.outcome)),
+        "exit_code": (finished && !matches!(m.outcome, ProcessOutcome::Unknown))
+            .then(|| logscope_process::exit_code(&m.outcome)),
         "completeness": completeness_json(&m.completeness),
         "investigation_id": record.investigation_id.as_ref().map(|i| i.as_str().to_owned()),
         "conditions": redacted_conditions(&m.conditions, redactions),

@@ -61,9 +61,15 @@ fn command_of(input: &Value) -> Option<&str> {
 fn respond(phase: &str, input: &Value) -> Option<Value> {
     let command = command_of(input)?;
     match phase {
-        "pre" if command.contains(REWRITE_MARKER) => {
+        // `pre-alt`: a second, different rewrite of the same input (spike H12).
+        "pre" | "pre-alt" if command.contains(REWRITE_MARKER) => {
+            let to = if phase == "pre" {
+                "REWRITTEN_BY_HOOK"
+            } else {
+                "REWRITTEN_BY_SECOND_HOOK"
+            };
             let mut updated = input.get("tool_input")?.clone();
-            updated["command"] = json!(command.replace(REWRITE_MARKER, "REWRITTEN_BY_HOOK"));
+            updated["command"] = json!(command.replace(REWRITE_MARKER, to));
             Some(json!({
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
@@ -71,7 +77,9 @@ fn respond(phase: &str, input: &Value) -> Option<Value> {
                 }
             }))
         }
-        "post" if command.contains(REPLACE_MARKER) => {
+        // `post-noschema`: the same replacement without `interrupted`, a value outside the
+        // tool's output schema (spike H7).
+        "post" | "post-noschema" if command.contains(REPLACE_MARKER) => {
             let original = input.get("tool_response")?;
             let original_stdout = original.get("stdout")?.as_str()?;
             let mut updated = original.clone();
@@ -79,6 +87,9 @@ fn respond(phase: &str, input: &Value) -> Option<Value> {
                 "[replaced by logscope hook-probe; original stdout was {} bytes]",
                 original_stdout.len()
             ));
+            if phase == "post-noschema" {
+                updated.as_object_mut()?.remove("interrupted");
+            }
             Some(json!({
                 "hookSpecificOutput": {
                     "hookEventName": "PostToolUse",
@@ -135,6 +146,24 @@ mod tests {
                 .get("permissionDecision")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn variants_rewrite_differently_and_drop_a_required_field() {
+        let pre = json!({"tool_input": {"command": "echo LOGSCOPE_SPIKE_REWRITE"}});
+        let alt = respond("pre-alt", &pre).unwrap();
+        assert_eq!(
+            alt["hookSpecificOutput"]["updatedInput"]["command"],
+            "echo REWRITTEN_BY_SECOND_HOOK"
+        );
+        let post = json!({
+            "tool_input": {"command": "echo LOGSCOPE_SPIKE_REPLACE"},
+            "tool_response": {"stdout": "abc", "stderr": "", "interrupted": false, "isImage": false}
+        });
+        let out = respond("post-noschema", &post).unwrap();
+        let updated = &out["hookSpecificOutput"]["updatedToolOutput"];
+        assert!(updated.get("interrupted").is_none());
+        assert!(updated["stdout"].as_str().unwrap().contains("3 bytes"));
     }
 
     #[test]

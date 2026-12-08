@@ -14,12 +14,12 @@ Taken from the hooks reference re-read on 2026-11-30 (spec section 11.5).
 | H4 | `updatedInput` in PreToolUse rewrites the executed command | `echo LOGSCOPE_SPIKE_REWRITE` must print `REWRITTEN_BY_HOOK` | to record |
 | H5 | Permission rules are evaluated on the rewritten input | `deny` rule on `echo REWRITTEN_BY_HOOK*`: the rewritten command must be refused | to record |
 | H6 | `updatedToolOutput` in PostToolUse replaces the output the model sees, for Bash | `echo LOGSCOPE_SPIKE_REPLACE`: the model must see `[replaced by logscope hook-probe ...]` | to record |
-| H7 | A value outside the schema is silently ignored | probe variant removing `interrupted` | to record |
+| H7 | A value outside the schema is silently ignored | `hook-probe post-noschema`, which removes `interrupted` | to record |
 | H8 | `PostToolUseFailure` receives `error` and can only add context | failing command (`exit 3`) | to record |
 | H9 | Large output: size received by the hook vs full output; possible externalisation by the host | `fixture-cmd flood --bytes 41943040` | to record |
 | H10 | Interruption: content of `tool_response` after an interrupted command | `fixture-cmd slow --lines 100`, then interrupt | to record |
 | H11 | A stdio MCP server receives no `session_id`; `CLAUDE_PROJECT_DIR` is set | log the MCP server's environment (`LOGSCOPE_LOG=info logscope mcp`) | to record |
-| H12 | Order and conflicts: two PreToolUse hooks rewriting the same input | two probes in parallel | to record |
+| H12 | Order and conflicts: two PreToolUse hooks rewriting the same input | `hook-probe pre` and `hook-probe pre-alt` in two matchers; `pre-alt` rewrites to `REWRITTEN_BY_SECOND_HOOK` | to record |
 
 ## Setup
 

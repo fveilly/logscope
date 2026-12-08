@@ -1244,7 +1244,9 @@ pub fn run_captures(args: &CapturesArgs) -> Result<Page> {
                         "{}  {}  exit {}  {}  `{}`",
                         i["capture_id"].as_str().unwrap_or(""),
                         i["created_at"].as_str().unwrap_or(""),
-                        i["exit_code"],
+                        i["exit_code"]
+                            .as_i64()
+                            .map_or_else(|| "unknown".to_owned(), |c| c.to_string()),
                         i["outcome"]["kind"].as_str().unwrap_or("?"),
                         i["command"].as_str().unwrap_or("")
                     )

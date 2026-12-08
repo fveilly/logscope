@@ -326,7 +326,7 @@ mod tests {
                 "slack [REDACTED:token] stripe [REDACTED:token]",
             ),
             (
-                "maps AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q done",
+                concat!("maps AIza", "SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q done"),
                 "maps [REDACTED:token] done",
             ),
             (

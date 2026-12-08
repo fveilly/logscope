@@ -15,7 +15,7 @@ LogScope 0.1.0 is an alpha. It is not production-ready, it does not meet its own
 ## Platforms and clients
 
 - **Linux x86_64 and Windows x86_64** are built and tested in CI. Linux aarch64 is built and its release archive passes a smoke test, but the test suite does not run on it. macOS is not supported ([compatibility.md](compatibility.md)).
-- **Claude Code:** one version (2.1.335) has been validated, on Windows only, installed with `--plugin-dir`. The marketplace install and any Linux session have not been run.
+- **Claude Code:** one version (2.1.335) has been validated, on Windows only, installed from the marketplace and with `--plugin-dir`. No Linux session has been run.
 - **Hooks** (`observe`, `wrap`) are opt-in and validated live on Windows only. `wrap` cannot read managed settings: do not enable it under them.
 - **Live sources:** SSH has been tested against a simulated `ssh` only, and Android against a simulated `adb`.
 - **Release:** the release workflow has built the three archives on `main`, and no version is tagged yet. The workflow smoke-tests every archive on a fresh runner of its architecture, and all three pass. The Windows archive also passes in an isolated environment on one machine. No archive has been tested on a Windows machine without the Visual C++ runtime, since fresh runners have developer tools installed ([ADR-0074](adr/0074-static-c-runtime-and-release-smoke-test.md)).

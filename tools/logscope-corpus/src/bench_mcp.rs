@@ -386,7 +386,7 @@ impl Run<'_> {
             essential_found: hits,
         });
         // A time window on a source without timestamps (build and test outputs) is refused:
-        // the call is recorded and the strategy goes on without it.
+        // the call is recorded, and `timelines` asks for a record-order window instead.
         if is_error && envelope["error"]["code"] != "CLOCK_UNALIGNED" {
             bail!("{tool} failed: {text}");
         }
@@ -435,14 +435,16 @@ pub const STRATEGIES: &[&str] = &[
 
 /// Compact then summary timeline around `anchor` (60 s before, 10 s after), first page.
 fn timelines(run: &mut Run<'_>, anchor: &str) -> Result<()> {
-    run.call(
-        "timeline",
-        json!({"anchors": [anchor], "before_ms": 60_000, "after_ms": 10_000}),
-    )?;
-    run.call(
-        "timeline",
-        json!({"anchors": [anchor], "before_ms": 60_000, "after_ms": 10_000, "mode": "summary"}),
-    )?;
+    let mut window = json!({"anchors": [anchor], "before_ms": 60_000, "after_ms": 10_000});
+    let page = run.call("timeline", window.clone())?;
+    // An anchor without timestamp: the record-order window the error points to (the
+    // defaults of the CLI help and the MCP schema).
+    if page["error"]["code"] == "CLOCK_UNALIGNED" {
+        window = json!({"anchors": [anchor], "before_events": 30, "after_events": 20});
+        run.call("timeline", window.clone())?;
+    }
+    window["mode"] = json!("summary");
+    run.call("timeline", window)?;
     Ok(())
 }
 

@@ -941,11 +941,11 @@
       "incident": "h09-libtest-missing-env",
       "split": "holdout",
       "strategy": "rank-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 0,
       "essential_total": 1,
-      "total_bytes": 5143,
-      "estimated_tokens": 1773
+      "total_bytes": 12311,
+      "estimated_tokens": 4351
     },
     {
       "incident": "h09-libtest-missing-env",
@@ -1011,11 +1011,11 @@
       "incident": "h09-libtest-missing-env",
       "split": "holdout",
       "strategy": "symptom-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 0,
       "essential_total": 1,
-      "total_bytes": 3835,
-      "estimated_tokens": 1337
+      "total_bytes": 10905,
+      "estimated_tokens": 3882
     },
     {
       "incident": "h09-libtest-missing-env",
@@ -2309,11 +2309,11 @@
       "incident": "i12-ffmpeg-disk-full",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 3442,
-      "estimated_tokens": 1207
+      "total_bytes": 9979,
+      "estimated_tokens": 3575
     },
     {
       "incident": "i12-ffmpeg-disk-full",
@@ -2379,11 +2379,11 @@
       "incident": "i12-ffmpeg-disk-full",
       "split": "development",
       "strategy": "symptom-timeline",
-      "calls": 4,
-      "essential_found": 0,
+      "calls": 5,
+      "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 2415,
-      "estimated_tokens": 865
+      "total_bytes": 8952,
+      "estimated_tokens": 3233
     },
     {
       "incident": "i12-ffmpeg-disk-full",
@@ -2423,11 +2423,11 @@
       "incident": "i13-ffmpeg-progress-live",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 0,
       "essential_total": 1,
-      "total_bytes": 2152,
-      "estimated_tokens": 779
+      "total_bytes": 11699,
+      "estimated_tokens": 4150
     },
     {
       "incident": "i13-ffmpeg-progress-live",
@@ -2879,11 +2879,11 @@
       "incident": "i17-gcc-missing-include",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 3756,
-      "estimated_tokens": 1311
+      "total_bytes": 9535,
+      "estimated_tokens": 3426
     },
     {
       "incident": "i17-gcc-missing-include",
@@ -2949,11 +2949,11 @@
       "incident": "i17-gcc-missing-include",
       "split": "development",
       "strategy": "symptom-timeline",
-      "calls": 4,
-      "essential_found": 0,
+      "calls": 5,
+      "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 3057,
-      "estimated_tokens": 1078
+      "total_bytes": 8619,
+      "estimated_tokens": 3121
     },
     {
       "incident": "i17-gcc-missing-include",
@@ -2993,11 +2993,11 @@
       "incident": "i18-libtest-port-in-use",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 5458,
-      "estimated_tokens": 1878
+      "total_bytes": 13536,
+      "estimated_tokens": 4760
     },
     {
       "incident": "i18-libtest-port-in-use",
@@ -3063,11 +3063,11 @@
       "incident": "i18-libtest-port-in-use",
       "split": "development",
       "strategy": "symptom-timeline",
-      "calls": 4,
-      "essential_found": 0,
+      "calls": 5,
+      "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 4026,
-      "estimated_tokens": 1401
+      "total_bytes": 12104,
+      "estimated_tokens": 4283
     },
     {
       "incident": "i18-libtest-port-in-use",
@@ -3107,11 +3107,11 @@
       "incident": "i19-ctest-expired-cert",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
-      "essential_found": 0,
+      "calls": 5,
+      "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 4999,
-      "estimated_tokens": 1725
+      "total_bytes": 13072,
+      "estimated_tokens": 4605
     },
     {
       "incident": "i19-ctest-expired-cert",
@@ -3177,11 +3177,11 @@
       "incident": "i19-ctest-expired-cert",
       "split": "development",
       "strategy": "symptom-timeline",
-      "calls": 4,
-      "essential_found": 0,
+      "calls": 5,
+      "essential_found": 1,
       "essential_total": 1,
-      "total_bytes": 3626,
-      "estimated_tokens": 1267
+      "total_bytes": 11192,
+      "estimated_tokens": 3978
     },
     {
       "incident": "i19-ctest-expired-cert",
@@ -3221,11 +3221,11 @@
       "incident": "i20-junit-default-locale",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
-      "essential_found": 1,
+      "calls": 5,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 2423,
-      "estimated_tokens": 867
+      "total_bytes": 12113,
+      "estimated_tokens": 4286
     },
     {
       "incident": "i20-junit-default-locale",
@@ -3291,11 +3291,11 @@
       "incident": "i20-junit-default-locale",
       "split": "development",
       "strategy": "symptom-timeline",
-      "calls": 4,
+      "calls": 5,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 4091,
-      "estimated_tokens": 1423
+      "total_bytes": 12602,
+      "estimated_tokens": 4449
     },
     {
       "incident": "i20-junit-default-locale",
@@ -3335,11 +3335,11 @@
       "incident": "i21-cargo-json-patch-break",
       "split": "development",
       "strategy": "rank-timeline",
-      "calls": 4,
-      "essential_found": 1,
+      "calls": 5,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 5554,
-      "estimated_tokens": 1909
+      "total_bytes": 13694,
+      "estimated_tokens": 4812
     },
     {
       "incident": "i21-cargo-json-patch-break",
@@ -3405,11 +3405,11 @@
       "incident": "i21-cargo-json-patch-break",
       "split": "development",
       "strategy": "symptom-timeline",
-      "calls": 4,
-      "essential_found": 1,
+      "calls": 5,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 4230,
-      "estimated_tokens": 1468
+      "total_bytes": 12107,
+      "estimated_tokens": 4283
     },
     {
       "incident": "i21-cargo-json-patch-break",

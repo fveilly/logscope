@@ -8,7 +8,7 @@ Commands:
   search     Search events with structured filters and terms; paginated and bounded
   evidence   Exact original lines of events, with surrounding context
   rank       Ranks components (or processes) by relevance to symptoms, profiles and anchors
-  timeline   Time window around anchor events: raw, compact (grouped) or summary
+  timeline   Time window around anchor events (or a record-order window, `--before-events`, for sources without timestamps): raw, compact (grouped) or summary
   activity   Time histogram of a source (or of some components), with ASCII bars
   anomalies  Activity anomalies (bursts, rate changes, silences, new patterns) with evidence
   related    Events sharing identifiers (session, request, segment ids...) with anchor events
@@ -158,7 +158,7 @@ Options:
   -h, --help                     Print help
 
 $ logscope timeline --help
-Time window around anchor events: raw, compact (grouped) or summary
+Time window around anchor events (or a record-order window, `--before-events`, for sources without timestamps): raw, compact (grouped) or summary
 
 Usage: logscope timeline [OPTIONS] --anchor <ANCHORS> <FILE>
 
@@ -184,6 +184,10 @@ Options:
           Window before the earliest anchor (`500ms`, `10s`, `2m`) [default: 30s]
       --after <AFTER>
           Window after the latest anchor [default: 10s]
+      --before-events <BEFORE_EVENTS>
+          Record-order window for sources without timestamps: events before the earliest anchor, in file order (default 30 with `--after-events`)
+      --after-events <AFTER_EVENTS>
+          Record-order window: events after the latest anchor (default 20 with `--before-events`)
       --mode <MODE>
           raw (every event), compact (repetitions grouped) or summary (aggregates) [default: compact] [possible values: raw, compact, summary]
   -t, --term <TERMS>

@@ -1,7 +1,14 @@
 //! Timelines and conservative compression (spec sections 8 and 10.1, `timeline`).
 //!
-//! A timeline covers a time window around one or more anchor events, in the anchors' clock
-//! domain. Three modes:
+//! A timeline covers a window around one or more anchor events, on one of two axes:
+//!
+//! - time (default): a time window in the anchors' clock domain, in time order;
+//! - records (`before_events` or `after_events`): the anchors' records with N records before
+//!   and after them in the source's own order, for sources without timestamps (build and
+//!   test outputs). No time is inferred: intervals are left out and a segmented record is
+//!   kept whole.
+//!
+//! Three modes:
 //!
 //! - `raw`: every event of the window, in time order;
 //! - `compact`: repetitions grouped (count, first/last, intervals, varying numbers kept with
@@ -19,7 +26,7 @@ use std::hash::{Hash, Hasher};
 use logscope_model::{CancelToken, Error, EventRef, Result, Severity};
 use serde::{Deserialize, Serialize};
 
-use super::query::{Around, QuerySpec, SortOrder, matching_rows};
+use super::query::{Around, QuerySpec, SortOrder, matching_rows, matching_rows_in};
 use super::raw::RawReader;
 use super::relevance::template_key;
 use crate::ingest::Snapshot;
@@ -33,6 +40,11 @@ pub const MAX_ANCHORS: usize = 10;
 pub const DEFAULT_BEFORE_MS: u64 = 30_000;
 pub const DEFAULT_AFTER_MS: u64 = 10_000;
 pub const DEFAULT_MAX_GAP_MS: u64 = 10_000;
+/// Record-order window when only one side is given.
+pub const DEFAULT_BEFORE_EVENTS: u32 = 30;
+pub const DEFAULT_AFTER_EVENTS: u32 = 20;
+/// Records a record-order window may span on each side.
+pub const MAX_WINDOW_EVENTS: u32 = 10_000;
 const MAX_GAP_LIMIT_MS: u64 = 3_600_000;
 /// Numeric fields considered per message (in its first 256 bytes).
 const MAX_SLOTS: usize = 16;
@@ -67,6 +79,12 @@ pub struct TimelineSpec {
     pub anchors: Vec<String>,
     pub before_ms: u64,
     pub after_ms: u64,
+    /// Record-order axis: records before the earliest anchor and after the latest one. When
+    /// either is set, `before_ms` and `after_ms` are not used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before_events: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub after_events: Option<u32>,
     pub query: QuerySpec,
     pub mode: TimelineMode,
     /// Largest gap between two occurrences still grouped together.
@@ -84,6 +102,8 @@ impl Default for TimelineSpec {
             anchors: Vec::new(),
             before_ms: DEFAULT_BEFORE_MS,
             after_ms: DEFAULT_AFTER_MS,
+            before_events: None,
+            after_events: None,
             query: QuerySpec::default(),
             mode: TimelineMode::Compact,
             max_gap_ms: DEFAULT_MAX_GAP_MS,
@@ -200,9 +220,18 @@ pub struct Summary {
     pub gaps: Vec<Gap>,
 }
 
+/// What orders a timeline and bounds its window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimelineAxis {
+    Time,
+    Records,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Timeline {
     pub mode: TimelineMode,
+    pub axis: TimelineAxis,
     /// First and last events of the window.
     pub window: Option<(usize, usize)>,
     pub events: u64,
@@ -243,6 +272,15 @@ impl Timeline {
 }
 
 impl TimelineSpec {
+    /// The axis this request asks for.
+    pub fn axis(&self) -> TimelineAxis {
+        if self.before_events.is_some() || self.after_events.is_some() {
+            TimelineAxis::Records
+        } else {
+            TimelineAxis::Time
+        }
+    }
+
     fn validate(&self) -> Result<()> {
         let bad = |m: String| Err(Error::InvalidQuery(m));
         if self.schema_version != TIMELINE_SCHEMA_VERSION {
@@ -258,6 +296,13 @@ impl TimelineSpec {
             return bad(format!(
                 "limit must be between 1 and {}",
                 super::query::MAX_LIMIT
+            ));
+        }
+        if self.before_events.unwrap_or(0) > MAX_WINDOW_EVENTS
+            || self.after_events.unwrap_or(0) > MAX_WINDOW_EVENTS
+        {
+            return bad(format!(
+                "before_events and after_events must be at most {MAX_WINDOW_EVENTS}"
             ));
         }
         if self.max_gap_ms > MAX_GAP_LIMIT_MS {
@@ -370,6 +415,8 @@ const MAX_CODES: usize = 8;
 struct EventData {
     row: usize,
     time: i128,
+    /// Clock domain, `NONE_U16` when untimed.
+    domain: u16,
     key: u64,
     /// Template of the message, for the summary's first errors.
     template: u64,
@@ -396,23 +443,18 @@ fn hash_bytes(bytes: &[u8]) -> u64 {
     h.finish()
 }
 
-/// Builds a timeline.
-pub fn timeline(
+/// Anchors (row, order value), matching rows and warnings of a window.
+type Window = (Vec<(usize, i128)>, Vec<usize>, Vec<String>);
+
+/// Anchors (row, order value) and matching rows of a time window: the anchors share a clock
+/// domain, and the window spans from the earliest to the latest.
+fn time_window(
     snapshot: &Snapshot,
     index: &EventIndex,
-    profile_set: &ProfileSet,
     spec: &TimelineSpec,
     cancel: &CancelToken,
-) -> Result<Timeline> {
-    spec.validate()?;
+) -> Result<Window> {
     let c = &index.columns;
-    let hash = spec.result_hash(index);
-    let requested = spec
-        .cursor
-        .as_deref()
-        .map(|cur| decode_cursor(cur, &hash))
-        .transpose()?;
-
     // Anchors: same clock domain; the window spans from the earliest to the latest.
     let mut anchors: Vec<(usize, i128)> = Vec::new();
     let mut domain = None;
@@ -422,7 +464,7 @@ pub fn timeline(
         let d = c.time_domain[row];
         if d == NONE_U16 {
             return Err(Error::ClockUnaligned(format!(
-                "anchor {a} has no timestamp"
+                "anchor {a} has no timestamp; give a record-order window (events before and after) instead"
             )));
         }
         let dom = &index.domains[usize::from(d)];
@@ -451,8 +493,78 @@ pub fn timeline(
         cursor: None,
         ..spec.query.clone()
     };
-    let (mut rows, mut warnings) =
-        matching_rows(snapshot, index, &query, cancel, MAX_TIMELINE_EVENTS)?;
+    let (rows, warnings) = matching_rows(snapshot, index, &query, cancel, MAX_TIMELINE_EVENTS)?;
+    Ok((anchors, rows, warnings))
+}
+
+/// Anchors (row, row) and matching rows of a record-order window: the anchors' records with
+/// `before_events` records before the first and `after_events` after the last, in file order.
+/// A segmented record at either edge is kept whole.
+fn record_window(
+    snapshot: &Snapshot,
+    index: &EventIndex,
+    spec: &TimelineSpec,
+    cancel: &CancelToken,
+) -> Result<Window> {
+    let mut anchors = Vec::new();
+    for a in &spec.anchors {
+        let reference: EventRef = a.parse()?;
+        let row = index.resolve(&reference)?;
+        anchors.push((row, row as i128));
+    }
+    anchors.sort_unstable();
+    let before = spec.before_events.unwrap_or(DEFAULT_BEFORE_EVENTS) as usize;
+    let after = spec.after_events.unwrap_or(DEFAULT_AFTER_EVENTS) as usize;
+    let mut start = anchors[0].0.saturating_sub(before);
+    while start > 0 && index.event(start).id().segment > 0 {
+        start -= 1;
+    }
+    let mut end = anchors[anchors.len() - 1]
+        .0
+        .saturating_add(after)
+        .min(index.len() - 1);
+    while end + 1 < index.len() && index.event(end + 1).id().segment > 0 {
+        end += 1;
+    }
+    let query = QuerySpec {
+        sort: SortOrder::File,
+        limit: super::query::DEFAULT_LIMIT,
+        cursor: None,
+        ..spec.query.clone()
+    };
+    let (rows, warnings) = matching_rows_in(
+        snapshot,
+        index,
+        &query,
+        start..end + 1,
+        cancel,
+        MAX_TIMELINE_EVENTS,
+    )?;
+    Ok((anchors, rows, warnings))
+}
+
+/// Builds a timeline.
+pub fn timeline(
+    snapshot: &Snapshot,
+    index: &EventIndex,
+    profile_set: &ProfileSet,
+    spec: &TimelineSpec,
+    cancel: &CancelToken,
+) -> Result<Timeline> {
+    spec.validate()?;
+    let c = &index.columns;
+    let hash = spec.result_hash(index);
+    let requested = spec
+        .cursor
+        .as_deref()
+        .map(|cur| decode_cursor(cur, &hash))
+        .transpose()?;
+
+    let axis = spec.axis();
+    let (anchors, mut rows, mut warnings) = match axis {
+        TimelineAxis::Time => time_window(snapshot, index, spec, cancel)?,
+        TimelineAxis::Records => record_window(snapshot, index, spec, cancel)?,
+    };
     // Anchors are always part of their timeline, whatever the filters.
     for (row, _) in &anchors {
         if let Err(pos) = rows.binary_search(row) {
@@ -533,6 +645,7 @@ pub fn timeline(
         data.push(EventData {
             row,
             time,
+            domain: d,
             key,
             template,
             error,
@@ -547,7 +660,10 @@ pub fn timeline(
         });
     }
     reader.finish()?;
-    data.sort_by_key(|e| (e.time, e.row));
+    // Rows come in file order, which is the record axis's order.
+    if axis == TimelineAxis::Time {
+        data.sort_by_key(|e| (e.time, e.row));
+    }
     let anchor_rows: Vec<usize> = anchors.iter().map(|a| a.0).collect();
     let window = data.first().map(|f| (f.row, data[data.len() - 1].row));
     let events = data.len() as u64;
@@ -569,10 +685,10 @@ pub fn timeline(
             None,
         ),
         TimelineMode::Compact => (
-            group(&data, &anchor_rows, spec.max_gap_ms, &mut warnings),
+            group(&data, &anchor_rows, axis, spec.max_gap_ms, &mut warnings),
             None,
         ),
-        TimelineMode::Summary => (Vec::new(), Some(summarise(index, &data, &profiles))),
+        TimelineMode::Summary => (Vec::new(), Some(summarise(index, &data, &profiles, axis))),
     };
     let entries_total = all_entries.len();
     let limit = spec.limit as usize;
@@ -589,6 +705,7 @@ pub fn timeline(
     let entries: Vec<Entry> = positions.iter().map(|p| all_entries[*p].clone()).collect();
     let mut tl = Timeline {
         mode: spec.mode,
+        axis,
         window,
         events,
         anchors: anchor_rows,
@@ -617,12 +734,15 @@ pub fn timeline(
 
 /// Groups repetitions (same component, process, severity and template, or same exact message
 /// for errors and stack traces) while their gap stays within `max_gap_ms`.
+/// On the record axis, repetitions are grouped whatever their time and no interval is given.
 fn group(
     data: &[EventData],
     anchors: &[usize],
+    axis: TimelineAxis,
     max_gap_ms: u64,
     warnings: &mut Vec<String>,
 ) -> Vec<Entry> {
+    let records = axis == TimelineAxis::Records;
     let max_gap = i128::from(max_gap_ms) * 1_000_000;
     let mut groups: Vec<Group> = Vec::new();
     let mut open: HashMap<u64, usize> = HashMap::new();
@@ -633,14 +753,15 @@ fn group(
         } else {
             open.get(&e.key)
                 .copied()
-                .filter(|&g| e.time.saturating_sub(groups[g].last_time) <= max_gap)
+                .filter(|&g| records || e.time.saturating_sub(groups[g].last_time) <= max_gap)
         };
         match joinable {
             Some(g) => {
                 let group = &mut groups[g];
-                let interval = (e.time - group.last_time) as f64 / 1e6;
-                if group.intervals.len() < MAX_INTERVALS {
-                    group.intervals.push(interval);
+                if !records && group.intervals.len() < MAX_INTERVALS {
+                    group
+                        .intervals
+                        .push((e.time - group.last_time) as f64 / 1e6);
                 }
                 group.entry.count += 1;
                 group.entry.last = e.row;
@@ -812,6 +933,7 @@ fn summarise(
     index: &EventIndex,
     data: &[EventData],
     profiles: &[&crate::profiles::Profile],
+    axis: TimelineAxis,
 ) -> Summary {
     let c = &index.columns;
     let mut severity: BTreeMap<String, u64> = BTreeMap::new();
@@ -967,7 +1089,14 @@ fn summarise(
         .collect();
     let mut gaps: Vec<Gap> = data
         .windows(2)
-        .filter(|w| w[0].time != i128::MIN && w[1].time - w[0].time >= MIN_GAP_NANOS)
+        // On the record axis, only between neighbours on one clock: record order says nothing
+        // of elapsed time.
+        .filter(|w| {
+            w[0].domain != NONE_U16
+                && w[1].domain != NONE_U16
+                && (axis == TimelineAxis::Time || w[0].domain == w[1].domain)
+                && w[1].time - w[0].time >= MIN_GAP_NANOS
+        })
         .map(|w| Gap {
             before: w[0].row,
             after: w[1].row,

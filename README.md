@@ -40,7 +40,7 @@ Measured on the project's reproducible corpus of six incidents, which holds 19 "
 
 - They come from one Windows desktop (Ryzen 7 7800X3D), not the Linux reference machine.
 - The six incidents are synthetic and written by the author, and the investigations are scripted query strategies, not live assistant sessions.
-- The result does not carry over to every format. On all 30 incidents of the corpus, the same strategy finds 83 % of the essential lines on the development set and 94 % on eight incidents held out from tuning ([M13 report](docs/benchmarks/2026-12-07-m13-windows-quality.md), then the M13.1 fixes: [timeline first page](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-first-timeline-page-starts-near-the-anchor), [templates](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-templates-on-the-decoded-message), [scorer](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-scorer-credits-multi-line-rows-and-time-coverage-references), [ranking representatives](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-ranked-components-show-events-near-the-anchors-and-their-one-off-events), [payloads](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-payload-enrichment)).
+- The result does not carry over to every format. On all 30 incidents of the corpus, the same strategy finds 90 % of the essential lines on the development set and 94 % on eight incidents held out from tuning ([M13 report](docs/benchmarks/2026-12-07-m13-windows-quality.md), then the M13.1 fixes: [timeline first page](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-first-timeline-page-starts-near-the-anchor), [templates](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-templates-on-the-decoded-message), [scorer](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-the-scorer-credits-multi-line-rows-and-time-coverage-references), [ranking representatives](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-ranked-components-show-events-near-the-anchors-and-their-one-off-events), [payloads](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-payload-enrichment), [record-order timelines](docs/benchmarks/2026-12-07-m13.1-miss-classification.md#fix-record-order-timelines)).
 - Runs with Claude Code itself are specified ([protocol](docs/benchmarks/agentic-protocol.md)) but not done yet.
 
 ## Quick start
@@ -82,7 +82,7 @@ Full walk-throughs: [an Android playback freeze](docs/examples/android.md), and 
 | First look at a file | `overview`, MCP `open_investigation` |
 | Find the components related to a symptom | `rank`, MCP `rank_components` |
 | Search with filters, relevance order and pages | `search`, MCP `search_events` |
-| See what led to an event | `timeline` (raw, compact or summary with metrics and state changes), MCP `timeline` |
+| See what led to an event | `timeline` (raw, compact or summary with metrics and state changes; by time, or by records on untimed build and test outputs), MCP `timeline` |
 | Quote exact lines | `evidence`, MCP `read_evidence` |
 | Spot bursts, silences and new messages | `activity`, `anomalies`, `related` |
 | Compare a good run with a failing one | `compare` |

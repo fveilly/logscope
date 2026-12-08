@@ -174,7 +174,7 @@ impl LogScopeServer {
     }
 
     #[tool(
-        description = "Time window around anchor event ids: compact (repetitions grouped with counts, intervals, varying values and error codes kept), raw (every event) or summary (profile metrics with first zero/extremes, state transitions, first errors, gaps). The first page starts just before the first anchor; earlier_cursor pages back. Bounded, redacted."
+        description = "Time window (or record-order window, for sources without timestamps) around anchor event ids, in compact, raw or summary `mode`. The first page starts just before the first anchor; earlier_cursor pages back. Bounded, redacted."
     )]
     async fn timeline(
         &self,

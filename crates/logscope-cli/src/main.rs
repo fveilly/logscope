@@ -42,7 +42,8 @@ enum Command {
     Evidence(analysis::EvidenceArgs),
     /// Ranks components (or processes) by relevance to symptoms, profiles and anchors.
     Rank(Box<analysis::RankArgs>),
-    /// Time window around anchor events: raw, compact (grouped) or summary.
+    /// Time window around anchor events (or a record-order window, `--before-events`, for
+    /// sources without timestamps): raw, compact (grouped) or summary.
     Timeline(Box<analysis::TimelineArgs>),
     /// Time histogram of a source (or of some components), with ASCII bars.
     Activity(Box<analysis::ActivityArgs>),

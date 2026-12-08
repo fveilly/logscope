@@ -26,6 +26,9 @@ logscope formats trust .logscope/formats/acme.toml
 # state transitions, first errors, gaps).
 logscope timeline android.log --anchor 9f2c41ab07d3:1048576 --before 60s --after 10s
 logscope timeline android.log --anchor 9f2c41ab07d3:1048576 --mode summary -p android.playback
+# A source without timestamps (build or test output): records before and after the anchor,
+# in file order, with no time inferred.
+logscope timeline build.txt --anchor 4c1d0e8a92f7:20311 --before-events 30 --after-events 20
 logscope search service.jsonl --attr status=504 --json
 
 # Time histogram (ASCII bars), and activity anomalies with their evidence events.

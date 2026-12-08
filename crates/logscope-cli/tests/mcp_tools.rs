@@ -407,6 +407,66 @@ fn timeline_tool_compacts_summarises_and_paginates() {
 }
 
 #[test]
+fn timeline_tool_takes_a_record_order_window() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(project.join("logs")).unwrap();
+    let build: String = (0..40).map(|i| format!("step {i} done\n")).collect();
+    std::fs::write(project.join("logs/build.txt"), build).unwrap();
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (open, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/build.txt"}]}),
+    );
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let (found, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "terms": ["step 20 done"]}),
+    );
+    let anchor = ids(&found)[0].clone();
+    assert_eq!(
+        server.err(
+            "timeline",
+            json!({"investigation_id": inv, "anchors": [anchor]})
+        ),
+        "CLOCK_UNALIGNED"
+    );
+    let (page, _) = server.ok(
+        "timeline",
+        json!({"investigation_id": inv, "anchors": [anchor], "before_events": 3, "after_events": 2, "mode": "raw"}),
+    );
+    let window = &page["window"];
+    assert_eq!(window["axis"], "records", "{page}");
+    assert_eq!(window["events"], 6);
+    assert_eq!(
+        (&window["from"][1], &window["to"][1]),
+        (&json!(18), &json!(23))
+    );
+    assert_eq!(
+        (&window["before_events"], &window["after_events"]),
+        (&json!(3), &json!(2))
+    );
+    let rows = page["data"].as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    assert!(rows.iter().any(|r| r[8]["anchor"] == true), "{page}");
+    for time_option in ["before_ms", "after_ms", "max_gap_ms"] {
+        let mut args = json!({"investigation_id": inv, "anchors": [anchor], "before_events": 3});
+        args[time_option] = json!(1000);
+        assert_eq!(server.err("timeline", args), "INVALID_QUERY");
+    }
+    assert_eq!(
+        server.err(
+            "timeline",
+            json!({"investigation_id": inv, "sources": ["s1", "s1"], "after_events": 3})
+        ),
+        "INVALID_QUERY"
+    );
+    assert!(server.close().success());
+}
+
+#[test]
 fn inspect_views_and_close() {
     let dir = tempfile::tempdir().unwrap();
     let project = dir.path().join("project");

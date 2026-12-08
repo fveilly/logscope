@@ -74,6 +74,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0068](0068-scorer-multi-line-rows-and-coverage-references.md) | The quality scorer credits multi-line rows and time coverage references (M13.1) | Accepted |
 | [0069](0069-ranking-representatives-near-anchors-and-one-off-events.md) | Ranked components show events near the anchors and their one-off events (M13.1) | Accepted |
 | [0070](0070-payload-enrichment.md) | Payload enrichment of container and Chromium-in-logcat messages (M13.1) | Accepted |
+| [0071](0071-record-order-timelines.md) | Source-local record-order timelines (M13.1) | Accepted |
 
 ## Template
 

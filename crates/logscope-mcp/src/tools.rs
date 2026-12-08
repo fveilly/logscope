@@ -408,14 +408,13 @@ pub struct TimelineParams {
     /// Source label; by default the anchors' source.
     #[serde(default)]
     pub source: Option<String>,
-    /// Event ids (1 to 10, same clock); the window spans them. With `sources`, the first
-    /// one centres the window (optional).
+    /// Event ids (1 to 10, one clock on the time axis); the window spans them. With
+    /// `sources`, the first one centres the window (optional).
     #[serde(default)]
     pub anchors: Vec<String>,
     /// Merged timeline of 2 to 8 source labels; the first sets the time axis. Raw rows only;
-    /// each other source is aligned by `offsets_ms`, `pairs`, the host clocks of live
-    /// sessions (probed over SSH), UTC or shared identifiers, or reported as unaligned (never
-    /// interleaved).
+    /// the others are aligned by `offsets_ms`, `pairs`, live-session host clocks, UTC or
+    /// shared identifiers, or reported as unaligned (never interleaved).
     #[serde(default)]
     pub sources: Vec<String>,
     /// Merged timeline: milliseconds added to a source's times (label -> offset).
@@ -427,8 +426,8 @@ pub struct TimelineParams {
     /// Merged timeline: align by shared identifiers when nothing else does (default true).
     #[serde(default)]
     pub align_by_ids: Option<bool>,
-    /// Merged timeline: filters of one source (label -> filters) replacing the common
-    /// `components`, `severity_min` and `terms` for the fields it sets.
+    /// Merged timeline: per-source filters (label -> filters) overriding the common
+    /// `components`, `severity_min` and `terms`.
     #[serde(default)]
     pub source_filters: BTreeMap<String, SourceFilter>,
     /// Window before the earliest anchor, in milliseconds (default 30000).
@@ -437,9 +436,16 @@ pub struct TimelineParams {
     /// Window after the latest anchor, in milliseconds (default 10000).
     #[serde(default)]
     pub after_ms: Option<u64>,
-    /// compact (default: repetitions grouped with counts and varying values), raw (every
-    /// event) or summary (severities, profile metrics and state transitions, first errors,
-    /// gaps, frequent templates, components).
+    /// Record-order window (no timestamps): events before the first anchor, in file order
+    /// (default 30). Not with time options.
+    #[serde(default)]
+    pub before_events: Option<u32>,
+    /// Events after the last anchor (default 20).
+    #[serde(default)]
+    pub after_events: Option<u32>,
+    /// compact (default: repetitions grouped with counts, intervals, varying values and error
+    /// codes), raw (every event) or summary (severities, profile metrics with first
+    /// zero/extremes, transitions, first errors, gaps, frequent templates, components).
     #[serde(default)]
     pub mode: Option<ModeParam>,
     /// Only events matching one of these terms (message or component).
@@ -1445,10 +1451,25 @@ pub fn timeline_events(
     cancel: &CancelToken,
 ) -> Result<String> {
     use logscope_core::engine::timeline::{
-        DEFAULT_AFTER_MS, DEFAULT_BEFORE_MS, DEFAULT_MAX_GAP_MS, TimelineMode, TimelineSpec,
-        timeline,
+        DEFAULT_AFTER_EVENTS, DEFAULT_AFTER_MS, DEFAULT_BEFORE_EVENTS, DEFAULT_BEFORE_MS,
+        DEFAULT_MAX_GAP_MS, TimelineAxis, TimelineMode, TimelineSpec, timeline,
     };
-    use logscope_core::engine::views::{Earlier, fit_timeline_page, summary_items, timeline_row};
+    use logscope_core::engine::views::{
+        Earlier, event_ref, fit_timeline_page, summary_items, timeline_row,
+    };
+    let records = params.before_events.is_some() || params.after_events.is_some();
+    if records
+        && (params.before_ms.is_some()
+            || params.after_ms.is_some()
+            || params.max_gap_ms.is_some()
+            || !params.sources.is_empty())
+    {
+        return Err(Error::InvalidQuery(
+            "before_events/after_events (record order) exclude before_ms, after_ms, max_gap_ms \
+             and sources (time)"
+                .into(),
+        ));
+    }
     if !params.sources.is_empty() {
         return merged_timeline(state, params, cancel);
     }
@@ -1469,6 +1490,8 @@ pub fn timeline_events(
         anchors: params.anchors.clone(),
         before_ms: params.before_ms.unwrap_or(DEFAULT_BEFORE_MS),
         after_ms: params.after_ms.unwrap_or(DEFAULT_AFTER_MS),
+        before_events: params.before_events,
+        after_events: params.after_events,
         query: QuerySpec {
             components: ComponentFilter {
                 include: params.components.clone(),
@@ -1536,12 +1559,29 @@ pub fn timeline_events(
             }
         }
     }
-    let window = tl.window.map(|(a, b)| {
-        (
-            logscope_core::render::format_time(&opened.index.event(a).time()),
-            logscope_core::render::format_time(&opened.index.event(b).time()),
-        )
-    });
+    // Record axis: the window is bounded by records, not times, and says so.
+    let window = match tl.axis {
+        TimelineAxis::Time => {
+            let (from, to) = tl
+                .window
+                .map(|(a, b)| {
+                    (
+                        logscope_core::render::format_time(&opened.index.event(a).time()),
+                        logscope_core::render::format_time(&opened.index.event(b).time()),
+                    )
+                })
+                .unwrap_or_default();
+            json!({"from": from, "to": to, "events": tl.events})
+        }
+        TimelineAxis::Records => json!({
+            "axis": "records",
+            "from": tl.window.map(|w| event_ref(opened, w.0)),
+            "to": tl.window.map(|w| event_ref(opened, w.1)),
+            "events": tl.events,
+            "before_events": spec.before_events.unwrap_or(DEFAULT_BEFORE_EVENTS),
+            "after_events": spec.after_events.unwrap_or(DEFAULT_AFTER_EVENTS),
+        }),
+    };
     let is_summary = tl.summary.is_some();
     let render = |mut items: Vec<Value>, page_state: &PageState, earlier: &Earlier| -> Page {
         let common = (!is_summary)
@@ -1564,14 +1604,7 @@ pub fn timeline_events(
                 TimelineMode::Summary => "summary",
             }),
         );
-        e.insert(
-            "window".into(),
-            json!({
-                "from": window.as_ref().and_then(|w| w.0.clone()),
-                "to": window.as_ref().and_then(|w| w.1.clone()),
-                "events": tl.events,
-            }),
-        );
+        e.insert("window".into(), window.clone());
         if is_summary {
             e.insert(
                 "trend_method".into(),

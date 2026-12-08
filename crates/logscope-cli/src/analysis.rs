@@ -859,6 +859,14 @@ pub struct TimelineArgs {
     /// Window after the latest anchor.
     #[arg(long, default_value = "10s")]
     pub after: String,
+    /// Record-order window for sources without timestamps: events before the earliest
+    /// anchor, in file order (default 30 with `--after-events`).
+    #[arg(long, conflicts_with_all = ["before", "after", "max_gap"])]
+    pub before_events: Option<u32>,
+    /// Record-order window: events after the latest anchor (default 20 with
+    /// `--before-events`).
+    #[arg(long, conflicts_with_all = ["before", "after", "max_gap"])]
+    pub after_events: Option<u32>,
     /// raw (every event), compact (repetitions grouped) or summary (aggregates).
     #[arg(long, value_parser = ["raw", "compact", "summary"], default_value = "compact")]
     pub mode: String,
@@ -959,14 +967,19 @@ pub fn run_timeline(
     registry: &FormatRegistry,
     cancel: &CancelToken,
 ) -> Result<Page> {
-    use logscope_core::engine::timeline::{TimelineMode, TimelineSpec, timeline};
+    use logscope_core::engine::timeline::{
+        DEFAULT_AFTER_EVENTS, DEFAULT_BEFORE_EVENTS, TimelineAxis, TimelineMode, TimelineSpec,
+        timeline,
+    };
     use logscope_core::engine::views::{
-        Earlier, ROW_COLUMNS, fit_timeline_page, summary_items, timeline_row,
+        Earlier, ROW_COLUMNS, event_ref, fit_timeline_page, summary_items, timeline_row,
     };
     let spec = TimelineSpec {
         anchors: args.anchors.clone(),
         before_ms: parse_duration_ms(&args.before)?,
         after_ms: parse_duration_ms(&args.after)?,
+        before_events: args.before_events,
+        after_events: args.after_events,
         query: QuerySpec {
             components: ComponentFilter {
                 include: args.components.clone(),
@@ -1011,11 +1024,22 @@ pub fn run_timeline(
     };
     let mut warnings = source_warnings(&opened);
     warnings.extend(tl.warnings.iter().cloned());
+    let records = tl.axis == TimelineAxis::Records;
+    let (before_events, after_events) = (
+        spec.before_events.unwrap_or(DEFAULT_BEFORE_EVENTS),
+        spec.after_events.unwrap_or(DEFAULT_AFTER_EVENTS),
+    );
+    // Time axis: first and last times; record axis: first and last lines, never a time span.
     let window = tl.window.map(|(a, b)| {
-        (
-            logscope_core::render::format_time(&opened.index.event(a).time()),
-            logscope_core::render::format_time(&opened.index.event(b).time()),
-        )
+        let bound = |row: usize| {
+            let view = opened.index.event(row);
+            if records {
+                Some(format!("L{}", view.line_start()))
+            } else {
+                logscope_core::render::format_time(&view.time())
+            }
+        };
+        (bound(a), bound(b))
     });
     let summary = tl.summary.is_some();
     let render = |items: Vec<Value>, state: &PageState, earlier: &Earlier| -> Page {
@@ -1025,10 +1049,24 @@ pub fn run_timeline(
         if args.output.json {
             let mut e = envelope("timeline", &args.source, &opened);
             e.insert("mode".into(), json!(args.mode));
-            e.insert(
-                "window".into(),
-                json!({"from": window.as_ref().map(|w| &w.0), "to": window.as_ref().map(|w| &w.1), "events": tl.events}),
-            );
+            if records {
+                e.insert(
+                    "window".into(),
+                    json!({
+                        "axis": "records",
+                        "from": tl.window.map(|w| event_ref(&opened, w.0)),
+                        "to": tl.window.map(|w| event_ref(&opened, w.1)),
+                        "events": tl.events,
+                        "before_events": before_events,
+                        "after_events": after_events,
+                    }),
+                );
+            } else {
+                e.insert(
+                    "window".into(),
+                    json!({"from": window.as_ref().map(|w| &w.0), "to": window.as_ref().map(|w| &w.1), "events": tl.events}),
+                );
+            }
             if !summary {
                 e.insert("columns".into(), json!(ROW_COLUMNS));
                 e.insert("entries_total".into(), json!(tl.entries_total));
@@ -1042,8 +1080,13 @@ pub fn run_timeline(
         let header = vec![
             header_line(&opened, &args.source),
             format!(
-                "timeline ({}) {} -> {}: {} events, {} entries",
+                "timeline ({}{}) {} -> {}: {} events, {} entries",
                 args.mode,
+                if records {
+                    format!(", record order -{before_events}/+{after_events}")
+                } else {
+                    String::new()
+                },
                 window
                     .as_ref()
                     .and_then(|w| w.0.clone())

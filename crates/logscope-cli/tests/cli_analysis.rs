@@ -277,6 +277,87 @@ fn timeline_command_groups_and_summarises() {
 }
 
 #[test]
+fn timeline_command_takes_a_record_order_window() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let content: String = (0..40).map(|i| format!("step {i} done\n")).collect();
+    let file = write(dir.path(), "build.txt", &content);
+    let anchor = json(&run(
+        home.path(),
+        &["search", &file, "-t", "step 20 done", "--json"],
+    ))["data"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let untimed = run(home.path(), &["timeline", &file, "--anchor", &anchor]);
+    assert_ne!(untimed.code, 0);
+    assert!(
+        untimed.stderr.contains("record-order"),
+        "{}",
+        untimed.stderr
+    );
+    let out = json(&run(
+        home.path(),
+        &[
+            "timeline",
+            &file,
+            "--anchor",
+            &anchor,
+            "--before-events",
+            "3",
+            "--after-events",
+            "2",
+            "--mode",
+            "raw",
+            "--json",
+        ],
+    ));
+    assert_eq!(out["window"]["axis"], "records", "{out}");
+    assert_eq!(out["window"]["events"], 6);
+    assert_eq!(out["window"]["from"][1], 18);
+    assert_eq!(out["window"]["to"][1], 23);
+    assert_eq!(out["window"]["before_events"], 3);
+    let text = run(
+        home.path(),
+        &[
+            "timeline",
+            &file,
+            "--anchor",
+            &anchor,
+            "--after-events",
+            "1",
+        ],
+    );
+    assert_eq!(text.code, 0, "{}", text.stderr);
+    assert!(
+        text.stdout.contains("record order -30/+1) L1 -> L22"),
+        "{}",
+        text.stdout
+    );
+    for time_option in [["--before", "5s"], ["--max-gap", "1s"]] {
+        let both = run(
+            home.path(),
+            &[
+                "timeline",
+                &file,
+                "--anchor",
+                &anchor,
+                "--before-events",
+                "3",
+                time_option[0],
+                time_option[1],
+            ],
+        );
+        assert_ne!(both.code, 0);
+        assert!(
+            both.stderr.contains("cannot be used with"),
+            "{}",
+            both.stderr
+        );
+    }
+}
+
+#[test]
 fn configuration_and_project_rules() {
     let home = tempfile::tempdir().unwrap();
     let dir = tempfile::tempdir().unwrap();

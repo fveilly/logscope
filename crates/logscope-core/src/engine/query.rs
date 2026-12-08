@@ -667,6 +667,18 @@ pub fn matching_rows(
     cancel: &CancelToken,
     max_rows: usize,
 ) -> Result<(Vec<usize>, Vec<String>)> {
+    matching_rows_in(snapshot, index, spec, 0..index.len(), cancel, max_rows)
+}
+
+/// [`matching_rows`] restricted to the rows of `range`.
+pub fn matching_rows_in(
+    snapshot: &Snapshot,
+    index: &EventIndex,
+    spec: &QuerySpec,
+    range: std::ops::Range<usize>,
+    cancel: &CancelToken,
+    max_rows: usize,
+) -> Result<(Vec<usize>, Vec<String>)> {
     spec.validate()?;
     let matcher = Matcher::new(spec)?;
     let mut warnings = Vec::new();
@@ -679,7 +691,7 @@ pub fn matching_rows(
     };
     let mut rows = Vec::new();
     let mut buffer = Vec::new();
-    for row in 0..index.len() {
+    for row in range {
         if row % 65_536 == 0 {
             cancel.check()?;
         }

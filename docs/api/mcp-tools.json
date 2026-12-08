@@ -913,7 +913,7 @@
       "name": "source_live"
     },
     {
-      "description": "Time window around anchor event ids: compact (repetitions grouped with counts, intervals, varying values and error codes kept), raw (every event) or summary (profile metrics with first zero/extremes, state transitions, first errors, gaps). The first page starts just before the first anchor; earlier_cursor pages back. Bounded, redacted.",
+      "description": "Time window (or record-order window, for sources without timestamps) around anchor event ids, in compact, raw or summary `mode`. The first page starts just before the first anchor; earlier_cursor pages back. Bounded, redacted.",
       "inputSchema": {
         "$defs": {
           "ModeParam": {
@@ -969,6 +969,16 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "after_events": {
+            "default": null,
+            "description": "Events after the last anchor (default 20).",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "after_ms": {
             "default": null,
             "description": "Window after the latest anchor, in milliseconds (default 10000).",
@@ -989,11 +999,21 @@
           },
           "anchors": {
             "default": [],
-            "description": "Event ids (1 to 10, same clock); the window spans them. With `sources`, the first\none centres the window (optional).",
+            "description": "Event ids (1 to 10, one clock on the time axis); the window spans them. With\n`sources`, the first one centres the window (optional).",
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "before_events": {
+            "default": null,
+            "description": "Record-order window (no timestamps): events before the first anchor, in file order\n(default 30). Not with time options.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "before_ms": {
             "default": null,
@@ -1069,7 +1089,7 @@
                 "type": "null"
               }
             ],
-            "description": "compact (default: repetitions grouped with counts and varying values), raw (every\nevent) or summary (severities, profile metrics and state transitions, first errors,\ngaps, frequent templates, components)."
+            "description": "compact (default: repetitions grouped with counts, intervals, varying values and error\ncodes), raw (every event) or summary (severities, profile metrics with first\nzero/extremes, transitions, first errors, gaps, frequent templates, components)."
           },
           "offsets_ms": {
             "additionalProperties": {
@@ -1127,12 +1147,12 @@
             "additionalProperties": {
               "$ref": "#/$defs/SourceFilter"
             },
-            "description": "Merged timeline: filters of one source (label -> filters) replacing the common\n`components`, `severity_min` and `terms` for the fields it sets.",
+            "description": "Merged timeline: per-source filters (label -> filters) overriding the common\n`components`, `severity_min` and `terms`.",
             "type": "object"
           },
           "sources": {
             "default": [],
-            "description": "Merged timeline of 2 to 8 source labels; the first sets the time axis. Raw rows only;\neach other source is aligned by `offsets_ms`, `pairs`, the host clocks of live\nsessions (probed over SSH), UTC or shared identifiers, or reported as unaligned (never\ninterleaved).",
+            "description": "Merged timeline of 2 to 8 source labels; the first sets the time axis. Raw rows only;\nthe others are aligned by `offsets_ms`, `pairs`, live-session host clocks, UTC or\nshared identifiers, or reported as unaligned (never interleaved).",
             "items": {
               "type": "string"
             },

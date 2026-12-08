@@ -58,7 +58,8 @@ Add `--json` for scripts: the format is versioned ([api.md](api.md)). Use `logsc
 ## Data and privacy
 
 - **State directory:** `LOGSCOPE_HOME`, otherwise `~/.local/state/logscope` (Linux) or `%LOCALAPPDATA%\LogScope` (Windows). It is private to the user, and holds the registry, the captures, the live sessions and the index cache.
-- **Redaction:** every output meant for the model is redacted, and this cannot be turned off. Tokens, passwords, cookies, JWTs, `key=value` secrets and e-mail addresses are covered, plus your own rules.
+- **Redaction:** every output meant for the model is redacted, and this cannot be turned off. Tokens, passwords, cookies, JWTs, `key=value` and `--option value` secrets, private keys, cloud and service tokens recognised by their prefix and e-mail addresses are covered, plus your own rules. Detection is pattern-based and works within one event: a secret split over two lines, or with no recognisable name or prefix, is not found ([SECURITY.md](../SECURITY.md)).
+- **What leaves the machine:** the AI client sends what LogScope returns to its model provider. With hooks, the client may log a native output before the hook replaces it.
 - **Untrusted text:** log content is framed as untrusted data, and the Skill tells the assistant never to follow instructions found in logs.
 - **Retention:**
   - captures and ended live sessions: `[capture] retention_days`, 14 days by default;

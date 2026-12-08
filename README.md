@@ -108,7 +108,8 @@ Full walk-throughs: [an Android playback freeze](docs/examples/android.md), and 
 ## Privacy and safety
 
 - **Local only:** no telemetry, and no network connection of its own. Remote sources go through your system `ssh`, to hosts you configure.
-- **Always redacted:** every output meant for the model is redacted, and this cannot be turned off. Tokens, passwords, cookies, JWTs, `key=value` secrets and e-mail addresses are covered, plus your own rules.
+- **Always redacted:** every output meant for the model is redacted, and this cannot be turned off. Tokens, passwords, cookies, JWTs, `key=value` and `--option value` secrets, private keys, cloud and service tokens recognised by their prefix and e-mail addresses are covered, plus your own rules. Detection is pattern-based: [SECURITY.md](SECURITY.md) lists what it misses.
+- **What leaves the machine:** your AI client sends what LogScope returns to its model provider, and may log native command outputs before a hook sees them.
 - **Untrusted content:** log text is framed as untrusted data, and the Skill tells the assistant never to follow instructions found in logs.
 - **Bounded reach:** the MCP server reads only the project directory and the roots you allow. Commands run from an argument list, never through a shell, under your normal Claude Code permissions.
 - **Off by default:** live device sessions, remote sources and hook-based capture are opt-in.
@@ -124,7 +125,8 @@ Not yet validated:
 
 - Claude Code on Linux;
 - live benchmark runs beyond two incidents;
-- SSH sources on a real host.
+- SSH sources on a real host (tested against a simulated `ssh` only);
+- the Linux aarch64 build, which has never run.
 
 See the [changelog](CHANGELOG.md).
 
@@ -136,6 +138,7 @@ See the [changelog](CHANGELOG.md).
 - [Extending](docs/extending.md): formats, profiles, redaction rules, remote sources.
 - [API and versions](docs/api.md): the CLI JSON, the MCP tools and the compatibility rules.
 - [Compatibility](docs/compatibility.md): platforms, Claude Code versions validated and how to validate one.
+- [Security and privacy](SECURITY.md): what leaves the machine, redaction limits, the alpha scope and the open 1.0 gates.
 - [Benchmarks](docs/benchmarks.md), [design specification](docs/LogScope-Technical-Design-v0.4.md) and [decision records](docs/adr/README.md).
 - [Development](docs/development.md): build, tests, golden fixtures, corpus.
 

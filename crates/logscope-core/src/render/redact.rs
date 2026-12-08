@@ -76,6 +76,20 @@ pub fn compile_rule(config: &RuleConfig) -> Result<Rule, String> {
 
 static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     vec![
+        // A PEM private key within one event: its body up to the END line, or to the end of
+        // the text when the END line is in another event.
+        rule(
+            "key",
+            r"(?s)(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----).*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|\z)",
+            1,
+        ),
+        // Tokens recognised by their prefix: AWS access key ids, GitHub, Slack, Google API
+        // and Stripe live keys.
+        rule(
+            "token",
+            r"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255}|xox[abposr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|[rs]k_live_[0-9A-Za-z]{16,})\b",
+            0,
+        ),
         // `Authorization: Bearer abc`, `"authorization":"Basic xyz"`
         rule(
             "auth",
@@ -106,6 +120,13 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
         rule(
             "credential",
             r#"(?i)(\b(?:password|passwd|pwd|secret|client_secret|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|(?:[a-z]+[_-])?token)["']?\s*[:=]\s*["']?)[^\s"',;&\[][^\s"',;&]*"#,
+            1,
+        ),
+        // Command-line options whose value is the next word: `--password x`, `--token x`,
+        // `-api-key x`. A value starting with `-` is the next option.
+        rule(
+            "credential",
+            r"(?i)(\s-{1,2}(?:password|passwd|secret|client[_-]?secret|api[_-]?key|access[_-]?token|auth[_-]?token|token)\s+)[^\s\-\['][^\s']*",
             1,
         ),
         // DRM key ids (`kid=...`, `key_id: ...`) and PSSH boxes.
@@ -285,6 +306,33 @@ mod tests {
                 "connect to 00:1A:7D:DA:71:13 failed",
                 "connect to [REDACTED:mac] failed",
             ),
+            (
+                "loaded -----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEAu1SU1LfV\n-----END RSA PRIVATE KEY-----\nnext",
+                "loaded -----BEGIN RSA PRIVATE KEY-----[REDACTED:key]\nnext",
+            ),
+            (
+                "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEF",
+                "-----BEGIN PRIVATE KEY-----[REDACTED:key]",
+            ),
+            (
+                "using AKIAIOSFODNN7EXAMPLE and ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789 now",
+                "using [REDACTED:token] and [REDACTED:token] now",
+            ),
+            (
+                concat!(
+                    "slack xoxb-123456789012-abcdefABCDEF stripe sk_",
+                    "live_4eC39HqLyjWDarjtT1zdp7dc"
+                ),
+                "slack [REDACTED:token] stripe [REDACTED:token]",
+            ),
+            (
+                "maps AIzaSyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q done",
+                "maps [REDACTED:token] done",
+            ),
+            (
+                "curl --token s3cr3t -u bob --password hunter2 --api-key=k1 -v",
+                "curl --token [REDACTED:credential] -u bob --password [REDACTED:credential] --api-key=[REDACTED:credential] -v",
+            ),
         ];
         let plain = Policy::default();
         for (input, expected) in cases {
@@ -305,6 +353,8 @@ mod tests {
             "doSomeWork positionUs=29240000 bufferedDurationUs=0 state=READY",
             "Display 0 HWC layers: 35 client composition: 0",
             "time 10:42:15.220 and version 1.2.3.4",
+            "tool --token --verbose and the token expired",
+            "sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ok",
         ] {
             let (out, n) = redact(text);
             assert_eq!(n, 0, "{out}");

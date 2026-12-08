@@ -351,6 +351,25 @@ fn parse_age_ms(text: &str) -> Result<u64> {
 /// Program and arguments as stored: redacted, never the environment.
 fn invocation(command: &[OsString], project: &Path) -> RedactedInvocation {
     let clean = |s: &OsString| redact(&s.to_string_lossy()).0.into_owned();
+    // A secret can span arguments (`--token X`, `Authorization: Bearer X`): each argument
+    // is redacted after the two before it, and keeps its own part of the result.
+    let text: Vec<String> = command
+        .iter()
+        .map(|s| s.to_string_lossy().into_owned())
+        .collect();
+    let in_context = |i: usize| {
+        let before = text[i.saturating_sub(2)..i].join(" ");
+        if before.is_empty() {
+            return redact(&text[i]).0.into_owned();
+        }
+        let prefix = format!("{before} ");
+        let joined = format!("{prefix}{}", text[i]);
+        let (whole, _) = redact(&joined);
+        match whole.strip_prefix(&prefix) {
+            Some(own) => own.to_owned(),
+            None => redact(&text[i]).0.into_owned(),
+        }
+    };
     let cwd = match std::env::current_dir()
         .ok()
         .and_then(|d| std::fs::canonicalize(d).ok())
@@ -364,7 +383,7 @@ fn invocation(command: &[OsString], project: &Path) -> RedactedInvocation {
     };
     RedactedInvocation {
         program: clean(&command[0]),
-        args: command[1..].iter().map(clean).collect(),
+        args: (1..command.len()).map(in_context).collect(),
         cwd,
     }
 }
@@ -878,7 +897,7 @@ fn finish(
     let m = &p.manifest;
     let mut command = vec![m.invocation.program.clone()];
     command.extend(m.invocation.args.iter().cloned());
-    let command = truncate(&command.join(" "), 200).0;
+    let command = redactions.clean(&truncate(&command.join(" "), 200).0);
     let warnings = bounded_warnings(&warnings, &mut redactions);
     let duration_ms = result.finished_at_unix_ms - result.started_at_unix_ms;
     let outcome_line = if indexed.is_empty() {

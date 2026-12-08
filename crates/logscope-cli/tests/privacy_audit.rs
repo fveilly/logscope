@@ -1,12 +1,15 @@
 //! M13 privacy audit: redaction of the outputs added after the M3 and M5 leak tests
 //! (`related`, `compare`, `merge`, `code`, live sessions, captures), in text and JSON.
 
+mod common;
+
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use common::McpChild;
+use serde_json::{Value, json};
 
 const SECRETS: &[&str] = &[
     "SECRETTOKEN123",
@@ -308,4 +311,203 @@ fn ended_live_sessions_are_purged_after_the_retention() {
     let new = job();
     assert!(!live.join(&old).exists(), "{old} kept");
     assert!(live.join(&recent).exists() && live.join(&new).exists());
+}
+
+/// Secrets injected into one fixture per format, in a message or an attribute value. The
+/// text holds no quote, `<` or `&`, so JSON and XML stay valid.
+const INJECTED: &str =
+    " password=SECRETPASS000 Authorization: Bearer SECRETBEARER456 owner jane.doe@example.com ";
+
+/// (fixture, text after which the secrets go; `\n`: the end of the first line).
+const FORMATS: &[(&str, &str)] = &[
+    ("logcat/threadtime.log", "\n"),
+    ("syslog/rfc3164.log", "\n"),
+    ("syslog/rfc5424.log", "\n"),
+    ("text/ci-levels.log", "\n"),
+    ("chromium/chrome_debug.log", "\n"),
+    ("containers/cri.log", "\n"),
+    ("containers/docker-payloads.log", r#"\"msg\":\""#),
+    ("jsonl/service.jsonl", r#""msg":""#),
+    ("jsonl/journalctl.jsonl", r#""MESSAGE":""#),
+    ("otlp/collector.jsonl", r#""body":{"stringValue":""#),
+    (
+        "otlp/collector.jsonl",
+        r#"{"key":"order.id","value":{"stringValue":""#,
+    ),
+    ("winevt/events.jsonl", r#""Message":""#),
+    ("winevt/system.xml", "<Data Name='param1'>"),
+    ("cargo-json/build-errors.jsonl", r#""rendered":""#),
+    ("diagnostics/gcc.txt", "\n"),
+    ("tests/junit-suites.xml", "<failure message=\""),
+    ("tests/cargo-test.txt", "\n"),
+    ("ffmpeg/encode-progress.log", "\n"),
+];
+
+fn fixture_with_secrets(env: &Env, case: usize, fixture: &str, carrier: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let text = std::fs::read_to_string(root.join(fixture)).unwrap();
+    let at = text
+        .find(carrier)
+        .unwrap_or_else(|| panic!("{fixture}: no {carrier:?}"));
+    let at = if carrier == "\n" {
+        at
+    } else {
+        at + carrier.len()
+    };
+    let content = format!("{}{INJECTED}{}", &text[..at], &text[at..]);
+    let name = Path::new(fixture).file_name().unwrap().to_str().unwrap();
+    env.write(&format!("case{case}-{name}"), &content)
+}
+
+/// Every adapter's outputs redact secrets in messages and attribute values, in the CLI and
+/// through MCP (spec section 14.2).
+#[test]
+fn every_format_redacts_messages_and_attributes() {
+    let env = Env::new();
+    let mut mcp = McpChild::spawn(Some(&env.dir), Some(&env.home));
+    mcp.initialize();
+    for (case, (fixture, carrier)) in FORMATS.iter().enumerate() {
+        let file = fixture_with_secrets(&env, case, fixture, carrier);
+        let mut outputs = Vec::new();
+        outputs.extend(env.both(&["overview", &file]));
+        outputs.extend(env.both(&["search", &file]));
+        let found = env.both(&["search", &file, "-t", "password"]);
+        let ids: Vec<String> = json_of(&found[1].1)["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["id"].as_str().map(str::to_owned))
+            .collect();
+        assert!(
+            !ids.is_empty(),
+            "{fixture}: the injected event is not found"
+        );
+        outputs.extend(found);
+        outputs.extend(env.both(&["evidence", &file, "-e", &ids[0]]));
+
+        let (opened, _) = mcp.ok("open_investigation", json!({"sources": [{"path": file}]}));
+        let inv = opened["investigation_id"].as_str().unwrap().to_owned();
+        for (tool, arguments) in [
+            (
+                "search_events",
+                json!({"investigation_id": inv, "terms": ["password"]}),
+            ),
+            (
+                "search_events",
+                json!({"investigation_id": inv, "include_seen": true}),
+            ),
+            (
+                "read_evidence",
+                json!({"investigation_id": inv, "events": [ids[0]]}),
+            ),
+        ] {
+            let (is_error, text, _) = mcp.call(tool, arguments);
+            assert!(!is_error, "{fixture}: {tool}: {text}");
+            outputs.push((vec![tool.to_owned(), (*fixture).to_owned()], text));
+        }
+        let (_, text, _) = mcp.call("close_investigation", json!({"investigation_id": inv}));
+        outputs.push((vec!["close_investigation".into()], text));
+        assert_no_secret(&outputs);
+    }
+    assert!(mcp.close().success());
+}
+
+/// Key material of the multi-line and prefixed forms: a PEM body inside one record (a JSON
+/// string with escaped line breaks) and prefixed tokens. A key logged one line per event is
+/// a documented limit: its body lines are events of their own.
+const KEY_SECRETS: &[&str] = &[
+    "u1SU1LfVLPHCozMxH2Mo4lgOEePzNm0t",
+    "AKIAIOSFODNN7EXAMPLE",
+    "ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789",
+];
+
+#[test]
+fn multi_line_keys_and_prefixed_tokens_redact() {
+    let env = Env::new();
+    let text = env.write(
+        "app.log",
+        "2026-11-20 10:00:00.000 INFO Tls - starting\n\
+         2026-11-20 10:00:02.000 WARN Cloud - using AKIAIOSFODNN7EXAMPLE and ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789\n",
+    );
+    let json = env.write(
+        "app.jsonl",
+        "{\"ts\":\"2026-11-20T10:00:00Z\",\"level\":\"error\",\"msg\":\"bad key -----BEGIN RSA PRIVATE KEY-----\\nu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0t\\n-----END RSA PRIVATE KEY-----\"}\n",
+    );
+    let mut mcp = McpChild::spawn(Some(&env.dir), Some(&env.home));
+    mcp.initialize();
+    for file in [&text, &json] {
+        let mut outputs = Vec::new();
+        outputs.extend(env.both(&["search", file]));
+        let ids: Vec<String> = json_of(&env.both(&["search", file])[1].1)["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["id"].as_str().map(str::to_owned))
+            .collect();
+        for id in &ids {
+            outputs.extend(env.both(&["evidence", file, "-e", id]));
+        }
+        let (opened, _) = mcp.ok("open_investigation", json!({"sources": [{"path": file}]}));
+        let inv = opened["investigation_id"].as_str().unwrap().to_owned();
+        let (_, text, _) = mcp.call("search_events", json!({"investigation_id": inv}));
+        outputs.push((vec!["search_events".into()], text));
+        let (_, text, _) = mcp.call(
+            "read_evidence",
+            json!({"investigation_id": inv, "events": ids}),
+        );
+        outputs.push((vec!["read_evidence".into()], text));
+        for (args, out) in &outputs {
+            for secret in KEY_SECRETS {
+                assert!(!out.contains(secret), "{secret} leaked by {args:?}:\n{out}");
+            }
+        }
+    }
+    assert!(mcp.close().success());
+}
+
+/// A secret spread over several arguments (`--token X`, `Authorization: Bearer X`) is
+/// redacted in the stored command line and wherever it is shown.
+#[test]
+fn secrets_spanning_command_arguments_redact() {
+    let env = Env::new();
+    let secrets = [
+        "--token",
+        "SECRETTOKEN123",
+        "Authorization:",
+        "Bearer",
+        "SECRETBEARER456",
+        "--password",
+        "SECRETPASS000",
+    ];
+    let mut args = vec!["run", "--json", "--"];
+    if cfg!(windows) {
+        args.extend(["cmd", "/c", "exit", "0"]);
+    } else {
+        args.extend(["sh", "-c", "exit 0", "sh"]);
+    }
+    args.extend(secrets);
+    let out = env.command(&args).output().unwrap();
+    let preview = String::from_utf8_lossy(&out.stdout).into_owned();
+    let id = json_of(&preview)["capture_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{preview}"))
+        .to_owned();
+    let mut outputs = vec![(vec!["run".to_owned()], preview)];
+    outputs.extend(env.both(&["captures", "status", &id]));
+    outputs.extend(env.both(&["captures", "list"]));
+    let mut mcp = McpChild::spawn(Some(&env.dir), Some(&env.home));
+    mcp.initialize();
+    let log = env.write("app.log", &secret_lines(0));
+    let (opened, _) = mcp.ok("open_investigation", json!({"sources": [{"path": log}]}));
+    let inv = opened["investigation_id"].as_str().unwrap().to_owned();
+    for arguments in [
+        json!({"investigation_id": inv, "action": "list"}),
+        json!({"investigation_id": inv, "action": "status", "capture_ids": [id]}),
+    ] {
+        let (is_error, text, _) = mcp.call("manage_captures", arguments);
+        assert!(!is_error, "{text}");
+        outputs.push((vec!["manage_captures".into()], text));
+    }
+    assert!(mcp.close().success());
+    assert_no_secret(&outputs);
 }

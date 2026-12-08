@@ -11,6 +11,8 @@ What LogScope is built and tested on, what has been validated with Claude Code i
 | Windows x86_64 | CI, `windows-2025` | lints, every test | yes (`.zip`, C runtime linked in) | the benchmark reports were measured here; archive smoke-tested in a clean environment (`tools/release-smoke.ps1`) |
 | macOS | no | no | no | not targeted |
 
+Live SSH sources are tested against a simulated `ssh` only, never against a real host; live Android sessions against a simulated `adb`, with no run on a real device recorded. The status of each mode in the alpha and the security gates still open for 1.0 are in [SECURITY.md](../SECURITY.md#alpha-scope).
+
 The minimum Rust version (1.89) is checked on Linux. Release archives are built from a tag by `.github/workflows/release.yml`.
 
 ## Claude Code

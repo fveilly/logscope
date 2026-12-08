@@ -17,24 +17,25 @@ The minimum Rust version (1.89) is checked on Linux. Release archives are built 
 
 ## Claude Code
 
-One Claude Code version has been validated, on Windows only. The plugin declares no minimum version: a version is listed below only after the procedure of the next section has run on it.
+Two Claude Code versions have been validated: 2.1.335 on Windows and 2.1.339 on Linux (Ubuntu under WSL 2). The plugin declares no minimum version: a version is listed below only after the procedure of the next section has run on it.
 
 | Plugin part | What it relies on | Tested without the host | Validated live |
 |---|---|---|---|
-| Marketplace and plugin manifest | `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` | layout (`plugin_layout.rs`) | yes, 2.1.335 (Windows): marketplace install at `local` scope, release archive on `PATH` |
-| MCP server | `logscope mcp` over stdio, eight tools (ten with the opt-ins) | protocol, tools and schemas through the binary (`mcp_smoke.rs`, `mcp_tools.rs`, `api_contract.rs`) | yes, 2.1.335 (Windows): eight tools, four passive investigations, one active loop (capture, attach, compare) |
-| `investigate` Skill | `plugin/skills/investigate/SKILL.md` | layout | offered and used, 2.1.335 (Windows) |
-| Hooks, `off` (default) | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` handlers that answer nothing | `hooks.rs`, `capture_guarantees.rs` | yes, 2.1.335 (Windows) |
-| Hooks, `observe` | `PostToolUse` `updatedToolOutput` replaces a Bash (or PowerShell) output; a large output is imported from the file the host saved | our answers (`hooks.rs`), the saved-file checks (`capture_guarantees.rs`) | yes, 2.1.335 (Windows): replacement applied (H6), whole outputs imported from the host's file (H9), `PowerShell` tool included |
-| Hooks, `wrap` | `PreToolUse` `updatedInput` rewrites the command; permission rules apply to the rewritten input | our answers and a full round trip through the binaries | yes, 2.1.335 (Windows): H4, H5, exit status kept, no rewrite in `auto` mode |
+| Marketplace and plugin manifest | `.claude-plugin/marketplace.json`, `plugin/.claude-plugin/plugin.json` | layout (`plugin_layout.rs`) | yes, 2.1.335 (Windows) and 2.1.339 (Linux): marketplace install at `local` scope, release archive on `PATH` |
+| MCP server | `logscope mcp` over stdio, eight tools (ten with the opt-ins) | protocol, tools and schemas through the binary (`mcp_smoke.rs`, `mcp_tools.rs`, `api_contract.rs`) | yes, 2.1.335 (Windows): eight tools, four passive investigations, one active loop (capture, attach, compare); 2.1.339 (Linux): the same with two passive investigations |
+| `investigate` Skill | `plugin/skills/investigate/SKILL.md` | layout | offered and used, 2.1.335 (Windows), 2.1.339 (Linux) |
+| Hooks, `off` (default) | `PreToolUse`, `PostToolUse`, `PostToolUseFailure` handlers that answer nothing | `hooks.rs`, `capture_guarantees.rs` | yes, 2.1.335 (Windows), 2.1.339 (Linux) |
+| Hooks, `observe` | `PostToolUse` `updatedToolOutput` replaces a Bash (or PowerShell) output; a large output is imported from the file the host saved | our answers (`hooks.rs`), the saved-file checks (`capture_guarantees.rs`) | yes, 2.1.335 (Windows): replacement applied (H6), whole outputs imported from the host's file (H9), `PowerShell` tool included; 2.1.339 (Linux): whole output imported |
+| Hooks, `wrap` | `PreToolUse` `updatedInput` rewrites the command; permission rules apply to the rewritten input | our answers and a full round trip through the binaries | yes, 2.1.335 (Windows): H4, H5, exit status kept, no rewrite in `auto` mode; 2.1.339 (Linux): exit status kept, no rewrite in `auto` mode |
 
 **Validated versions:**
 
 | Claude Code | OS | Install | MCP tools | Skill | Hooks off | `observe` | `wrap` | Date |
 |---|---|---|---|---|---|---|---|---|
 | 2.1.335 | Windows 11 | `--plugin-dir`, marketplace | yes | yes | yes | yes (after the saved-output import) | yes | 2026-12-07, 2026-12-08 |
+| 2.1.339 | Ubuntu 26.04 (WSL 2) | marketplace | yes | yes | yes | yes | yes | 2026-12-08 |
 
-Not run on 2.1.335: Linux, a Windows host without the Visual C++ runtime, spike H10 (interruption). A missing `logscope` leaves the session usable: the server is reported failed and the hooks block nothing. Results: live reports of [2026-12-07](benchmarks/2026-12-07-m13-windows-live.md) and [2026-12-08](benchmarks/2026-12-08-m13.2-windows-live.md), [spike results](../spikes/hooks/RESULTS.md).
+Not run: a Windows host without the Visual C++ runtime, a Linux host outside WSL, Linux aarch64, spike H10 (interruption), and spike H7 and H12 on Linux. A missing `logscope` leaves the session usable on both systems: the server is reported failed and the hooks block nothing. Results: live reports of [2026-12-07](benchmarks/2026-12-07-m13-windows-live.md), [2026-12-08 Windows](benchmarks/2026-12-08-m13.2-windows-live.md) and [2026-12-08 Linux](benchmarks/2026-12-08-m13.2-linux-live.md), [spike results](../spikes/hooks/RESULTS.md).
 
 ## Validation procedure
 
@@ -61,7 +62,7 @@ These hold for LogScope's side of each exchange, on Linux and Windows in CI:
 
 Not covered without the host:
 
-- what Claude Code does when `logscope` is missing from `PATH`: a non-blocking error, confirmed live on 2.1.335 (Windows);
+- what Claude Code does when `logscope` is missing from `PATH`: a non-blocking error, confirmed live on 2.1.335 (Windows) and 2.1.339 (Linux);
 - whether it applies `updatedInput` and `updatedToolOutput` as documented: confirmed live on 2.1.335 (Windows);
 - managed settings, which `wrap` cannot read: do not enable it under them.
 

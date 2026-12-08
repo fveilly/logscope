@@ -227,7 +227,7 @@ until it exits or is stopped, and a stop reaches its descendants. The job id pri
 first stderr line is a session id: `logscope live status|mark|stop|snapshot ID`, or `adb_live`
 when it is enabled. The transparent hook never wraps background calls.
 
-## Transparent capture (opt-in, validated live on Windows only)
+## Transparent capture (opt-in, validated live on Windows and Linux)
 
 The plugin declares three Bash hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, 10 s
 timeout); `PostToolUse` also matches the PowerShell tool, for `observe` only (PowerShell

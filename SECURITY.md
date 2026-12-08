@@ -54,12 +54,12 @@ These apply to messages, decoded attributes and payload fields of every supporte
 
 | Mode | Status in the alpha |
 |---|---|
-| MCP server and Skill on files and captures | tested in CI on Linux and Windows x86_64; validated live with Claude Code on Windows only |
+| MCP server and Skill on files and captures | tested in CI on Linux and Windows x86_64; validated live with Claude Code on Windows and on Linux (WSL 2) |
 | `logscope run` and the CLI | tested in CI on Linux and Windows x86_64 |
-| Hooks, `observe` and `wrap` (opt-in) | validated live on Windows only (Claude Code 2.1.335); not under managed settings, which `wrap` cannot read |
+| Hooks, `observe` and `wrap` (opt-in) | validated live on Windows (Claude Code 2.1.335) and on Linux under WSL 2 (2.1.339); not under managed settings, which `wrap` cannot read |
 | Live Android sessions (opt-in) | tested against a simulated `adb`; no run on a real device is recorded |
 | Live SSH sources (opt-in) | **not validated**: tested against a simulated `ssh` only, never against a real host |
-| Claude Code on Linux | **not validated** live |
+| Claude Code on Linux | validated live under WSL 2 (x86_64) only, one run per step |
 | Linux aarch64 | **not validated**: the release archive passes its smoke test on an Arm runner; the test suite does not run on aarch64 |
 | macOS | **not supported**: not built or tested |
 

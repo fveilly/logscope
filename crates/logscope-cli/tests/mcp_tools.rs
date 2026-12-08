@@ -760,7 +760,46 @@ fn tight_call_budget_paginates_without_skipping() {
     }
     assert_eq!(all.len(), 200);
     assert_eq!(unique(all), 200);
+    // Already sent: five short references.
+    let (again, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "limit": 5}),
+    );
+    assert_eq!(again["stats"]["already_seen"], 5);
     assert!(server.close().success());
+
+    // M13.3: the ledger tells first pages from follow-ups and new evidence from repeats.
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_logscope"))
+        .args(["stats", "--json"])
+        .current_dir(&project)
+        .env("CLAUDE_PROJECT_DIR", &project)
+        .env("LOGSCOPE_HOME", &home)
+        .env(
+            "LOGSCOPE_CONFIG",
+            std::env::temp_dir().join("logscope-test-no-config.toml"),
+        )
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let stats: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(stats["actual_model_usage"], Value::Null);
+    let search = stats["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["tool"] == "search_events")
+        .unwrap();
+    let calls = search["calls"].as_u64().unwrap();
+    assert!(calls > 3, "{search}");
+    assert_eq!(search["follow_up_calls"].as_u64().unwrap(), calls - 2);
+    assert_eq!(search["items"], 205, "{search}");
+    assert_eq!(search["new_refs"], 200, "{search}");
+    assert_eq!(search["repeated_refs"], 5, "{search}");
+    assert!(search["cut"].as_u64().unwrap() > 0, "{search}");
+    assert!(search["follow_up_bytes"].as_u64().unwrap() < search["bytes"].as_u64().unwrap());
+    let investigation = &stats["investigations"][0];
+    assert_eq!(investigation["investigation_id"], inv.as_str());
+    assert_eq!(investigation["calls"].as_u64().unwrap(), calls + 1);
 }
 
 #[test]

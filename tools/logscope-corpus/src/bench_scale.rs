@@ -17,14 +17,14 @@ use std::sync::{Arc, Barrier};
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail};
-use logscope_core::engine::query::QuerySpec;
+use logscope_core::engine::query::{ComponentFilter, QuerySpec};
 use logscope_core::engine::rank::{RankSpec, rank};
 use logscope_core::engine::raw::RawReader;
 use logscope_core::engine::{OpenOptions, open_index, search};
 use logscope_core::formats::FormatRegistry;
 use logscope_core::profiles::ProfileSet;
 use logscope_core::store::persist::IndexCache;
-use logscope_model::CancelToken;
+use logscope_model::{CancelToken, Severity};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -82,6 +82,9 @@ pub struct Phases {
     pub raw_pass_ms: u64,
     /// Median of the runs, per ranking query.
     pub rank_ms: Vec<(String, u64)>,
+    /// Median of the runs, per search of `docs/benchmarks/scripts/tool-compare.ps1` (a page of
+    /// 30 events, with the total count): the query time of a session whose source is open.
+    pub search_ms: Vec<(String, u64)>,
 }
 
 #[derive(Debug, Serialize)]
@@ -202,6 +205,44 @@ fn phases(file: &Path, cache: &Path, repeats: usize) -> Result<(Phases, Option<S
             .collect::<logscope_model::Result<Vec<u64>>>()?;
         rank_ms.push((name.to_owned(), median(runs)));
     }
+    let searches = [
+        (
+            "literal",
+            QuerySpec {
+                terms: vec!["Request completed".into()],
+                ..QuerySpec::default()
+            },
+        ),
+        (
+            "component",
+            QuerySpec {
+                components: ComponentFilter {
+                    include: vec!["bt_hci".into()],
+                    exclude: Vec::new(),
+                },
+                severity_min: Some(Severity::Error),
+                ..QuerySpec::default()
+            },
+        ),
+        (
+            "nomatch",
+            QuerySpec {
+                terms: vec!["freeze".into(), "stall".into(), "buffering".into()],
+                ..QuerySpec::default()
+            },
+        ),
+    ];
+    let mut search_ms = Vec::new();
+    for (name, spec) in searches {
+        let spec = QuerySpec { limit: 30, ..spec };
+        let runs = (0..repeats)
+            .map(|_| {
+                let started = Instant::now();
+                search(&opened.snapshot, index, &spec, &cancel).map(|_| ms(started))
+            })
+            .collect::<logscope_model::Result<Vec<u64>>>()?;
+        search_ms.push((name.to_owned(), median(runs)));
+    }
     Ok((
         Phases {
             events: index.len(),
@@ -215,6 +256,7 @@ fn phases(file: &Path, cache: &Path, repeats: usize) -> Result<(Phases, Option<S
             columns_pass_ms,
             raw_pass_ms,
             rank_ms,
+            search_ms,
         },
         anchor,
     ))

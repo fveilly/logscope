@@ -4,10 +4,10 @@ use logscope_model::{Error, Result};
 use rusqlite::{Connection, TransactionBehavior};
 
 /// Most recent schema version known to this binary.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// Migrations: element `i` moves the schema from version `i` to `i + 1`.
-const MIGRATIONS: &[&str] = &[
+pub(crate) const MIGRATIONS: &[&str] = &[
     // 0 -> 1
     "
     CREATE TABLE investigations (
@@ -63,6 +63,17 @@ const MIGRATIONS: &[&str] = &[
         created_at_ms INTEGER NOT NULL,
         PRIMARY KEY (host_session_id, capture_id)
     );
+    ",
+    // 1 -> 2: what each call delivered (spec section 9.4). Rows recorded before keep zeros
+    // and an empty tool.
+    "
+    ALTER TABLE budget_ledger ADD COLUMN tool TEXT NOT NULL DEFAULT '';
+    ALTER TABLE budget_ledger ADD COLUMN elapsed_ms INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_ms >= 0);
+    ALTER TABLE budget_ledger ADD COLUMN follow_up INTEGER NOT NULL DEFAULT 0 CHECK (follow_up IN (0, 1));
+    ALTER TABLE budget_ledger ADD COLUMN items INTEGER NOT NULL DEFAULT 0 CHECK (items >= 0);
+    ALTER TABLE budget_ledger ADD COLUMN cut INTEGER NOT NULL DEFAULT 0 CHECK (cut >= 0);
+    ALTER TABLE budget_ledger ADD COLUMN new_refs INTEGER NOT NULL DEFAULT 0 CHECK (new_refs >= 0);
+    ALTER TABLE budget_ledger ADD COLUMN repeated_refs INTEGER NOT NULL DEFAULT 0 CHECK (repeated_refs >= 0);
     ",
 ];
 

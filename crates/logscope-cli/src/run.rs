@@ -35,7 +35,9 @@ use logscope_model::process::{
 };
 use logscope_model::{CancelToken, CaptureId, Error, InvestigationId, Result};
 use logscope_process::{EXIT_WRAPPER, RunOptions, RunResult, StreamResult, now_unix_ms};
-use logscope_registry::{Registry, default_state_dir, ensure_private_dir};
+use logscope_registry::{
+    CallMetrics, LedgerCounts, Registry, default_state_dir, ensure_private_dir,
+};
 use serde_json::{Map, Value, json};
 
 use crate::analysis::{OUTPUT_SCHEMA_VERSION, parse_duration_ms};
@@ -227,7 +229,24 @@ impl Totals {
     }
 }
 
-const STATS_NOTE: &str = "estimated tokens use the conservative estimator (bytes / 3); the change compares with printing the whole output (raw gain), not with a realistic baseline such as grep or head (spec section 15.2.1); purged captures are not counted";
+const STATS_NOTE: &str = "estimated tokens use the conservative estimator (bytes / 3); the change compares with printing the whole output (raw gain), not with a realistic baseline such as grep or head (spec section 15.2.1); purged captures are not counted; investigation figures are what LogScope rendered, never the model's actual input, cache or output tokens, which only the client reports";
+
+/// Delivery figures of a group of ledger rows (spec section 9.4).
+fn delivery(c: &LedgerCounts) -> String {
+    format!(
+        "{} call(s) ({} follow-up page(s), {} bytes), {} bytes delivered (~{} tokens), {} ms; {} item(s) shown, {} cut for budget; evidence {} new, {} sent again",
+        c.calls,
+        c.follow_up_calls,
+        c.follow_up_bytes,
+        c.bytes,
+        c.estimated_tokens,
+        c.elapsed_ms,
+        c.items,
+        c.cut,
+        c.new_refs,
+        c.repeated_refs
+    )
+}
 
 /// `logscope stats`: what the wrapper and the hooks captured and printed for the project, and
 /// what its investigations delivered (budget ledger). Local only.
@@ -262,6 +281,7 @@ pub fn run_stats(args: &StatsArgs) -> Result<Page> {
     }
     programs.sort_by_key(|p| std::cmp::Reverse(p.1.captured_bytes));
     let ledger = registry.ledger_totals(&project_key, since_ms)?;
+    let tools = registry.ledger_by_tool(&project_key, since_ms)?;
 
     if args.json {
         let mut e = Map::new();
@@ -270,6 +290,8 @@ pub fn run_stats(args: &StatsArgs) -> Result<Page> {
         e.insert("since_unix_ms".into(), json!(since_ms));
         e.insert("captures".into(), total.json());
         e.insert("investigations".into(), json!(ledger));
+        e.insert("tools".into(), json!(tools));
+        e.insert("actual_model_usage".into(), Value::Null);
         e.insert("note".into(), json!(STATS_NOTE));
         let items: Vec<Value> = programs
             .iter()
@@ -312,10 +334,19 @@ pub fn run_stats(args: &StatsArgs) -> Result<Page> {
             )
         })
         .collect();
+    lines.extend(tools.iter().map(|t| {
+        let tool = if t.tool.is_empty() {
+            "unrecorded"
+        } else {
+            &t.tool
+        };
+        format!("tool {tool}: {}", delivery(&t.counts))
+    }));
     lines.extend(ledger.iter().map(|l| {
         format!(
-            "investigation {}: {} call(s), {} bytes delivered (~{} tokens)",
-            l.investigation_id, l.calls, l.bytes, l.estimated_tokens
+            "investigation {}: {}",
+            l.investigation_id,
+            delivery(&l.counts)
         )
     }));
     Ok(text_page(
@@ -1045,9 +1076,18 @@ fn finish(
     // The preview is debited from the investigation it was attached to.
     if attached && let Some(inv) = &p.investigation {
         let call = format!("run-{}", p.capture_id);
-        let _ = p
-            .registry
-            .debit_budget(inv, &call, page.estimated_tokens, page.text.len() as u64);
+        let metrics = CallMetrics {
+            tool: "run".into(),
+            items: 1,
+            ..CallMetrics::default()
+        };
+        let _ = p.registry.debit_call(
+            inv,
+            &call,
+            page.estimated_tokens,
+            page.text.len() as u64,
+            &metrics,
+        );
     }
     (page, full)
 }

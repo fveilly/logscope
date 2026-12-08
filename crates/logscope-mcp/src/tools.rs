@@ -32,7 +32,7 @@ use logscope_core::render::{
 use logscope_model::{CancelToken, Error, EventRef, InvestigationId, Result, Severity};
 use logscope_process::adb;
 use logscope_process::live::{self, LiveOptions, LiveSource};
-use logscope_registry::{BudgetLevel, BudgetState, NewInvestigation};
+use logscope_registry::{BudgetLevel, BudgetState, CallMetrics, NewInvestigation};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -628,6 +628,9 @@ struct Call {
     limits: Limits,
     query_id: String,
     warnings: Vec<String>,
+    call_id: String,
+    started: Instant,
+    follow_up: bool,
 }
 
 fn call_id() -> String {
@@ -649,6 +652,7 @@ impl Call {
         tool: &'static str,
         investigation: &InvestigationId,
         max_tokens: Option<u64>,
+        started: Instant,
     ) -> Result<Self> {
         let before = state.with_registry(|r| r.budget(investigation))?;
         let mut tokens = max_tokens
@@ -670,7 +674,16 @@ impl Call {
             limits: Limits::resolve(None, Some(tokens)),
             before,
             warnings,
+            call_id: call_id(),
+            started,
+            follow_up: false,
         })
+    }
+
+    /// Marks a call that continues a previous one.
+    fn paged(mut self, cursor: Option<&str>) -> Self {
+        self.follow_up = cursor.is_some();
+        self
     }
 
     fn envelope(&self) -> Map<String, Value> {
@@ -692,14 +705,28 @@ impl Call {
     /// Debits what is returned and completes the `budget` object. The debit covers the
     /// rendered page plus the reserved room, an upper bound of the final size.
     fn finish(&self, state: &ServerState, page: &Page) -> Result<String> {
+        self.finish_cut(state, page, page.omitted)
+    }
+
+    /// [`Self::finish`] for a page fitted before rendering: `cut` items of the requested
+    /// page were left out to fit the budget.
+    fn finish_cut(&self, state: &ServerState, page: &Page, cut: usize) -> Result<String> {
         let charged_bytes = page.text.len() + BUDGET_RESERVE;
         let charged = estimate_tokens_for_len(charged_bytes);
+        let metrics = CallMetrics {
+            tool: self.tool.to_owned(),
+            elapsed_ms: u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX),
+            follow_up: self.follow_up,
+            items: page.included as u64,
+            cut: cut as u64,
+        };
         let after = state.with_registry(|r| {
-            r.debit_budget(
+            r.debit_call(
                 &self.investigation,
-                &call_id(),
+                &self.call_id,
                 charged,
                 charged_bytes as u64,
+                &metrics,
             )
         })?;
         let mut envelope: Map<String, Value> = serde_json::from_str(&page.text)
@@ -727,6 +754,26 @@ impl Call {
         }
         serde_json::to_string(&envelope).map_err(|e| Error::Internal(e.to_string()))
     }
+
+    /// Marks the references sent in full as seen, and records in the ledger how many were
+    /// new to the investigation and how many were sent again (in full or as `short` rows).
+    fn delivered(&self, state: &ServerState, sent: &[String], short: usize) -> Result<()> {
+        state.with_registry(|r| {
+            let added = r.mark_seen(&self.investigation, sent, &self.query_id)?;
+            r.record_refs(
+                &self.investigation,
+                &self.call_id,
+                added as u64,
+                (sent.len() - added + short) as u64,
+            )
+        })
+    }
+}
+
+/// A row already sent, shown as `[offset, "=<query>"]`.
+fn is_short_ref(item: &Value) -> bool {
+    item.as_array()
+        .is_some_and(|r| r.len() == 2 && r[1].as_str().is_some_and(|s| s.starts_with('=')))
 }
 
 /// JSON body of a failed call. Messages never contain raw log lines; they are redacted and
@@ -841,6 +888,7 @@ pub fn open_investigation(
     params: OpenParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     if params.sources.len() > MAX_SOURCES {
         return Err(Error::InvalidQuery(format!(
             "at most {MAX_SOURCES} sources per call"
@@ -950,6 +998,7 @@ pub fn open_investigation(
         "open_investigation",
         &investigation,
         params.max_tokens,
+        started,
     )?;
     warnings.extend(call.warnings.iter().cloned());
     warnings.extend(state.profiles.warnings.iter().cloned());
@@ -1043,10 +1092,18 @@ pub fn search_events(
     params: SearchParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     let spec = params.to_spec()?;
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
     let source = pick_source(&session, params.source.as_deref(), params.around.as_deref())?;
-    let call = Call::begin(state, "search_events", &session.id, params.max_tokens)?;
+    let call = Call::begin(
+        state,
+        "search_events",
+        &session.id,
+        params.max_tokens,
+        started,
+    )?
+    .paged(spec.cursor.as_deref());
     warnings.extend(call.warnings.iter().cloned());
     let opened = &source.opened;
     let outcome = search(&opened.snapshot, &opened.index, &spec, cancel)?;
@@ -1117,11 +1174,18 @@ pub fn search_events(
         e.insert("redactions".into(), json!(redactions.0));
         call.page(e, items)
     };
+    let short_rows: Vec<bool> = items.iter().map(is_short_ref).collect();
     let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
     let (page, _) = fit_search_page(&outcome, spec.cursor.as_deref(), items, cap, render);
-    let text = call.finish(state, &page)?;
+    let cut = short_rows.len().saturating_sub(page.included);
+    let text = call.finish_cut(state, &page, cut)?;
+    let short = short_rows
+        .iter()
+        .take(page.included)
+        .filter(|s| **s)
+        .count();
     let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
-    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    call.delivered(state, &sent, short)?;
     Ok(text)
 }
 
@@ -1132,13 +1196,20 @@ pub fn rank_components(
     params: RankParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
     let source = pick_source(
         &session,
         params.source.as_deref(),
         params.anchors.first().map(String::as_str),
     )?;
-    let call = Call::begin(state, "rank_components", &session.id, params.max_tokens)?;
+    let call = Call::begin(
+        state,
+        "rank_components",
+        &session.id,
+        params.max_tokens,
+        started,
+    )?;
     warnings.extend(call.warnings.iter().cloned());
     let spec = RankSpec {
         terms: params.terms.clone(),
@@ -1227,6 +1298,7 @@ fn merged_timeline(
     params: TimelineParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     use logscope_core::engine::merge::{MergeSource, MergeSpec, merge};
     use logscope_core::engine::timeline::{DEFAULT_AFTER_MS, DEFAULT_BEFORE_MS};
     use logscope_core::engine::views::fit_page;
@@ -1236,7 +1308,8 @@ fn merged_timeline(
         .iter()
         .map(|label| pick_source(&session, Some(label), None))
         .collect::<Result<Vec<_>>>()?;
-    let call = Call::begin(state, "timeline", &session.id, params.max_tokens)?;
+    let call = Call::begin(state, "timeline", &session.id, params.max_tokens, started)?
+        .paged(params.cursor.as_deref());
     warnings.extend(call.warnings.iter().cloned());
     let find = |id: &str| -> Result<(usize, usize)> {
         let reference: EventRef = id.parse()?;
@@ -1429,6 +1502,7 @@ fn merged_timeline(
         .iter()
         .filter_map(|i| i["id"].as_str().map(str::to_owned))
         .collect();
+    let offered = items.len();
     let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
     let (page, _) = fit_page(
         next,
@@ -1439,9 +1513,9 @@ fn merged_timeline(
         cap,
         render,
     );
-    let text = call.finish(state, &page)?;
+    let text = call.finish_cut(state, &page, offered.saturating_sub(page.included))?;
     let sent: Vec<String> = ids.into_iter().take(page.included).collect();
-    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    call.delivered(state, &sent, 0)?;
     Ok(text)
 }
 
@@ -1450,6 +1524,7 @@ pub fn timeline_events(
     params: TimelineParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     use logscope_core::engine::timeline::{
         DEFAULT_AFTER_EVENTS, DEFAULT_AFTER_MS, DEFAULT_BEFORE_EVENTS, DEFAULT_BEFORE_MS,
         DEFAULT_MAX_GAP_MS, TimelineAxis, TimelineMode, TimelineSpec, timeline,
@@ -1479,7 +1554,8 @@ pub fn timeline_events(
         params.source.as_deref(),
         params.anchors.first().map(String::as_str),
     )?;
-    let call = Call::begin(state, "timeline", &session.id, params.max_tokens)?;
+    let call = Call::begin(state, "timeline", &session.id, params.max_tokens, started)?
+        .paged(params.cursor.as_deref());
     warnings.extend(call.warnings.iter().cloned());
     let mode = match params.mode.unwrap_or_default() {
         ModeParam::Raw => TimelineMode::Raw,
@@ -1630,16 +1706,24 @@ pub fn timeline_events(
         e.insert("redactions".into(), json!(redactions.0));
         call.page(e, items)
     };
+    let short_rows: Vec<bool> = items.iter().map(is_short_ref).collect();
     let cap = call.limits.byte_cap().saturating_sub(BUDGET_RESERVE);
     let (page, _, _, skipped) = fit_timeline_page(&tl, spec.cursor.as_deref(), items, cap, render);
-    let text = call.finish(state, &page)?;
+    let cut = short_rows.len().saturating_sub(page.included);
+    let text = call.finish_cut(state, &page, cut)?;
+    let short = short_rows
+        .iter()
+        .skip(skipped)
+        .take(page.included)
+        .filter(|s| **s)
+        .count();
     let sent: Vec<String> = fresh
         .into_iter()
         .skip(skipped)
         .take(page.included)
         .flatten()
         .collect();
-    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    call.delivered(state, &sent, short)?;
     Ok(text)
 }
 
@@ -1667,6 +1751,7 @@ fn list_start(cursor: Option<&str>, key: &str) -> Result<usize> {
 }
 
 pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken) -> Result<String> {
+    let started = Instant::now();
     use logscope_core::engine::activity::{DEFAULT_BUCKETS, Frame, activity, anomalies, sparkline};
     use logscope_core::engine::patterns::{PatternOrder, PatternsSpec, patterns, patterns_cursor};
     use logscope_core::engine::views::{fit_page, search_item, timeline_row};
@@ -1678,7 +1763,8 @@ pub fn inspect(state: &ServerState, params: InspectParams, cancel: &CancelToken)
         )))
     };
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
-    let call = Call::begin(state, "inspect", &session.id, params.max_tokens)?;
+    let call = Call::begin(state, "inspect", &session.id, params.max_tokens, started)?
+        .paged(params.cursor.as_deref());
     warnings.extend(call.warnings.iter().cloned());
     let mut redactions = Redactions::default();
     let mut e = call.envelope();
@@ -2417,6 +2503,7 @@ pub fn close_investigation(
     params: CloseParams,
     _cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     let id: InvestigationId = params.investigation_id.parse()?;
     let investigation = state.with_registry(|r| r.investigation(&id))?;
     if investigation.project_root != state.config.project_key() {
@@ -2424,7 +2511,7 @@ pub fn close_investigation(
             "investigation {id} belongs to another project"
         )));
     }
-    let call = Call::begin(state, "close_investigation", &id, None)?;
+    let call = Call::begin(state, "close_investigation", &id, None, started)?;
     state.with_registry(|r| r.set_investigation_status(&id, "closed"))?;
     state.forget(&id);
     let mut e = call.envelope();
@@ -2448,10 +2535,17 @@ pub fn manage_captures(
     params: CapturesParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     use crate::captures::{attach_streams, summary};
     use logscope_model::CaptureId;
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
-    let call = Call::begin(state, "manage_captures", &session.id, params.max_tokens)?;
+    let call = Call::begin(
+        state,
+        "manage_captures",
+        &session.id,
+        params.max_tokens,
+        started,
+    )?;
     warnings.extend(call.warnings.iter().cloned());
     let project = state.config.project_key();
     let ids = || -> Result<Vec<CaptureId>> {
@@ -2732,6 +2826,7 @@ pub fn adb_live(
     params: AdbLiveParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     let adb = &logscope_core::config::current().adb;
     if !adb.mcp_tool {
         return Err(Error::PermissionDenied(
@@ -2739,7 +2834,7 @@ pub fn adb_live(
         ));
     }
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
-    let call = Call::begin(state, "adb_live", &session.id, params.max_tokens)?;
+    let call = Call::begin(state, "adb_live", &session.id, params.max_tokens, started)?;
     warnings.extend(call.warnings.iter().cloned());
     // The program comes from the user configuration only, never from the client.
     let program = adb
@@ -2836,6 +2931,7 @@ pub fn source_live(
     params: SourceLiveParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     let config = logscope_core::config::current();
     let live_config = &config.live;
     if !live_config.mcp_tool {
@@ -2844,7 +2940,13 @@ pub fn source_live(
         ));
     }
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
-    let call = Call::begin(state, "source_live", &session.id, params.max_tokens)?;
+    let call = Call::begin(
+        state,
+        "source_live",
+        &session.id,
+        params.max_tokens,
+        started,
+    )?;
     warnings.extend(call.warnings.iter().cloned());
     let state_dir = &state.config.state_dir;
     let mut redactions = Redactions::default();
@@ -2968,13 +3070,20 @@ pub fn read_evidence(
     params: EvidenceParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let started = Instant::now();
     if params.events.is_empty() || params.events.len() > MAX_EVIDENCE_REFS {
         return Err(Error::InvalidQuery(format!(
             "give 1 to {MAX_EVIDENCE_REFS} event ids"
         )));
     }
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
-    let call = Call::begin(state, "read_evidence", &session.id, params.max_tokens)?;
+    let call = Call::begin(
+        state,
+        "read_evidence",
+        &session.id,
+        params.max_tokens,
+        started,
+    )?;
     warnings.extend(call.warnings.iter().cloned());
     let context = params.context_lines.unwrap_or(3).min(MAX_CONTEXT_LINES);
     let mut redactions = Redactions::default();
@@ -3037,6 +3146,6 @@ pub fn read_evidence(
     let page = call.page(e, items);
     let text = call.finish(state, &page)?;
     let sent: Vec<String> = fresh.into_iter().take(page.included).flatten().collect();
-    state.with_registry(|r| r.mark_seen(&session.id, &sent, &call.query_id))?;
+    call.delivered(state, &sent, 0)?;
     Ok(text)
 }

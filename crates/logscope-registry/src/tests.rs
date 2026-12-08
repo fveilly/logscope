@@ -345,10 +345,99 @@ fn captures_since_and_ledger_totals_stay_in_the_project() {
         totals,
         vec![LedgerTotal {
             investigation_id: inv.id,
-            calls: 2,
-            estimated_tokens: 15,
-            bytes: 60,
+            counts: LedgerCounts {
+                calls: 2,
+                estimated_tokens: 15,
+                bytes: 60,
+                ..LedgerCounts::default()
+            },
         }]
     );
     assert!(registry.ledger_totals("/p", i64::MAX).unwrap().is_empty());
+}
+
+#[test]
+fn ledger_records_what_each_call_delivered() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", None);
+    let search = |follow_up, items, cut| CallMetrics {
+        tool: "search_events".into(),
+        elapsed_ms: 12,
+        follow_up,
+        items,
+        cut,
+    };
+    registry
+        .debit_call(&inv.id, "c1", 100, 300, &search(false, 20, 5))
+        .unwrap();
+    registry.record_refs(&inv.id, "c1", 20, 0).unwrap();
+    registry
+        .debit_call(&inv.id, "c2", 40, 120, &search(true, 5, 0))
+        .unwrap();
+    registry.record_refs(&inv.id, "c2", 3, 2).unwrap();
+    let read = CallMetrics {
+        tool: "read_evidence".into(),
+        elapsed_ms: 3,
+        items: 2,
+        ..CallMetrics::default()
+    };
+    registry.debit_call(&inv.id, "c3", 30, 90, &read).unwrap();
+    registry.record_refs(&inv.id, "c3", 0, 2).unwrap();
+    // A replayed call id is neither debited nor recorded twice.
+    registry.debit_call(&inv.id, "c3", 30, 90, &read).unwrap();
+
+    let tools = registry.ledger_by_tool("/p", 0).unwrap();
+    assert_eq!(tools.len(), 2);
+    let search = tools.iter().find(|t| t.tool == "search_events").unwrap();
+    assert_eq!(
+        search.counts,
+        LedgerCounts {
+            calls: 2,
+            follow_up_calls: 1,
+            estimated_tokens: 140,
+            bytes: 420,
+            follow_up_bytes: 120,
+            elapsed_ms: 24,
+            items: 25,
+            cut: 5,
+            new_refs: 23,
+            repeated_refs: 2,
+        }
+    );
+    let total = &registry.ledger_totals("/p", 0).unwrap()[0].counts;
+    assert_eq!((total.calls, total.bytes, total.repeated_refs), (3, 510, 4));
+    assert!(registry.ledger_by_tool("/q", 0).unwrap().is_empty());
+}
+
+#[test]
+fn version_1_ledger_rows_migrate_with_empty_metrics() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(REGISTRY_FILE);
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(schema::MIGRATIONS[0]).unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        conn.execute_batch(
+            "INSERT INTO investigations (id, project_root, created_at_ms, status, soft_budget_tokens)
+             VALUES ('inv_00000000000000000000000000', '/p', 0, 'open', 1000);
+             INSERT INTO budget_ledger (investigation_id, call_id, estimated_tokens, bytes, created_at_ms)
+             VALUES ('inv_00000000000000000000000000', 'old', 50, 150, 1);",
+        )
+        .unwrap();
+    }
+    let registry = Registry::open(&path).unwrap();
+    assert_eq!(registry.schema_version().unwrap(), SCHEMA_VERSION);
+    let tools = registry.ledger_by_tool("/p", 0).unwrap();
+    assert_eq!(
+        tools,
+        vec![ToolTotal {
+            tool: String::new(),
+            counts: LedgerCounts {
+                calls: 1,
+                estimated_tokens: 50,
+                bytes: 150,
+                ..LedgerCounts::default()
+            },
+        }]
+    );
 }

@@ -98,6 +98,8 @@ logscope captures purge --older-than 7d
 logscope cache status                          # index cache size, quota, retention
 logscope cache purge --older-than 30d          # index files are rebuilt on demand
 logscope stats --since 7d                      # bytes captured, printed and delivered (estimates)
+                                               # per tool and investigation: follow-up pages, cut
+                                               # items, new and repeated evidence, elapsed time
 
 # Claude Code hook handler (reads the event on stdin), a dry run, and the rules for wrap mode.
 logscope hook pre-tool-use < event.json

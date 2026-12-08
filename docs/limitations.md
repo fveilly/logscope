@@ -29,4 +29,5 @@ LogScope 0.1.0 is an alpha. It is not production-ready, it does not meet its own
 - **Estimated tokens:** budgets and most reports count estimated tokens from bytes. The estimator is not calibrated against a real tokenizer; only the live runs report the client's own token counts.
 - **The grep baseline** runs naive queries derived from the question's wording. Its 30,000-character window approximates Claude Code's Bash output limit; it is not a measurement of the client.
 - **LogChunks keywords** are the labeller's own search terms, which favour the search-first strategies over an agent's usual first query.
+- **Text search speed:** ripgrep searches text faster than LogScope, even with LogScope's index built and the source open: 3.7 s against 6.8 s for a literal on 10 GiB. LogScope's index speeds up component, severity and time filters, not text terms ([report](benchmarks/2026-12-08-m13.3-tools.md)).
 - **Concurrent investigations:** with 2 to 8 MCP servers ranking at once, each call at 1 GiB takes 1.5 to 1.6 times as long as alone. The cause has not been established ([report](benchmarks/2026-12-08-m13.1-ranking-scale.md)).

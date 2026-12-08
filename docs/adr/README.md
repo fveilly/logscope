@@ -80,6 +80,8 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0074](0074-static-c-runtime-and-release-smoke-test.md) | Static C runtime on Windows and a release smoke test (M13.2) | Accepted |
 | [0075](0075-redaction-coverage-and-alpha-privacy-scope.md) | Redaction coverage and alpha privacy scope (M13.2) | Accepted |
 | [0076](0076-first-divergence-and-range-margin.md) | First divergence, landmark alignment and a range margin in comparisons (M13.1) | Accepted |
+| [0077](0077-comparison-with-ripgrep-and-grep.md) | Comparison with ripgrep and grep on the same files (M13.3) | Accepted |
+| [0078](0078-investigation-delivery-metrics-in-the-ledger.md) | Investigation delivery metrics in the budget ledger (M13.3) | Accepted |
 
 ## Template
 

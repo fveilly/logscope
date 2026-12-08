@@ -175,13 +175,51 @@ pub struct CaptureRecord {
     pub created_at_ms: i64,
 }
 
+/// What one call delivered, recorded with its debit (spec section 9.4). Estimates of what
+/// LogScope rendered, never the model's actual usage.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CallMetrics {
+    pub tool: String,
+    pub elapsed_ms: u64,
+    /// The call continued a previous one (a cursor).
+    pub follow_up: bool,
+    /// Items shown.
+    pub items: u64,
+    /// Items of the requested page left out to fit the output budget.
+    pub cut: u64,
+}
+
+/// Sums of ledger rows. `new_refs` counts evidence references sent for the first time in
+/// the investigation, `repeated_refs` those sent before (short references or read again).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct LedgerCounts {
+    pub calls: u64,
+    pub follow_up_calls: u64,
+    pub estimated_tokens: u64,
+    pub bytes: u64,
+    pub follow_up_bytes: u64,
+    pub elapsed_ms: u64,
+    pub items: u64,
+    pub cut: u64,
+    pub new_refs: u64,
+    pub repeated_refs: u64,
+}
+
 /// Budget debits of one investigation over a period.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LedgerTotal {
     pub investigation_id: InvestigationId,
-    pub calls: u64,
-    pub estimated_tokens: u64,
-    pub bytes: u64,
+    #[serde(flatten)]
+    pub counts: LedgerCounts,
+}
+
+/// Budget debits of one tool over a period, all investigations of a project together.
+/// Calls recorded before schema 2 have an empty tool.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ToolTotal {
+    pub tool: String,
+    #[serde(flatten)]
+    pub counts: LedgerCounts,
 }
 
 /// Connection to the registry. One instance per process; opening several instances on the
@@ -574,35 +612,65 @@ impl Registry {
     /// Budget debits of the project's investigations recorded at or after `since_ms`, per
     /// investigation (most recent investigation first).
     pub fn ledger_totals(&self, project_root: &str, since_ms: i64) -> Result<Vec<LedgerTotal>> {
+        self.ledger_groups("l.investigation_id", project_root, since_ms)?
+            .into_iter()
+            .map(|(id, counts)| {
+                Ok(LedgerTotal {
+                    investigation_id: id.parse()?,
+                    counts,
+                })
+            })
+            .collect()
+    }
+
+    /// The same debits per tool (most recent tool first).
+    pub fn ledger_by_tool(&self, project_root: &str, since_ms: i64) -> Result<Vec<ToolTotal>> {
+        Ok(self
+            .ledger_groups("l.tool", project_root, since_ms)?
+            .into_iter()
+            .map(|(tool, counts)| ToolTotal { tool, counts })
+            .collect())
+    }
+
+    /// `column` is one of the two constant group keys above, never user input.
+    fn ledger_groups(
+        &self,
+        column: &str,
+        project_root: &str,
+        since_ms: i64,
+    ) -> Result<Vec<(String, LedgerCounts)>> {
         let mut stmt = self
             .conn
-            .prepare(
-                "SELECT l.investigation_id, COUNT(*), SUM(l.estimated_tokens), SUM(l.bytes)
+            .prepare(&format!(
+                "SELECT {column}, COUNT(*), SUM(l.follow_up), SUM(l.estimated_tokens), SUM(l.bytes),
+                        SUM(l.bytes * l.follow_up), SUM(l.elapsed_ms), SUM(l.items), SUM(l.cut),
+                        SUM(l.new_refs), SUM(l.repeated_refs)
                  FROM budget_ledger l JOIN investigations i ON i.id = l.investigation_id
                  WHERE i.project_root = ?1 AND l.created_at_ms >= ?2
-                 GROUP BY l.investigation_id ORDER BY MAX(l.created_at_ms) DESC",
-            )
+                 GROUP BY {column} ORDER BY MAX(l.created_at_ms) DESC"
+            ))
             .map_err(db_err)?;
         let rows = stmt
             .query_map(params![project_root, since_ms], |row| {
+                let n = |i: usize| row.get::<_, i64>(i).map(|v| v as u64);
                 Ok((
                     row.get::<_, String>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, i64>(2)?,
-                    row.get::<_, i64>(3)?,
+                    LedgerCounts {
+                        calls: n(1)?,
+                        follow_up_calls: n(2)?,
+                        estimated_tokens: n(3)?,
+                        bytes: n(4)?,
+                        follow_up_bytes: n(5)?,
+                        elapsed_ms: n(6)?,
+                        items: n(7)?,
+                        cut: n(8)?,
+                        new_refs: n(9)?,
+                        repeated_refs: n(10)?,
+                    },
                 ))
             })
             .map_err(db_err)?;
-        rows.map(|r| {
-            let (id, calls, tokens, bytes) = r.map_err(db_err)?;
-            Ok(LedgerTotal {
-                investigation_id: id.parse()?,
-                calls: calls as u64,
-                estimated_tokens: tokens as u64,
-                bytes: bytes as u64,
-            })
-        })
-        .collect()
+        rows.map(|r| r.map_err(db_err)).collect()
     }
 
     /// Deletes a capture record (its spool files are the caller's). Returns whether it
@@ -698,6 +766,24 @@ impl Registry {
         estimated_tokens: u64,
         bytes: u64,
     ) -> Result<BudgetState> {
+        self.debit_call(
+            investigation,
+            call_id,
+            estimated_tokens,
+            bytes,
+            &CallMetrics::default(),
+        )
+    }
+
+    /// [`Self::debit_budget`] that also records what the call delivered.
+    pub fn debit_call(
+        &mut self,
+        investigation: &InvestigationId,
+        call_id: &str,
+        estimated_tokens: u64,
+        bytes: u64,
+        metrics: &CallMetrics,
+    ) -> Result<BudgetState> {
         let tokens = to_i64(estimated_tokens, "estimated tokens")?;
         let bytes = to_i64(bytes, "bytes")?;
         let tx = self
@@ -738,9 +824,21 @@ impl Registry {
                 });
             }
             tx.execute(
-                "INSERT INTO budget_ledger (investigation_id, call_id, estimated_tokens, bytes, created_at_ms)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![investigation.as_str(), call_id, tokens, bytes, now_ms()],
+                "INSERT INTO budget_ledger (investigation_id, call_id, estimated_tokens, bytes, created_at_ms,
+                                            tool, elapsed_ms, follow_up, items, cut)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    investigation.as_str(),
+                    call_id,
+                    tokens,
+                    bytes,
+                    now_ms(),
+                    metrics.tool,
+                    to_i64(metrics.elapsed_ms, "elapsed")?,
+                    metrics.follow_up,
+                    to_i64(metrics.items, "items")?,
+                    to_i64(metrics.cut, "cut")?,
+                ],
             )
             .map_err(db_err)?;
         }
@@ -784,6 +882,30 @@ impl Registry {
         }
         tx.commit().map_err(db_err)?;
         Ok(added)
+    }
+
+    /// Records how many evidence references a debited call sent for the first time and how
+    /// many it sent again.
+    pub fn record_refs(
+        &mut self,
+        investigation: &InvestigationId,
+        call_id: &str,
+        new_refs: u64,
+        repeated_refs: u64,
+    ) -> Result<()> {
+        self.conn
+            .execute(
+                "UPDATE budget_ledger SET new_refs = ?3, repeated_refs = ?4
+                 WHERE investigation_id = ?1 AND call_id = ?2",
+                params![
+                    investigation.as_str(),
+                    call_id,
+                    to_i64(new_refs, "references")?,
+                    to_i64(repeated_refs, "references")?
+                ],
+            )
+            .map_err(db_err)?;
+        Ok(())
     }
 
     /// Query that first transmitted the reference, if any.

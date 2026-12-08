@@ -21,6 +21,7 @@ Small, hand-written inputs for the format backends (M2). Each one is ingested by
 - `tests/`: a real `cargo test` run with a passing, an ignored and two failing tests (path replaced), a real CTest run (passed, failed, timeout, disabled; paths replaced) and its `--output-junit` report (CRLF), and a JUnit report in the Surefire style written to the schema (two suites, CDATA with `</testcase>` inside, a comment, `error` and `skipped` elements).
 - `commands/`: outputs of commands Claude typically runs (`cargo test`, `adb logcat -d`,
   FFmpeg stderr), including a capture that needs the command hint to be read as logcat.
+- `text/`: a synthetic CI log without timestamps (written for the tests, not copied from a service): leading level words (`[ERROR]`, `WARNING:root:`, `fatal:`, an `ERROR:` in colour codes) and lines that only look like one (`Error handling`, `Errors: 0`, an indented `error:`).
 - `ambiguous/`: inputs that must fall back to generic text (including a few syslog lines in
   a build log), or where one format wins despite foreign lines.
 

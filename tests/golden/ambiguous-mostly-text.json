@@ -85,7 +85,7 @@
   "fixture": "ambiguous/mostly-text.log",
   "report": {
     "backend": "text",
-    "backend_version": "2",
+    "backend_version": "3",
     "candidates": [
       {
         "id": "logcat",

@@ -3,15 +3,19 @@
 //! Each line (or segment) becomes an event. Option `header=auto` (default): a recognised
 //! line header (timestamp, then level, process id, component; see [`super::header`]) fills
 //! those fields and the message starts after it (quality `partial`); otherwise the message
-//! is the whole line and no field is invented (quality `fallback`). `header=none` disables
-//! the recognition. Option `continuation=indented`: lines starting with a space or a tab are
-//! attached to the previous event (stack traces) without changing any byte (inner line
-//! terminators are kept).
+//! is the whole line and no field is invented (quality `fallback`); a line that opens with
+//! a level word (`ERROR:`, `error: `, `[WARNING]`, `WARN `, `ERROR:root:`), after any colour
+//! codes, takes its severity, the message staying the whole line (`leading_level`).
+//! `header=none` disables the recognition. Option `continuation=indented`: lines starting
+//! with a space or a tab are attached to the previous event (stack traces) without changing
+//! any byte (inner line terminators are kept).
 
 use logscope_model::time::RolloverTracker;
-use logscope_model::{AttrValue, Error, LineRange, ParseQuality, ParsedEvent, RawSpan, Result};
+use logscope_model::{
+    AttrValue, Error, LineRange, ParseQuality, ParsedEvent, RawSpan, Result, Severity,
+};
 
-use super::header::{event_time, parse_header};
+use super::header::{event_time, parse_header, severity_word};
 use super::{DetectionResult, EventParser, EventSink, FormatBackend, ParserConfig};
 use crate::ingest::InputRecord;
 
@@ -35,7 +39,7 @@ impl FormatBackend for TextBackend {
     }
 
     fn version(&self) -> &'static str {
-        "2"
+        "3"
     }
 
     fn probe(&self, _sample: &[u8]) -> DetectionResult {
@@ -88,6 +92,71 @@ struct TextParser {
     group: Option<Group>,
 }
 
+/// Severity of a line without header that opens with a level word, after any ANSI colour
+/// codes (CI logs): `ERROR: x`, `error: x`, `Warning: x`, `[WARNING] x` (Maven),
+/// `[error] x`, `WARN x`, `ERROR:root:x` (Python logging). The word is lower case, upper
+/// case or capitalised; a bare word or one glued to `:` must be upper case. Words of a level
+/// scale that are also common English words (`fine`, `finer`, `finest`, `verbose`) are not
+/// levels here. Returns the severity and the word as written.
+pub(super) fn leading_level(line: &[u8]) -> Option<(Severity, &str)> {
+    let mut i = 0;
+    while line.get(i) == Some(&0x1b) && line.get(i + 1) == Some(&b'[') {
+        let mut j = i + 2;
+        while j < line.len() && (line[j].is_ascii_digit() || line[j] == b';') {
+            j += 1;
+        }
+        if line.get(j) != Some(&b'm') {
+            return None;
+        }
+        i = j + 1;
+    }
+    let bracket = line.get(i) == Some(&b'[');
+    let start = i + usize::from(bracket);
+    let end = start
+        + line[start.min(line.len())..]
+            .iter()
+            .take(12)
+            .take_while(|b| b.is_ascii_alphabetic())
+            .count();
+    let word = std::str::from_utf8(&line[start..end]).ok()?;
+    if word.len() < 3
+        || matches!(
+            word.to_ascii_lowercase().as_str(),
+            "fine" | "finer" | "finest" | "verbose"
+        )
+    {
+        return None;
+    }
+    let upper = word.bytes().all(|b| b.is_ascii_uppercase());
+    let lower = word.bytes().all(|b| b.is_ascii_lowercase());
+    let capitalised = word.as_bytes()[0].is_ascii_uppercase()
+        && word.bytes().skip(1).all(|b| b.is_ascii_lowercase());
+    if !(upper || lower || capitalised) {
+        return None;
+    }
+    let after = &line[end..];
+    // A space, a tab, the end of the line or a colour code (`ERROR:\x1b[0m`).
+    let spaced = |rest: &[u8]| {
+        rest.first()
+            .is_none_or(|b| matches!(b, b' ' | b'\t' | 0x1b))
+    };
+    let delimited = if bracket {
+        after.first() == Some(&b']') && (spaced(&after[1..]) || after.get(1) == Some(&b':'))
+    } else {
+        match after.first() {
+            Some(b':') => {
+                spaced(&after[1..]) || upper && after.get(1).is_some_and(u8::is_ascii_alphabetic)
+            }
+            Some(b' ' | b'\t') => upper,
+            _ => false,
+        }
+    };
+    if !delimited {
+        return None;
+    }
+    severity_word(word).map(|s| (s, word))
+}
+
 fn is_continuation(record: &InputRecord<'_>) -> bool {
     record.span.segment == 0 && matches!(record.bytes.first(), Some(b' ' | b'\t'))
 }
@@ -122,6 +191,12 @@ impl TextParser {
             event.message =
                 u32::try_from(h.message_start.min(bytes.len())).unwrap_or(0)..raw.byte_len;
             event.parse_quality = ParseQuality::Partial;
+        } else if self.header
+            && raw.segment == 0
+            && let Some((severity, word)) = leading_level(bytes)
+        {
+            event.severity = Some(severity);
+            event.native_severity = Some(word);
         }
         event.attributes = &attributes;
         out.accept(&event)
@@ -304,6 +379,65 @@ mod tests {
             &data[..data.iter().position(|b| *b == b'\n').unwrap()]
         );
         assert!(off.0[0].0.is_none() && !off.0[0].3);
+    }
+
+    #[test]
+    fn leading_level_words_set_the_severity_only() {
+        use logscope_model::Severity::{Error, Fatal, Info, Warn};
+        type Expected<'a> = Option<(Severity, &'a str)>;
+        let levels: &[(&[u8], Expected<'_>)] = &[
+            (b"ERROR: tests failed", Some((Error, "ERROR"))),
+            (b"error: linker `cc` not found", Some((Error, "error"))),
+            (b"Warning: deprecated option", Some((Warn, "Warning"))),
+            (
+                b"[WARNING] Using platform encoding",
+                Some((Warn, "WARNING")),
+            ),
+            (b"[ERROR]: compilation failure", Some((Error, "ERROR"))),
+            (b"[info] Resolving dependencies", Some((Info, "info"))),
+            (b"WARN  disk almost full", Some((Warn, "WARN"))),
+            (b"ERROR:root:connection refused", Some((Error, "ERROR"))),
+            (b"fatal: not a git repository", Some((Fatal, "fatal"))),
+            (
+                b"\x1b[31;1mERROR:\x1b[0m build failed",
+                Some((Error, "ERROR")),
+            ),
+            (b"Information: 3 files", Some((Info, "Information"))),
+            (b"error:", Some((Error, "error"))),
+            // Not a leading level word.
+            (b"Error handling enabled", None),
+            (b"error:foo", None),
+            (b"Errors: 0", None),
+            (b"ErRoR: x", None),
+            (b"Fine: all good", None),
+            (b"  error: indented", None),
+            (b"[ERROR", None),
+            (b"[INFO]x", None),
+            (b"the error: x", None),
+            (b"\x1b[31", None),
+            (b"", None),
+        ];
+        for (line, expected) in levels {
+            assert_eq!(
+                leading_level(line),
+                *expected,
+                "{}",
+                String::from_utf8_lossy(line)
+            );
+        }
+        // The message stays the whole line; the quality stays `fallback`; no time.
+        let f = fields(b"ERROR: tests failed\nplain\n", ParserConfig::default());
+        assert_eq!(f.0[0].0, Some(Error));
+        assert_eq!(f.0[0].4, b"ERROR: tests failed");
+        assert_eq!(f.0[0].5, ParseQuality::Fallback);
+        assert!(!f.0[0].3 && f.0[0].1.is_none());
+        assert_eq!(f.0[1].0, None);
+        // `header=none` keeps every field empty.
+        let off = fields(
+            b"ERROR: tests failed\n",
+            ParserConfig::default().with("header", "none"),
+        );
+        assert_eq!(off.0[0].0, None);
     }
 
     #[test]

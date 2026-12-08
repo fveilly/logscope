@@ -82,10 +82,10 @@
         5
       ],
       "message": "warning: unused import",
-      "native_severity": null,
+      "native_severity": "warning",
       "pid": null,
       "quality": "fallback",
-      "severity": null,
+      "severity": "warn",
       "tid": null,
       "time": "Unknown"
     },
@@ -165,7 +165,7 @@
   "fixture": "ambiguous/syslog-minority.log",
   "report": {
     "backend": "text",
-    "backend_version": "2",
+    "backend_version": "3",
     "candidates": [
       {
         "id": "syslog",

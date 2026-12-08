@@ -1,0 +1,297 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "dataset": {
+    "name": "LogChunks",
+    "zenodo_record": 3632351,
+    "license": "CC-BY-4.0",
+    "sha256": "fa2e3d10fc700cfe06b92b286741666a6389b46548356da9f0679c0d89be7fa8",
+    "labelled": 797,
+    "found_whole": 652,
+    "essential_lines": 11293
+  },
+  "machine": "AMD Ryzen 7 7800X3D, Windows 11 Home (build 26300)",
+  "note": "Rerun after leading level words in generic text (ADR-0072), with record-order timelines (ADR-0071).",
+  "totals": [
+    {
+      "split": "development",
+      "strategy": "same-queries-file",
+      "incidents": 468,
+      "essential_found": 1068,
+      "essential_total": 9012,
+      "hit": 343,
+      "calls": 1404,
+      "bytes": 2763487,
+      "estimated_tokens": 1033219
+    },
+    {
+      "split": "development",
+      "strategy": "same-queries",
+      "incidents": 468,
+      "essential_found": 966,
+      "essential_total": 9012,
+      "hit": 361,
+      "calls": 1404,
+      "bytes": 2807390,
+      "estimated_tokens": 1047869
+    },
+    {
+      "split": "development",
+      "strategy": "same-queries-warn",
+      "incidents": 468,
+      "essential_found": 107,
+      "essential_total": 9012,
+      "hit": 30,
+      "calls": 1404,
+      "bytes": 1415002,
+      "estimated_tokens": 584073
+    },
+    {
+      "split": "development",
+      "strategy": "same-queries-exhaustive",
+      "incidents": 468,
+      "essential_found": 2925,
+      "essential_total": 9012,
+      "hit": 393,
+      "calls": 2046,
+      "bytes": 8134991,
+      "estimated_tokens": 2873376
+    },
+    {
+      "split": "development",
+      "strategy": "symptom-window",
+      "incidents": 468,
+      "essential_found": 1395,
+      "essential_total": 9012,
+      "hit": 388,
+      "calls": 2252,
+      "bytes": 2675542,
+      "estimated_tokens": 1010013
+    },
+    {
+      "split": "development",
+      "strategy": "rank-evidence",
+      "incidents": 468,
+      "essential_found": 652,
+      "essential_total": 9012,
+      "hit": 256,
+      "calls": 1404,
+      "bytes": 2133404,
+      "estimated_tokens": 823293
+    },
+    {
+      "split": "development",
+      "strategy": "symptom-timeline",
+      "incidents": 468,
+      "essential_found": 1629,
+      "essential_total": 9012,
+      "hit": 361,
+      "calls": 2339,
+      "bytes": 4456643,
+      "estimated_tokens": 1601484
+    },
+    {
+      "split": "development",
+      "strategy": "rank-timeline",
+      "incidents": 468,
+      "essential_found": 940,
+      "essential_total": 9012,
+      "hit": 264,
+      "calls": 2333,
+      "bytes": 4237289,
+      "estimated_tokens": 1528910
+    },
+    {
+      "split": "development",
+      "strategy": "anomalies",
+      "incidents": 468,
+      "essential_found": 1,
+      "essential_total": 9012,
+      "hit": 1,
+      "calls": 936,
+      "bytes": 1111746,
+      "estimated_tokens": 445428
+    },
+    {
+      "split": "development",
+      "strategy": "symptom-related",
+      "incidents": 468,
+      "essential_found": 395,
+      "essential_total": 9012,
+      "hit": 284,
+      "calls": 1404,
+      "bytes": 1775659,
+      "estimated_tokens": 703830
+    },
+    {
+      "split": "development",
+      "strategy": "symptom-rank",
+      "incidents": 468,
+      "essential_found": 831,
+      "essential_total": 9012,
+      "hit": 361,
+      "calls": 1872,
+      "bytes": 2793061,
+      "estimated_tokens": 1080332
+    },
+    {
+      "split": "holdout",
+      "strategy": "same-queries-file",
+      "incidents": 184,
+      "essential_found": 524,
+      "essential_total": 2281,
+      "hit": 148,
+      "calls": 552,
+      "bytes": 1273067,
+      "estimated_tokens": 468401
+    },
+    {
+      "split": "holdout",
+      "strategy": "same-queries",
+      "incidents": 184,
+      "essential_found": 568,
+      "essential_total": 2281,
+      "hit": 160,
+      "calls": 552,
+      "bytes": 1263555,
+      "estimated_tokens": 465239
+    },
+    {
+      "split": "holdout",
+      "strategy": "same-queries-warn",
+      "incidents": 184,
+      "essential_found": 18,
+      "essential_total": 2281,
+      "hit": 16,
+      "calls": 552,
+      "bytes": 478599,
+      "estimated_tokens": 203734
+    },
+    {
+      "split": "holdout",
+      "strategy": "same-queries-exhaustive",
+      "incidents": 184,
+      "essential_found": 641,
+      "essential_total": 2281,
+      "hit": 164,
+      "calls": 797,
+      "bytes": 2837243,
+      "estimated_tokens": 1008815
+    },
+    {
+      "split": "holdout",
+      "strategy": "symptom-window",
+      "incidents": 184,
+      "essential_found": 557,
+      "essential_total": 2281,
+      "hit": 171,
+      "calls": 904,
+      "bytes": 1112875,
+      "estimated_tokens": 418975
+    },
+    {
+      "split": "holdout",
+      "strategy": "rank-evidence",
+      "incidents": 184,
+      "essential_found": 322,
+      "essential_total": 2281,
+      "hit": 117,
+      "calls": 552,
+      "bytes": 773143,
+      "estimated_tokens": 301832
+    },
+    {
+      "split": "holdout",
+      "strategy": "symptom-timeline",
+      "incidents": 184,
+      "essential_found": 624,
+      "essential_total": 2281,
+      "hit": 145,
+      "calls": 919,
+      "bytes": 1726229,
+      "estimated_tokens": 621060
+    },
+    {
+      "split": "holdout",
+      "strategy": "rank-timeline",
+      "incidents": 184,
+      "essential_found": 849,
+      "essential_total": 2281,
+      "hit": 130,
+      "calls": 920,
+      "bytes": 1702111,
+      "estimated_tokens": 612981
+    },
+    {
+      "split": "holdout",
+      "strategy": "anomalies",
+      "incidents": 184,
+      "essential_found": 0,
+      "essential_total": 2281,
+      "hit": 0,
+      "calls": 368,
+      "bytes": 412600,
+      "estimated_tokens": 166964
+    },
+    {
+      "split": "holdout",
+      "strategy": "symptom-related",
+      "incidents": 184,
+      "essential_found": 185,
+      "essential_total": 2281,
+      "hit": 117,
+      "calls": 552,
+      "bytes": 743171,
+      "estimated_tokens": 291744
+    },
+    {
+      "split": "holdout",
+      "strategy": "symptom-rank",
+      "incidents": 184,
+      "essential_found": 414,
+      "essential_total": 2281,
+      "hit": 158,
+      "calls": 736,
+      "bytes": 1059175,
+      "estimated_tokens": 411791
+    }
+  ],
+  "refused_calls": [
+    {
+      "split": "development",
+      "tool": "search_events",
+      "refused": 467,
+      "calls": 7106
+    },
+    {
+      "split": "development",
+      "tool": "timeline",
+      "refused": 928,
+      "calls": 2800
+    },
+    {
+      "split": "holdout",
+      "tool": "search_events",
+      "refused": 183,
+      "calls": 2805
+    },
+    {
+      "split": "holdout",
+      "tool": "timeline",
+      "refused": 367,
+      "calls": 1103
+    }
+  ],
+  "empty_warn_searches": [
+    {
+      "split": "development",
+      "empty": 742,
+      "searches": 936
+    },
+    {
+      "split": "holdout",
+      "empty": 323,
+      "searches": 368
+    }
+  ]
+}

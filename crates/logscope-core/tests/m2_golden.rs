@@ -142,6 +142,7 @@ fn cases() -> Vec<Case> {
             hint: Some("logcat"),
             ..case("command-adb-logcat-hinted", "commands/adb-logcat-d.log")
         },
+        case("text-ci-levels", "text/ci-levels.log"),
         case("ambiguous-mostly-text", "ambiguous/mostly-text.log"),
         case(
             "ambiguous-jsonl-with-logcat",

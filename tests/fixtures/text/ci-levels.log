@@ -1,0 +1,18 @@
+travis_fold:start:install
+$ ./scripts/install-deps.sh
+Reading package lists... Done
+Warning: the cached archive is older than the lock file
+[INFO] Scanning for projects...
+[INFO] Building demo-service 1.4.2
+[WARNING] Using platform encoding (UTF-8 actually) to copy filtered resources
+[ERROR] Failed to execute goal on project demo-service: Could not resolve dependencies
+[ERROR] 
+WARNING:root:retrying the mirror in 5 seconds
+ERROR:root:connection refused by mirror.example.test
+fatal: could not read Username for 'https://example.test': terminal prompts disabled
+[31;1mERROR:[0m The command "./gradlew check" exited with 1.
+error: failed to compile `demo` (exit code 101)
+Error handling is configured by the RETRY variable
+Errors: 0, Failures: 1, Skipped: 0
+  error: indented lines keep no level
+Done. Your build exited with 1.

@@ -1,0 +1,409 @@
+{
+  "case": "text-ci-levels",
+  "events": [
+    {
+      "at": "0",
+      "component": null,
+      "len": 25,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "travis_fold:start:install",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "26",
+      "component": null,
+      "len": 27,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "$ ./scripts/install-deps.sh",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "54",
+      "component": null,
+      "len": 29,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "Reading package lists... Done",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "84",
+      "component": null,
+      "len": 55,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "Warning: the cached archive is older than the lock file",
+      "native_severity": "Warning",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "140",
+      "component": null,
+      "len": 31,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "[INFO] Scanning for projects...",
+      "native_severity": "INFO",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "172",
+      "component": null,
+      "len": 34,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "[INFO] Building demo-service 1.4.2",
+      "native_severity": "INFO",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "info",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "207",
+      "component": null,
+      "len": 77,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "[WARNING] Using platform encoding (UTF-8 actually) to copy filtered resources",
+      "native_severity": "WARNING",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "285",
+      "component": null,
+      "len": 86,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "[ERROR] Failed to execute goal on project demo-service: Could not resolve dependencies",
+      "native_severity": "ERROR",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "372",
+      "component": null,
+      "len": 8,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "[ERROR] ",
+      "native_severity": "ERROR",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "381",
+      "component": null,
+      "len": 45,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "WARNING:root:retrying the mirror in 5 seconds",
+      "native_severity": "WARNING",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "warn",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "427",
+      "component": null,
+      "len": 52,
+      "lines": [
+        11,
+        11
+      ],
+      "message": "ERROR:root:connection refused by mirror.example.test",
+      "native_severity": "ERROR",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "480",
+      "component": null,
+      "len": 84,
+      "lines": [
+        12,
+        12
+      ],
+      "message": "fatal: could not read Username for 'https://example.test': terminal prompts disabled",
+      "native_severity": "fatal",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "fatal",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "565",
+      "component": null,
+      "len": 62,
+      "lines": [
+        13,
+        13
+      ],
+      "message": "\u001b[31;1mERROR:\u001b[0m The command \"./gradlew check\" exited with 1.",
+      "native_severity": "ERROR",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "628",
+      "component": null,
+      "len": 47,
+      "lines": [
+        14,
+        14
+      ],
+      "message": "error: failed to compile `demo` (exit code 101)",
+      "native_severity": "error",
+      "pid": null,
+      "quality": "fallback",
+      "severity": "error",
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "676",
+      "component": null,
+      "len": 50,
+      "lines": [
+        15,
+        15
+      ],
+      "message": "Error handling is configured by the RETRY variable",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "727",
+      "component": null,
+      "len": 34,
+      "lines": [
+        16,
+        16
+      ],
+      "message": "Errors: 0, Failures: 1, Skipped: 0",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "762",
+      "component": null,
+      "len": 37,
+      "lines": [
+        17,
+        17
+      ],
+      "message": "  error: indented lines keep no level",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    },
+    {
+      "at": "800",
+      "component": null,
+      "len": 31,
+      "lines": [
+        18,
+        18
+      ],
+      "message": "Done. Your build exited with 1.",
+      "native_severity": null,
+      "pid": null,
+      "quality": "fallback",
+      "severity": null,
+      "tid": null,
+      "time": "Unknown"
+    }
+  ],
+  "fixture": "text/ci-levels.log",
+  "report": {
+    "backend": "text",
+    "backend_version": "3",
+    "candidates": [
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg-progress",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 18,
+    "framing": {
+      "bytes": 832,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 18,
+      "records": 18,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 18,
+      "full": 0,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "fallback",
+    "warning": true
+  }
+}

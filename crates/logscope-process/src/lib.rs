@@ -286,6 +286,17 @@ impl Tree {
     fn kill(&self) {
         signal_group(self.0, libc::SIGKILL);
     }
+    /// Whether a process of the group is still alive.
+    fn active(&self) -> bool {
+        let Ok(pgid) = libc::pid_t::try_from(self.0) else {
+            return false;
+        };
+        // SAFETY: signal 0 only checks that the group exists and touches no memory; an
+        // exited group yields ESRCH. ADR-0008 allows this local exception.
+        #[allow(unsafe_code)]
+        let r = unsafe { libc::killpg(pgid, 0) };
+        r == 0
+    }
 }
 
 #[cfg(windows)]
@@ -302,6 +313,9 @@ impl Tree {
         false
     }
     fn kill(&self) {}
+    fn active(&self) -> bool {
+        true
+    }
 }
 
 /// Stops the child and its descendants: a graceful request where the platform has one,
@@ -555,13 +569,20 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
     // Readers end when every writer of the pipes is gone. A descendant may keep them open:
     // after the grace period, its group (Unix) or job (Windows) is terminated and the readers
     // get a last chance; otherwise they are left behind and the streams marked partial.
+    // When no process of the tree is left, the readers are only slow (a loaded machine) and
+    // get more time first, so a slow drain is not reported as descendants.
     let mut results = Vec::with_capacity(2);
     let mut deadline = Instant::now() + options.grace.max(Duration::from_millis(500));
+    let mut extended = false;
     let mut group_killed = false;
     while results.len() < 2 {
         let wait = deadline.saturating_duration_since(Instant::now());
         match rx.recv_timeout(wait) {
             Ok(result) => results.push(result),
+            Err(mpsc::RecvTimeoutError::Timeout) if !extended && !tree.active() => {
+                extended = true;
+                deadline = Instant::now() + Duration::from_secs(5);
+            }
             Err(mpsc::RecvTimeoutError::Timeout) if !group_killed => {
                 group_killed = true;
                 tree.kill();
@@ -605,6 +626,36 @@ pub fn run(options: &RunOptions, cancel: &CancelToken) -> Result<RunResult> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tree is active while its process runs and inactive once it has exited, so a slow
+    /// drain after the exit is not taken for descendants holding the output.
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn tree_is_inactive_once_the_child_exited() {
+        #[cfg(windows)]
+        let (mut command, tree) = {
+            use std::os::windows::process::CommandExt;
+            let mut c = Command::new("cmd");
+            c.args(["/C", "ping -n 2 127.0.0.1 >NUL"])
+                .creation_flags(windows::CREATE_SUSPENDED);
+            (c, Tree::new().unwrap())
+        };
+        #[cfg(unix)]
+        let mut command = {
+            use std::os::unix::process::CommandExt;
+            let mut c = Command::new("sh");
+            c.args(["-c", "sleep 1"]).process_group(0);
+            c
+        };
+        let mut child = command.stdin(Stdio::null()).spawn().unwrap();
+        #[cfg(windows)]
+        tree.adopt(&child).unwrap();
+        #[cfg(unix)]
+        let tree = Tree(child.id());
+        assert!(tree.active());
+        child.wait().unwrap();
+        assert!(!tree.active());
+    }
 
     #[test]
     fn exit_codes_follow_the_contract() {

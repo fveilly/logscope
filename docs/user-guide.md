@@ -78,3 +78,5 @@ Add `--json` for scripts: the format is versioned ([api.md](api.md)). Use `logsc
 | `BUDGET_EXHAUSTED` | The investigation reached its hard limit; conclude, or raise `investigation_hard_tokens` |
 | Wrong format detected | Pass `--format`; check `logscope formats`; add a mapping file ([extending.md](extending.md)) |
 | Times shown as "Partial" | The log has no year or zone; LogScope does not invent them. Use `logscope merge --offset` to align such sources |
+
+What LogScope does not do well yet, and what has not been validated: [limitations.md](limitations.md).

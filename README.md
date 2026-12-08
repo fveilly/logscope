@@ -140,7 +140,7 @@ Not yet validated:
 - SSH sources on a real host (tested against a simulated `ssh` only);
 - the Linux aarch64 build, which has never run.
 
-See the [changelog](CHANGELOG.md).
+The [known limitations](docs/limitations.md) gather what is known not to work well. See also the [changelog](CHANGELOG.md).
 
 ## Documentation
 
@@ -150,6 +150,7 @@ See the [changelog](CHANGELOG.md).
 - [Extending](docs/extending.md): formats, profiles, redaction rules, remote sources.
 - [API and versions](docs/api.md): the CLI JSON, the MCP tools and the compatibility rules.
 - [Compatibility](docs/compatibility.md): platforms, Claude Code versions validated and how to validate one.
+- [Known limitations](docs/limitations.md): quality on real logs, platforms and clients not validated, and how far the benchmark figures go.
 - [Security and privacy](SECURITY.md): what leaves the machine, redaction limits, the alpha scope and the open 1.0 gates.
 - [Benchmarks](docs/benchmarks.md), [design specification](docs/LogScope-Technical-Design-v0.4.md) and [decision records](docs/adr/README.md).
 - [Development](docs/development.md): build, tests, golden fixtures, corpus.

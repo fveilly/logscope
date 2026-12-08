@@ -2764,6 +2764,7 @@ pub fn adb_live(
                 queue_chunks: 256,
                 conditions,
                 sealed: None,
+                started: None,
             })?;
             e.insert("duration_secs".into(), json!(secs));
             items.push(live_status(&dir, &mut redactions)?);
@@ -2890,6 +2891,7 @@ pub fn source_live(
                 queue_chunks: 256,
                 conditions,
                 sealed: None,
+                started: None,
             })?;
             e.insert("duration_secs".into(), json!(secs));
             items.push(live_status(&dir, &mut redactions)?);

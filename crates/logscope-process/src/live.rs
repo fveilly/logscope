@@ -157,6 +157,8 @@ pub struct LiveOptions {
     pub conditions: BTreeMap<String, String>,
     /// Receives the path of each segment once sealed (incremental indexing).
     pub sealed: Option<Sender<PathBuf>>,
+    /// Signalled once the journal exists, when `status` and `stop` can find the session.
+    pub started: Option<Sender<()>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1943,6 +1945,9 @@ pub fn follow(options: &LiveOptions, cancel: &CancelToken) -> Result<Journal> {
         stderr: Arc::new(AtomicU64::new(0)),
     };
     s.save()?;
+    if let Some(started) = &options.started {
+        let _ = started.send(());
+    }
     let result = (|| -> Result<End> {
         let end = match (&options.source, followed, program) {
             (
@@ -2504,6 +2509,7 @@ mod tests {
             queue_chunks: 1,
             conditions: BTreeMap::new(),
             sealed: None,
+            started: None,
         };
         #[cfg(windows)]
         let (program, args) = ("ping", vec!["-n", "60", "127.0.0.1"]);
@@ -2773,5 +2779,50 @@ mod tests {
         assert_eq!(args[9], "box");
         assert_eq!(args[10], CLOCK_PROBE_SCRIPT);
         assert!(ssh_clock_args("-oProxyCommand=x").is_err());
+    }
+
+    /// The start signal comes once the journal exists, so that a printed session id is
+    /// always found; a source that cannot be opened never signals.
+    #[test]
+    fn a_session_signals_its_start_after_its_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("app.log");
+        std::fs::write(
+            &log, "one
+",
+        )
+        .unwrap();
+        let session = dir.path().join("session");
+        std::fs::create_dir(&session).unwrap();
+        let options = |path: PathBuf, started| LiveOptions {
+            source: LiveSource::File { path },
+            dir: session.clone(),
+            session: "live_0000000000000000".into(),
+            segment_bytes: 4096,
+            max_bytes: 8192,
+            duration: Some(Duration::from_millis(300)),
+            format: None,
+            queue_chunks: 1,
+            conditions: BTreeMap::new(),
+            sealed: None,
+            started: Some(started),
+        };
+
+        let (started, on_start) = std::sync::mpsc::channel();
+        let followed = options(log, started);
+        let worker = std::thread::spawn(move || follow(&followed, &CancelToken::new()));
+        on_start.recv().unwrap();
+        assert!(session.join(JOURNAL_FILE).exists());
+        assert!(worker.join().unwrap().is_ok());
+
+        let (started, on_start) = std::sync::mpsc::channel();
+        assert!(
+            follow(
+                &options(dir.path().join("missing.log"), started),
+                &CancelToken::new()
+            )
+            .is_err()
+        );
+        assert!(on_start.recv().is_err());
     }
 }

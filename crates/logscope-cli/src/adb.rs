@@ -508,9 +508,17 @@ fn run_session_follow(
         .0
         .to_string(),
     };
-    eprintln!(
-        "logscope: session {session} following {target}; stop with Ctrl-C or `logscope live stop {session}`"
-    );
+    // The id is printed once the journal exists, so that `status` and `stop` find it; a
+    // session that fails before (no source) prints nothing.
+    let (started, on_start) = std::sync::mpsc::channel::<()>();
+    let announced = session.clone();
+    let announcer = std::thread::spawn(move || {
+        if on_start.recv().is_ok() {
+            eprintln!(
+                "logscope: session {announced} following {target}; stop with Ctrl-C or `logscope live stop {announced}`"
+            );
+        }
+    });
     // Incremental indexing: each sealed segment is indexed into the cache while the session
     // goes on, so that a snapshot only indexes the open segment's tail.
     let (sealed, to_index) = std::sync::mpsc::channel::<PathBuf>();
@@ -537,11 +545,13 @@ fn run_session_follow(
             queue_chunks: 256,
             conditions,
             sealed: Some(sealed),
+            started: Some(started),
         };
         live::follow(&options, cancel)
     };
     // The senders are gone with the options: the indexer ends after the last segment.
     let _ = indexer.join();
+    let _ = announcer.join();
     let journal = match journal {
         Ok(journal) => journal,
         Err(e) => {

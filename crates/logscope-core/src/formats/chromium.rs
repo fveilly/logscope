@@ -43,7 +43,7 @@ pub struct Prefix {
     pub message_start: usize,
 }
 
-fn severity_of(name: &[u8]) -> Option<Severity> {
+pub(super) fn severity_of(name: &[u8]) -> Option<Severity> {
     match name {
         b"INFO" => Some(Severity::Info),
         b"WARNING" => Some(Severity::Warn),

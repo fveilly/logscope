@@ -9,6 +9,7 @@
 use logscope_model::Result;
 
 use super::jsonl::{docker_parser, is_docker_entry};
+use super::payload::{EnrichedParser, Payloads};
 use super::{DetectionResult, EventParser, FormatBackend, ParserConfig};
 
 pub const DOCKER_FORMAT_ID: &str = "docker";
@@ -21,8 +22,9 @@ impl FormatBackend for DockerBackend {
         DOCKER_FORMAT_ID
     }
 
+    // 2: payload enrichment (ADR-0070).
     fn version(&self) -> &'static str {
-        "1"
+        "2"
     }
 
     fn probe(&self, sample: &[u8]) -> DetectionResult {
@@ -48,6 +50,6 @@ impl FormatBackend for DockerBackend {
 
     fn create_parser(&self, config: &ParserConfig) -> Result<Box<dyn EventParser>> {
         config.reject_unknown(DOCKER_FORMAT_ID, &[])?;
-        Ok(docker_parser())
+        Ok(EnrichedParser::boxed(docker_parser(), Payloads::Container))
     }
 }

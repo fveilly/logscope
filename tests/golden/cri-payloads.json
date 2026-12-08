@@ -1,0 +1,333 @@
+{
+  "case": "cri-payloads",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "payload.format": "spring",
+        "stream": "stdout"
+      },
+      "component": "c.e.pricing.PricingApplication",
+      "len": 176,
+      "lines": [
+        1,
+        1
+      ],
+      "message": " INFO 1 --- [           main] c.e.pricing.PricingApplication           : Starting PricingApplication v2.4.1 using Java 17.0.9 with PID 1",
+      "native_severity": "INFO",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795178400000000000
+        }
+      }
+    },
+    {
+      "at": "177",
+      "attributes": {
+        "payload.format": "spring",
+        "stream": "stdout"
+      },
+      "component": "o.h.e.j.e.i.JdbcEnvironmentInitiator",
+      "len": 209,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "2026-11-20T13:40:02.095+01:00  WARN 1 --- [pricing] [           main] o.h.e.j.e.i.JdbcEnvironmentInitiator     : HHH000342: Could not obtain connection to query metadata",
+      "native_severity": "WARN",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795178402100000000
+        }
+      }
+    },
+    {
+      "at": "387",
+      "attributes": {
+        "payload.format": "jvm",
+        "stream": "stdout"
+      },
+      "component": "gc",
+      "len": 133,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "[1144.600s][info][gc] GC(419) Pause Full (G1 Compaction Pause) 2990M->2960M(3072M) 8407.403ms",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179540400000000
+        }
+      }
+    },
+    {
+      "at": "521",
+      "attributes": {
+        "payload.format": "jvm",
+        "stream": "stderr"
+      },
+      "component": "gc,heap",
+      "len": 135,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "[2026-11-20T12:58:00.000+0000][1144.610s][warning][gc,heap   ] Heap almost full: 2960M of 3072M",
+      "native_severity": "warning",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179540410000000
+        }
+      }
+    },
+    {
+      "at": "657",
+      "attributes": {
+        "payload.format": "json",
+        "stream": "stdout"
+      },
+      "component": "config",
+      "len": 240,
+      "lines": [
+        5,
+        6
+      ],
+      "message": "{\"level\":\"info\",\"ts\":\"2026-11-20T12:59:01.000Z\",\"logger\":\"config\",\"msg\":\"configuration reloaded\",\"source\":{\"path\":\"/etc/app/config.yaml\",\"trigger\":\"fsnotify\"}}",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179541000000000
+        }
+      }
+    },
+    {
+      "at": "898",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 86,
+      "lines": [
+        7,
+        7
+      ],
+      "message": "{\"config\":{\"feature_flags\":{\"exp_0001\":true}}}",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179542000000000
+        }
+      }
+    },
+    {
+      "at": "985",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 95,
+      "lines": [
+        8,
+        8
+      ],
+      "message": "{\"level\":\"error\",\"logger\":\"http\",\"msg\":\"request failed\"",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179543000000000
+        }
+      }
+    },
+    {
+      "at": "1081",
+      "attributes": {
+        "stream": "stderr"
+      },
+      "component": null,
+      "len": 79,
+      "lines": [
+        9,
+        9
+      ],
+      "message": "VENDOR|warn|module x|something happened",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179544000000000
+        }
+      }
+    },
+    {
+      "at": "1161",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 78,
+      "lines": [
+        10,
+        10
+      ],
+      "message": "[1145.000s][verbose][gc] unknown level",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795179545000000000
+        }
+      }
+    }
+  ],
+  "fixture": "containers/cri-payloads.log",
+  "report": {
+    "backend": "cri",
+    "backend_version": "2",
+    "candidates": [
+      {
+        "id": "cri",
+        "score": "0.970",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg-progress",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 9,
+    "framing": {
+      "bytes": 1240,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 10,
+      "records": 10,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 9,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

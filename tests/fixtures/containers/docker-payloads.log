@@ -1,0 +1,6 @@
+{"log":"2026-11-20 16:20:00.040  INFO 1 --- [main] c.e.notify.NotifyApplication : Started NotifyApplication in 2.1 seconds\n","stream":"stdout","time":"2026-11-20T16:20:00.040000000Z"}
+{"log":"[0.512s][info][gc,init] Heap Max Capacity: 2048M\n","stream":"stdout","time":"2026-11-20T16:20:00.512000000Z"}
+{"log":"{\"level\":40,\"time\":1795191600000,\"name\":\"smtp\",\"msg\":\"connection timed out\",\"err\":{\"code\":\"ETIMEDOUT\"}}\n","stream":"stdout","time":"2026-11-20T16:30:00.100000000Z"}
+{"log":"{\"severity\":\"WARNING\",\"message\":\"cache above 90 %\"}\n","stream":"stderr","time":"2026-11-20T16:30:01Z"}
+{"log":"{not json\n","stream":"stderr","time":"2026-11-20T16:30:02Z"}
+{"log":"info: notifications v4.8.0 starting\n","stream":"stdout","time":"2026-11-20T16:30:03Z"}

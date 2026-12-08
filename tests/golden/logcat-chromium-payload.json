@@ -1,0 +1,256 @@
+{
+  "case": "logcat-chromium-payload",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "payload.format": "chromium",
+        "payload.level": "INFO",
+        "payload.logger": "CONSOLE"
+      },
+      "component": "chromium",
+      "len": 127,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "[INFO:CONSOLE(9510)] \"keepalive ok\", source: https://hbbtv.example.net/app.js (9510)",
+      "native_severity": "I",
+      "pid": 2390,
+      "quality": "full",
+      "severity": "info",
+      "tid": 2412,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28030590030000000
+        }
+      }
+    },
+    {
+      "at": "128",
+      "attributes": {
+        "payload.format": "chromium",
+        "payload.level": "WARNING",
+        "payload.logger": "render_frame_host_impl.cc"
+      },
+      "component": "chromium",
+      "len": 108,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "[WARNING:render_frame_host_impl.cc(949)] Ignoring duplicate frame",
+      "native_severity": "I",
+      "pid": 2390,
+      "quality": "full",
+      "severity": "info",
+      "tid": 2420,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28030591969000000
+        }
+      }
+    },
+    {
+      "at": "237",
+      "attributes": {
+        "payload.format": "chromium",
+        "payload.level": "ERROR",
+        "payload.logger": "gpu_process_host.cc"
+      },
+      "component": "chromium",
+      "len": 171,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "[2390:2402:1120/101632.200000:ERROR:content/browser/gpu/gpu_process_host.cc:1066] GPU process exited unexpectedly: exit_code=139",
+      "native_severity": "E",
+      "pid": 2390,
+      "quality": "full",
+      "severity": "error",
+      "tid": 2402,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28030592200000000
+        }
+      }
+    },
+    {
+      "at": "409",
+      "component": "chromium",
+      "len": 65,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "GPU process restarting",
+      "native_severity": "W",
+      "pid": 2390,
+      "quality": "full",
+      "severity": "warn",
+      "tid": 2402,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28030592300000000
+        }
+      }
+    },
+    {
+      "at": "475",
+      "component": "cr_Ime",
+      "len": 92,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "[WARNING:ime_adapter.cc(12)] not the chromium tag",
+      "native_severity": "I",
+      "pid": 2390,
+      "quality": "full",
+      "severity": "info",
+      "tid": 2390,
+      "time": {
+        "Partial": {
+          "clock": 0,
+          "has_date": true,
+          "rollover": 0,
+          "utc_offset_secs": null,
+          "within_year_nanos": 28030592400000000
+        }
+      }
+    }
+  ],
+  "fixture": "logcat/chromium-payload.log",
+  "report": {
+    "backend": "logcat",
+    "backend_version": "2",
+    "candidates": [
+      {
+        "id": "logcat",
+        "score": "0.980",
+        "variant": "threadtime"
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "docker",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg-progress",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 5,
+    "framing": {
+      "bytes": 568,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 5,
+      "records": 5,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 5,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

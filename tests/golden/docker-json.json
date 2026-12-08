@@ -50,6 +50,7 @@
     {
       "at": "186",
       "attributes": {
+        "payload.format": "json",
         "stream": "stderr"
       },
       "component": null,
@@ -59,10 +60,10 @@
         3
       ],
       "message": "{\"level\":\"error\",\"msg\":\"upstream timed out\",\"req\":\"r-91\"}",
-      "native_severity": null,
+      "native_severity": "error",
       "pid": null,
       "quality": "full",
-      "severity": null,
+      "severity": "error",
       "tid": null,
       "time": {
         "Absolute": {
@@ -120,7 +121,7 @@
   "fixture": "containers/docker-json.log",
   "report": {
     "backend": "docker",
-    "backend_version": "1",
+    "backend_version": "2",
     "candidates": [
       {
         "id": "docker",

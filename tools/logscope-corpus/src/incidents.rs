@@ -775,9 +775,14 @@ pub fn all() -> Vec<Incident> {
     ]
 }
 
-/// Holdout incidents have ids starting with `h`; development ones with `i`.
+/// Holdout incidents moved to development because they were used to design a change
+/// (ADR-0060's rule): h08's Java and GC payloads shaped payload enrichment (ADR-0070).
+const MOVED_TO_DEVELOPMENT: [&str; 1] = ["h08-cri-gc-restart"];
+
+/// Holdout incidents have ids starting with `h`, except those moved to development;
+/// development ones start with `i`.
 pub fn split(id: &str) -> &'static str {
-    if id.starts_with('h') {
+    if id.starts_with('h') && !MOVED_TO_DEVELOPMENT.contains(&id) {
         "holdout"
     } else {
         "development"

@@ -72,6 +72,7 @@ fn cases() -> Vec<Case> {
         case("logcat-rollover", "logcat/rollover.log"),
         case("logcat-vendor-partial", "logcat/vendor-partial.log"),
         case("logcat-mixed", "logcat/mixed.log"),
+        case("logcat-chromium-payload", "logcat/chromium-payload.log"),
         Case {
             format: Some("logcat"),
             options: &[("variant", "raw")],
@@ -103,6 +104,8 @@ fn cases() -> Vec<Case> {
         case("ffmpeg-progress-pipe", "ffmpeg/progress-pipe.txt"),
         case("docker-json", "containers/docker-json.log"),
         case("cri", "containers/cri.log"),
+        case("cri-payloads", "containers/cri-payloads.log"),
+        case("docker-payloads", "containers/docker-payloads.log"),
         case("winevt-xml", "winevt/system.xml"),
         case("winevt-json", "winevt/events.jsonl"),
         case("otlp-collector", "otlp/collector.jsonl"),

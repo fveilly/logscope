@@ -17,6 +17,7 @@ use logscope_model::{
     AttrValue, Error, EventTime, LineRange, ParseQuality, ParsedEvent, RawSpan, Result,
 };
 
+use super::payload::{EnrichedParser, Payloads};
 use super::{DetectionResult, EventParser, EventSink, FormatBackend, ParserConfig};
 use crate::ingest::InputRecord;
 
@@ -79,8 +80,9 @@ impl FormatBackend for CriBackend {
         CRI_FORMAT_ID
     }
 
+    // 2: payload enrichment (ADR-0070).
     fn version(&self) -> &'static str {
-        "1"
+        "2"
     }
 
     fn probe(&self, sample: &[u8]) -> DetectionResult {
@@ -107,7 +109,10 @@ impl FormatBackend for CriBackend {
 
     fn create_parser(&self, config: &ParserConfig) -> Result<Box<dyn EventParser>> {
         config.reject_unknown(CRI_FORMAT_ID, &[])?;
-        Ok(Box::new(CriParser { pending: None }))
+        Ok(EnrichedParser::boxed(
+            Box::new(CriParser { pending: None }),
+            Payloads::Container,
+        ))
     }
 }
 

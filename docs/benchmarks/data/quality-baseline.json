@@ -8,8 +8,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 6194,
-      "estimated_tokens": 2225
+      "total_bytes": 6265,
+      "estimated_tokens": 2248
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -22,8 +22,8 @@
         2,
         2
       ],
-      "total_bytes": 11709,
-      "estimated_tokens": 4142
+      "total_bytes": 11780,
+      "estimated_tokens": 4165
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -32,8 +32,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 15894,
-      "estimated_tokens": 5617
+      "total_bytes": 15965,
+      "estimated_tokens": 5640
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -42,8 +42,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 8134,
-      "estimated_tokens": 3031
+      "total_bytes": 8205,
+      "estimated_tokens": 3054
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -52,8 +52,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 8137,
-      "estimated_tokens": 3031
+      "total_bytes": 8208,
+      "estimated_tokens": 3054
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -62,8 +62,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 8118,
-      "estimated_tokens": 3024
+      "total_bytes": 8189,
+      "estimated_tokens": 3048
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -72,8 +72,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 6812,
-      "estimated_tokens": 2590
+      "total_bytes": 6883,
+      "estimated_tokens": 2613
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -82,8 +82,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 12295,
-      "estimated_tokens": 4417
+      "total_bytes": 12366,
+      "estimated_tokens": 4440
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -92,8 +92,8 @@
       "calls": 2,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3132,
-      "estimated_tokens": 1204
+      "total_bytes": 3203,
+      "estimated_tokens": 1227
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -102,8 +102,8 @@
       "calls": 2,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3132,
-      "estimated_tokens": 1204
+      "total_bytes": 3203,
+      "estimated_tokens": 1227
     },
     {
       "incident": "h01-logcat-native-lib-crash",
@@ -112,8 +112,8 @@
       "calls": 3,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3717,
-      "estimated_tokens": 1479
+      "total_bytes": 3788,
+      "estimated_tokens": 1502
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -122,8 +122,8 @@
       "calls": 2,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 4619,
-      "estimated_tokens": 1699
+      "total_bytes": 4690,
+      "estimated_tokens": 1723
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -136,8 +136,8 @@
         1,
         2
       ],
-      "total_bytes": 11614,
-      "estimated_tokens": 4110
+      "total_bytes": 11685,
+      "estimated_tokens": 4134
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -146,8 +146,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 15132,
-      "estimated_tokens": 5362
+      "total_bytes": 15203,
+      "estimated_tokens": 5386
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -156,8 +156,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 8288,
-      "estimated_tokens": 3081
+      "total_bytes": 8359,
+      "estimated_tokens": 3105
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -166,8 +166,8 @@
       "calls": 33,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 178913,
-      "estimated_tokens": 62198
+      "total_bytes": 178984,
+      "estimated_tokens": 62222
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -176,8 +176,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 8982,
-      "estimated_tokens": 3312
+      "total_bytes": 9053,
+      "estimated_tokens": 3336
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -186,8 +186,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 9672,
-      "estimated_tokens": 3543
+      "total_bytes": 9743,
+      "estimated_tokens": 3567
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -196,8 +196,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 13619,
-      "estimated_tokens": 4859
+      "total_bytes": 13690,
+      "estimated_tokens": 4883
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -206,8 +206,8 @@
       "calls": 3,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 4822,
-      "estimated_tokens": 1846
+      "total_bytes": 4893,
+      "estimated_tokens": 1870
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -216,8 +216,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 11876,
-      "estimated_tokens": 4277
+      "total_bytes": 11947,
+      "estimated_tokens": 4301
     },
     {
       "incident": "h02-logcat-hdmi-no-audio",
@@ -226,8 +226,8 @@
       "calls": 6,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 23420,
-      "estimated_tokens": 8284
+      "total_bytes": 23702,
+      "estimated_tokens": 8379
     },
     {
       "incident": "h03-jsonl-retry-storm",
@@ -801,17 +801,17 @@
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "anomalies",
       "calls": 2,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 3434,
-      "estimated_tokens": 1304
+      "total_bytes": 3532,
+      "estimated_tokens": 1337
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "rank-evidence",
       "calls": 3,
       "essential_found": 0,
@@ -820,98 +820,98 @@
         0,
         0
       ],
-      "total_bytes": 5511,
-      "estimated_tokens": 2077
+      "total_bytes": 9619,
+      "estimated_tokens": 3446
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "rank-timeline",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 8856,
-      "estimated_tokens": 3272
+      "total_bytes": 11561,
+      "estimated_tokens": 4173
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "same-queries",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3800,
-      "estimated_tokens": 1586
+      "total_bytes": 4713,
+      "estimated_tokens": 1891
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "same-queries-exhaustive",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3803,
-      "estimated_tokens": 1587
+      "total_bytes": 4716,
+      "estimated_tokens": 1891
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "same-queries-file",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3784,
-      "estimated_tokens": 1581
+      "total_bytes": 4697,
+      "estimated_tokens": 1884
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "same-queries-warn",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3026,
-      "estimated_tokens": 1329
+      "total_bytes": 3794,
+      "estimated_tokens": 1585
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "symptom-rank",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 6885,
-      "estimated_tokens": 2614
+      "total_bytes": 11429,
+      "estimated_tokens": 4129
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "symptom-related",
       "calls": 3,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 3382,
-      "estimated_tokens": 1366
+      "total_bytes": 4295,
+      "estimated_tokens": 1671
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "symptom-timeline",
       "calls": 4,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 9349,
-      "estimated_tokens": 3435
+      "total_bytes": 10885,
+      "estimated_tokens": 3947
     },
     {
       "incident": "h08-cri-gc-restart",
-      "split": "holdout",
+      "split": "development",
       "strategy": "symptom-window",
       "calls": 5,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 6285,
-      "estimated_tokens": 2494
+      "total_bytes": 7232,
+      "estimated_tokens": 2810
     },
     {
       "incident": "h09-libtest-missing-env",
@@ -1034,8 +1034,8 @@
       "calls": 2,
       "essential_found": 3,
       "essential_total": 5,
-      "total_bytes": 6502,
-      "estimated_tokens": 2327
+      "total_bytes": 6570,
+      "estimated_tokens": 2350
     },
     {
       "incident": "i01-playback-freeze",
@@ -1048,8 +1048,8 @@
         2,
         2
       ],
-      "total_bytes": 12241,
-      "estimated_tokens": 4320
+      "total_bytes": 12309,
+      "estimated_tokens": 4343
     },
     {
       "incident": "i01-playback-freeze",
@@ -1058,8 +1058,8 @@
       "calls": 4,
       "essential_found": 5,
       "essential_total": 5,
-      "total_bytes": 15667,
-      "estimated_tokens": 5542
+      "total_bytes": 15830,
+      "estimated_tokens": 5596
     },
     {
       "incident": "i01-playback-freeze",
@@ -1068,8 +1068,8 @@
       "calls": 3,
       "essential_found": 4,
       "essential_total": 5,
-      "total_bytes": 9545,
-      "estimated_tokens": 3421
+      "total_bytes": 9613,
+      "estimated_tokens": 3444
     },
     {
       "incident": "i01-playback-freeze",
@@ -1078,8 +1078,8 @@
       "calls": 32,
       "essential_found": 5,
       "essential_total": 5,
-      "total_bytes": 174107,
-      "estimated_tokens": 60515
+      "total_bytes": 174175,
+      "estimated_tokens": 60538
     },
     {
       "incident": "i01-playback-freeze",
@@ -1088,8 +1088,8 @@
       "calls": 3,
       "essential_found": 3,
       "essential_total": 5,
-      "total_bytes": 8536,
-      "estimated_tokens": 3085
+      "total_bytes": 8604,
+      "estimated_tokens": 3107
     },
     {
       "incident": "i01-playback-freeze",
@@ -1098,8 +1098,8 @@
       "calls": 3,
       "essential_found": 3,
       "essential_total": 5,
-      "total_bytes": 9456,
-      "estimated_tokens": 3391
+      "total_bytes": 9524,
+      "estimated_tokens": 3414
     },
     {
       "incident": "i01-playback-freeze",
@@ -1108,8 +1108,8 @@
       "calls": 4,
       "essential_found": 5,
       "essential_total": 5,
-      "total_bytes": 14288,
-      "estimated_tokens": 5082
+      "total_bytes": 14356,
+      "estimated_tokens": 5105
     },
     {
       "incident": "i01-playback-freeze",
@@ -1118,8 +1118,8 @@
       "calls": 3,
       "essential_found": 1,
       "essential_total": 5,
-      "total_bytes": 4932,
-      "estimated_tokens": 1883
+      "total_bytes": 5000,
+      "estimated_tokens": 1906
     },
     {
       "incident": "i01-playback-freeze",
@@ -1128,8 +1128,8 @@
       "calls": 4,
       "essential_found": 4,
       "essential_total": 5,
-      "total_bytes": 13180,
-      "estimated_tokens": 4712
+      "total_bytes": 13248,
+      "estimated_tokens": 4735
     },
     {
       "incident": "i01-playback-freeze",
@@ -1138,8 +1138,8 @@
       "calls": 6,
       "essential_found": 3,
       "essential_total": 5,
-      "total_bytes": 23743,
-      "estimated_tokens": 8392
+      "total_bytes": 24117,
+      "estimated_tokens": 8517
     },
     {
       "incident": "i02-drm-renewal",
@@ -1148,8 +1148,8 @@
       "calls": 2,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 4908,
-      "estimated_tokens": 1796
+      "total_bytes": 4976,
+      "estimated_tokens": 1818
     },
     {
       "incident": "i02-drm-renewal",
@@ -1162,8 +1162,8 @@
         3,
         3
       ],
-      "total_bytes": 11839,
-      "estimated_tokens": 4186
+      "total_bytes": 11907,
+      "estimated_tokens": 4208
     },
     {
       "incident": "i02-drm-renewal",
@@ -1172,8 +1172,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 15069,
-      "estimated_tokens": 5342
+      "total_bytes": 15137,
+      "estimated_tokens": 5364
     },
     {
       "incident": "i02-drm-renewal",
@@ -1182,8 +1182,8 @@
       "calls": 3,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 6081,
-      "estimated_tokens": 2266
+      "total_bytes": 6149,
+      "estimated_tokens": 2288
     },
     {
       "incident": "i02-drm-renewal",
@@ -1192,8 +1192,8 @@
       "calls": 3,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 6083,
-      "estimated_tokens": 2267
+      "total_bytes": 6151,
+      "estimated_tokens": 2289
     },
     {
       "incident": "i02-drm-renewal",
@@ -1202,8 +1202,8 @@
       "calls": 3,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 6070,
-      "estimated_tokens": 2262
+      "total_bytes": 6138,
+      "estimated_tokens": 2285
     },
     {
       "incident": "i02-drm-renewal",
@@ -1212,8 +1212,8 @@
       "calls": 3,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 5540,
-      "estimated_tokens": 2086
+      "total_bytes": 5608,
+      "estimated_tokens": 2108
     },
     {
       "incident": "i02-drm-renewal",
@@ -1222,8 +1222,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 13918,
-      "estimated_tokens": 4959
+      "total_bytes": 13986,
+      "estimated_tokens": 4981
     },
     {
       "incident": "i02-drm-renewal",
@@ -1232,8 +1232,8 @@
       "calls": 3,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 4837,
-      "estimated_tokens": 1852
+      "total_bytes": 4905,
+      "estimated_tokens": 1874
     },
     {
       "incident": "i02-drm-renewal",
@@ -1242,8 +1242,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 12448,
-      "estimated_tokens": 4468
+      "total_bytes": 12516,
+      "estimated_tokens": 4490
     },
     {
       "incident": "i02-drm-renewal",
@@ -1252,8 +1252,8 @@
       "calls": 6,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 19121,
-      "estimated_tokens": 6852
+      "total_bytes": 19400,
+      "estimated_tokens": 6944
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1262,8 +1262,8 @@
       "calls": 2,
       "essential_found": 2,
       "essential_total": 4,
-      "total_bytes": 4608,
-      "estimated_tokens": 1695
+      "total_bytes": 4676,
+      "estimated_tokens": 1718
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1276,8 +1276,8 @@
         2,
         2
       ],
-      "total_bytes": 11628,
-      "estimated_tokens": 4115
+      "total_bytes": 11696,
+      "estimated_tokens": 4138
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1286,8 +1286,8 @@
       "calls": 4,
       "essential_found": 4,
       "essential_total": 4,
-      "total_bytes": 15472,
-      "estimated_tokens": 5476
+      "total_bytes": 15540,
+      "estimated_tokens": 5499
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1296,8 +1296,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 4,
-      "total_bytes": 11495,
-      "estimated_tokens": 4150
+      "total_bytes": 11563,
+      "estimated_tokens": 4173
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1306,8 +1306,8 @@
       "calls": 62,
       "essential_found": 3,
       "essential_total": 4,
-      "total_bytes": 251924,
-      "estimated_tokens": 88817
+      "total_bytes": 251992,
+      "estimated_tokens": 88840
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1316,8 +1316,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 4,
-      "total_bytes": 11262,
-      "estimated_tokens": 4072
+      "total_bytes": 11330,
+      "estimated_tokens": 4095
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1326,8 +1326,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 4,
-      "total_bytes": 8360,
-      "estimated_tokens": 3106
+      "total_bytes": 8428,
+      "estimated_tokens": 3129
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1336,8 +1336,8 @@
       "calls": 4,
       "essential_found": 4,
       "essential_total": 4,
-      "total_bytes": 13616,
-      "estimated_tokens": 4857
+      "total_bytes": 13684,
+      "estimated_tokens": 4880
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1346,8 +1346,8 @@
       "calls": 3,
       "essential_found": 1,
       "essential_total": 4,
-      "total_bytes": 4726,
-      "estimated_tokens": 1814
+      "total_bytes": 4794,
+      "estimated_tokens": 1837
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1356,8 +1356,8 @@
       "calls": 4,
       "essential_found": 4,
       "essential_total": 4,
-      "total_bytes": 12910,
-      "estimated_tokens": 4622
+      "total_bytes": 12978,
+      "estimated_tokens": 4645
     },
     {
       "incident": "i03-vendor-hdcp",
@@ -1366,8 +1366,8 @@
       "calls": 6,
       "essential_found": 0,
       "essential_total": 4,
-      "total_bytes": 20262,
-      "estimated_tokens": 7232
+      "total_bytes": 20773,
+      "estimated_tokens": 7403
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1376,8 +1376,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 5219,
-      "estimated_tokens": 1899
+      "total_bytes": 5290,
+      "estimated_tokens": 1922
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1390,8 +1390,8 @@
         3,
         3
       ],
-      "total_bytes": 11981,
-      "estimated_tokens": 4233
+      "total_bytes": 12052,
+      "estimated_tokens": 4256
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1400,8 +1400,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 13787,
-      "estimated_tokens": 4915
+      "total_bytes": 13858,
+      "estimated_tokens": 4938
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1410,8 +1410,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 5140,
-      "estimated_tokens": 2032
+      "total_bytes": 5407,
+      "estimated_tokens": 2121
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1420,8 +1420,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 5143,
-      "estimated_tokens": 2034
+      "total_bytes": 5410,
+      "estimated_tokens": 2122
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1430,8 +1430,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 3,
-      "total_bytes": 5124,
-      "estimated_tokens": 2027
+      "total_bytes": 5390,
+      "estimated_tokens": 2116
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1440,8 +1440,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 4809,
-      "estimated_tokens": 1923
+      "total_bytes": 5076,
+      "estimated_tokens": 2011
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1450,8 +1450,8 @@
       "calls": 4,
       "essential_found": 3,
       "essential_total": 3,
-      "total_bytes": 13297,
-      "estimated_tokens": 4752
+      "total_bytes": 13467,
+      "estimated_tokens": 4808
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1460,8 +1460,8 @@
       "calls": 3,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 4136,
-      "estimated_tokens": 1618
+      "total_bytes": 4306,
+      "estimated_tokens": 1674
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1470,8 +1470,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 11234,
-      "estimated_tokens": 4064
+      "total_bytes": 11616,
+      "estimated_tokens": 4191
     },
     {
       "incident": "i04-hbbtv-info-only",
@@ -1480,8 +1480,8 @@
       "calls": 6,
       "essential_found": 1,
       "essential_total": 3,
-      "total_bytes": 19152,
-      "estimated_tokens": 6862
+      "total_bytes": 19647,
+      "estimated_tokens": 7027
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1490,8 +1490,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 3538,
-      "estimated_tokens": 1339
+      "total_bytes": 3606,
+      "estimated_tokens": 1362
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1504,8 +1504,8 @@
         1,
         1
       ],
-      "total_bytes": 11338,
-      "estimated_tokens": 4019
+      "total_bytes": 11406,
+      "estimated_tokens": 4042
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1514,8 +1514,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 15520,
-      "estimated_tokens": 5492
+      "total_bytes": 15681,
+      "estimated_tokens": 5546
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1524,8 +1524,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 7673,
-      "estimated_tokens": 2877
+      "total_bytes": 7741,
+      "estimated_tokens": 2900
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1534,8 +1534,8 @@
       "calls": 7,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 45046,
-      "estimated_tokens": 15572
+      "total_bytes": 45114,
+      "estimated_tokens": 15595
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1544,8 +1544,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 7694,
-      "estimated_tokens": 2884
+      "total_bytes": 7762,
+      "estimated_tokens": 2906
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1554,8 +1554,8 @@
       "calls": 4,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 4110,
-      "estimated_tokens": 1688
+      "total_bytes": 4178,
+      "estimated_tokens": 1711
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1564,8 +1564,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 11923,
-      "estimated_tokens": 4294
+      "total_bytes": 11991,
+      "estimated_tokens": 4317
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1574,8 +1574,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 2943,
-      "estimated_tokens": 1141
+      "total_bytes": 3011,
+      "estimated_tokens": 1164
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1584,8 +1584,8 @@
       "calls": 2,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 2943,
-      "estimated_tokens": 1141
+      "total_bytes": 3011,
+      "estimated_tokens": 1164
     },
     {
       "incident": "i05-inconclusive-truncated",
@@ -1594,8 +1594,8 @@
       "calls": 3,
       "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 3527,
-      "estimated_tokens": 1415
+      "total_bytes": 3595,
+      "estimated_tokens": 1438
     },
     {
       "incident": "i06-jsonl-pool-exhaustion",
@@ -2058,24 +2058,24 @@
       "split": "development",
       "strategy": "anomalies",
       "calls": 2,
-      "essential_found": 2,
+      "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 5036,
-      "estimated_tokens": 1838
+      "total_bytes": 7213,
+      "estimated_tokens": 2564
     },
     {
       "incident": "i10-cri-staging-dns",
       "split": "development",
       "strategy": "rank-evidence",
       "calls": 3,
-      "essential_found": 1,
+      "essential_found": 2,
       "essential_total": 2,
       "components_in_top10": [
         0,
         0
       ],
-      "total_bytes": 6882,
-      "estimated_tokens": 2534
+      "total_bytes": 7100,
+      "estimated_tokens": 2606
     },
     {
       "incident": "i10-cri-staging-dns",
@@ -2084,8 +2084,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 10790,
-      "estimated_tokens": 3916
+      "total_bytes": 14078,
+      "estimated_tokens": 5012
     },
     {
       "incident": "i10-cri-staging-dns",
@@ -2094,8 +2094,8 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 17944,
-      "estimated_tokens": 6301
+      "total_bytes": 18524,
+      "estimated_tokens": 6494
     },
     {
       "incident": "i10-cri-staging-dns",
@@ -2104,8 +2104,8 @@
       "calls": 9,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 77761,
-      "estimated_tokens": 26620
+      "total_bytes": 80011,
+      "estimated_tokens": 27371
     },
     {
       "incident": "i10-cri-staging-dns",
@@ -2114,28 +2114,28 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 17350,
-      "estimated_tokens": 6102
+      "total_bytes": 17920,
+      "estimated_tokens": 6293
     },
     {
       "incident": "i10-cri-staging-dns",
       "split": "development",
       "strategy": "same-queries-warn",
       "calls": 4,
-      "essential_found": 0,
+      "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 3029,
-      "estimated_tokens": 1330
+      "total_bytes": 18624,
+      "estimated_tokens": 6527
     },
     {
       "incident": "i10-cri-staging-dns",
       "split": "development",
       "strategy": "symptom-rank",
       "calls": 4,
-      "essential_found": 1,
+      "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 9599,
-      "estimated_tokens": 3519
+      "total_bytes": 11339,
+      "estimated_tokens": 4099
     },
     {
       "incident": "i10-cri-staging-dns",
@@ -2144,8 +2144,8 @@
       "calls": 3,
       "essential_found": 0,
       "essential_total": 2,
-      "total_bytes": 5611,
-      "estimated_tokens": 2110
+      "total_bytes": 6300,
+      "estimated_tokens": 2339
     },
     {
       "incident": "i10-cri-staging-dns",
@@ -2154,18 +2154,18 @@
       "calls": 4,
       "essential_found": 2,
       "essential_total": 2,
-      "total_bytes": 12048,
-      "estimated_tokens": 4335
+      "total_bytes": 14365,
+      "estimated_tokens": 5107
     },
     {
       "incident": "i10-cri-staging-dns",
       "split": "development",
       "strategy": "symptom-window",
       "calls": 5,
-      "essential_found": 0,
+      "essential_found": 1,
       "essential_total": 2,
-      "total_bytes": 11692,
-      "estimated_tokens": 4297
+      "total_bytes": 19095,
+      "estimated_tokens": 6764
     },
     {
       "incident": "i11-chromium-gpu-crash",

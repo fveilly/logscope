@@ -20,6 +20,7 @@ pub mod libtest;
 pub mod logcat;
 pub mod mapping;
 pub mod otlp;
+pub mod payload;
 pub mod syslog;
 pub mod text;
 pub mod winevt;

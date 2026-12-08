@@ -137,7 +137,7 @@
   "fixture": "containers/cri.log",
   "report": {
     "backend": "cri",
-    "backend_version": "1",
+    "backend_version": "2",
     "candidates": [
       {
         "id": "cri",

@@ -1,0 +1,5 @@
+11-20 10:16:30.030  2390  2412 I chromium: [INFO:CONSOLE(9510)] "keepalive ok", source: https://hbbtv.example.net/app.js (9510)
+11-20 10:16:31.969  2390  2420 I chromium: [WARNING:render_frame_host_impl.cc(949)] Ignoring duplicate frame
+11-20 10:16:32.200  2390  2402 E chromium: [2390:2402:1120/101632.200000:ERROR:content/browser/gpu/gpu_process_host.cc:1066] GPU process exited unexpectedly: exit_code=139
+11-20 10:16:32.300  2390  2402 W chromium: GPU process restarting
+11-20 10:16:32.400  2390  2390 I cr_Ime  : [WARNING:ime_adapter.cc(12)] not the chromium tag

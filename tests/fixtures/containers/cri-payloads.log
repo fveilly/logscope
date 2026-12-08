@@ -1,0 +1,10 @@
+2026-11-20T12:40:00.000000000Z stdout F  INFO 1 --- [           main] c.e.pricing.PricingApplication           : Starting PricingApplication v2.4.1 using Java 17.0.9 with PID 1
+2026-11-20T12:40:02.100000000Z stdout F 2026-11-20T13:40:02.095+01:00  WARN 1 --- [pricing] [           main] o.h.e.j.e.i.JdbcEnvironmentInitiator     : HHH000342: Could not obtain connection to query metadata
+2026-11-20T12:59:00.400000000Z stdout F [1144.600s][info][gc] GC(419) Pause Full (G1 Compaction Pause) 2990M->2960M(3072M) 8407.403ms
+2026-11-20T12:59:00.410000000Z stderr F [2026-11-20T12:58:00.000+0000][1144.610s][warning][gc,heap   ] Heap almost full: 2960M of 3072M
+2026-11-20T12:59:01.000000000Z stdout P {"level":"info","ts":"2026-11-20T12:59:01.000Z","logger":"config","msg":"configuration reloaded",
+2026-11-20T12:59:01.000000000Z stdout F "source":{"path":"/etc/app/config.yaml","trigger":"fsnotify"}}
+2026-11-20T12:59:02.000000000Z stdout F {"config":{"feature_flags":{"exp_0001":true}}}
+2026-11-20T12:59:03.000000000Z stdout F {"level":"error","logger":"http","msg":"request failed"
+2026-11-20T12:59:04.000000000Z stderr F VENDOR|warn|module x|something happened
+2026-11-20T12:59:05.000000000Z stdout F [1145.000s][verbose][gc] unknown level

@@ -31,6 +31,7 @@ use logscope_model::{
     RawSpan, Result, RolloverTracker, Severity,
 };
 
+use super::payload::{EnrichedParser, Payloads};
 use super::{DetectionResult, EventParser, EventSink, FormatBackend, ParserConfig};
 use crate::ingest::InputRecord;
 
@@ -347,8 +348,9 @@ impl FormatBackend for LogcatBackend {
         LOGCAT_FORMAT_ID
     }
 
+    // 2: payload enrichment of Chromium messages (ADR-0070).
     fn version(&self) -> &'static str {
-        "1"
+        "2"
     }
 
     fn probe(&self, sample: &[u8]) -> DetectionResult {
@@ -415,14 +417,17 @@ impl FormatBackend for LogcatBackend {
                 )));
             }
         };
-        Ok(Box::new(LogcatParser {
-            mode,
-            group,
-            tracker: RolloverTracker::default(),
-            buffer: None,
-            pending: None,
-            last_header: None,
-        }))
+        Ok(EnrichedParser::boxed(
+            Box::new(LogcatParser {
+                mode,
+                group,
+                tracker: RolloverTracker::default(),
+                buffer: None,
+                pending: None,
+                last_header: None,
+            }),
+            Payloads::Chromium,
+        ))
     }
 }
 

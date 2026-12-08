@@ -86,7 +86,7 @@
   "fixture": "logcat/year-usec.log",
   "report": {
     "backend": "logcat",
-    "backend_version": "1",
+    "backend_version": "2",
     "candidates": [
       {
         "id": "logcat",

@@ -1,0 +1,263 @@
+{
+  "case": "docker-payloads",
+  "events": [
+    {
+      "at": "0",
+      "attributes": {
+        "payload.format": "spring",
+        "stream": "stdout"
+      },
+      "component": "c.e.notify.NotifyApplication",
+      "len": 184,
+      "lines": [
+        1,
+        1
+      ],
+      "message": "2026-11-20 16:20:00.040  INFO 1 --- [main] c.e.notify.NotifyApplication : Started NotifyApplication in 2.1 seconds",
+      "native_severity": "INFO",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795191600040000000
+        }
+      }
+    },
+    {
+      "at": "185",
+      "attributes": {
+        "payload.format": "jvm",
+        "stream": "stdout"
+      },
+      "component": "gc,init",
+      "len": 118,
+      "lines": [
+        2,
+        2
+      ],
+      "message": "[0.512s][info][gc,init] Heap Max Capacity: 2048M",
+      "native_severity": "info",
+      "pid": null,
+      "quality": "full",
+      "severity": "info",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795191600512000000
+        }
+      }
+    },
+    {
+      "at": "304",
+      "attributes": {
+        "payload.format": "json",
+        "stream": "stdout"
+      },
+      "component": "smtp",
+      "len": 191,
+      "lines": [
+        3,
+        3
+      ],
+      "message": "{\"level\":40,\"time\":1795191600000,\"name\":\"smtp\",\"msg\":\"connection timed out\",\"err\":{\"code\":\"ETIMEDOUT\"}}",
+      "native_severity": "40",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795192200100000000
+        }
+      }
+    },
+    {
+      "at": "496",
+      "attributes": {
+        "payload.format": "json",
+        "stream": "stderr"
+      },
+      "component": null,
+      "len": 119,
+      "lines": [
+        4,
+        4
+      ],
+      "message": "{\"severity\":\"WARNING\",\"message\":\"cache above 90 %\"}",
+      "native_severity": "WARNING",
+      "pid": null,
+      "quality": "full",
+      "severity": "warn",
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795192201000000000
+        }
+      }
+    },
+    {
+      "at": "616",
+      "attributes": {
+        "stream": "stderr"
+      },
+      "component": null,
+      "len": 69,
+      "lines": [
+        5,
+        5
+      ],
+      "message": "{not json",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795192202000000000
+        }
+      }
+    },
+    {
+      "at": "686",
+      "attributes": {
+        "stream": "stdout"
+      },
+      "component": null,
+      "len": 95,
+      "lines": [
+        6,
+        6
+      ],
+      "message": "info: notifications v4.8.0 starting",
+      "native_severity": null,
+      "pid": null,
+      "quality": "full",
+      "severity": null,
+      "tid": null,
+      "time": {
+        "Absolute": {
+          "unix_nanos": 1795192203000000000
+        }
+      }
+    }
+  ],
+  "fixture": "containers/docker-payloads.log",
+  "report": {
+    "backend": "docker",
+    "backend_version": "2",
+    "candidates": [
+      {
+        "id": "docker",
+        "score": "0.990",
+        "variant": null
+      },
+      {
+        "id": "jsonl",
+        "score": "0.750",
+        "variant": null
+      },
+      {
+        "id": "text",
+        "score": "0.100",
+        "variant": null
+      },
+      {
+        "id": "cargo-json",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "chromium",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "cri",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ctest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "diagnostics",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "ffmpeg-progress",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "journald",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "junit",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "libtest",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "logcat",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "otlp",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "syslog",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt",
+        "score": "0.000",
+        "variant": null
+      },
+      {
+        "id": "winevt-json",
+        "score": "0.000",
+        "variant": null
+      }
+    ],
+    "events": 6,
+    "framing": {
+      "bytes": 782,
+      "crlf_lines": 0,
+      "empty_lines": 0,
+      "invalid_utf8_records": 0,
+      "lines": 6,
+      "records": 6,
+      "segmented_lines": 0,
+      "unterminated_last_line": false
+    },
+    "quality": {
+      "fallback": 0,
+      "full": 6,
+      "partial": 0,
+      "unparsed": 0
+    },
+    "selection_mode": "detected",
+    "warning": false
+  }
+}

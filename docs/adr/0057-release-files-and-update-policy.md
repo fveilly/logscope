@@ -87,6 +87,13 @@ This policy is written in `plugin/README.md` for users.
 - The release workflow runs both commands for every target. A disallowed license fails the build.
 - `plugin/README.md` describes the release files, verification with `SHA256SUMS`, updates and support. `README.md` points to it.
 
+## Amendment (2026-12-08): versions aligned at 0.1.0 (M13.2)
+
+- **Release version:** the workspace moves from 0.0.1 to 0.1.0, the version of `plugin.json` and of the planned `v0.1.0` alpha (spec section 16, M13.2). The binary, the MCP server info and the plugin now report the same version.
+- **Earlier check:** the release workflow already compared a tag with both versions, but only when a tag was pushed. The plugin layout test now requires `plugin.json` to carry the workspace version, so a mismatch fails the tests on every push, before tagging.
+- **Caches:** index files are keyed by the LogScope version, so indexes built by 0.0.1 are rebuilt on first use.
+- Version numbers in earlier benchmark reports stay as measured (0.0.1).
+
 ## Rejected alternatives
 
 - **`cargo-about`, `cargo-cyclonedx` or `cargo-deny`:** they are maintained tools, but each is a new download for every release run and a new version to follow. The data they need is already in `cargo metadata` and `Cargo.lock`.

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "tools/*"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.1.0"
 edition = "2024"
 # MSRV required by rusqlite 0.43 (1.89) and rmcp 3.x (1.88). See docs/adr/0008-toolchain-msrv-dependencies.md.
 rust-version = "1.89"

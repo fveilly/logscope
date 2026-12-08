@@ -17,7 +17,8 @@ fn json(path: &str) -> Value {
 fn manifest_and_mcp_config_are_valid() {
     let manifest = json(".claude-plugin/plugin.json");
     assert_eq!(manifest["name"], "logscope");
-    assert!(manifest["version"].is_string());
+    // The release tag must match both; checking here catches a mismatch before tagging.
+    assert_eq!(manifest["version"], env!("CARGO_PKG_VERSION"));
     let mcp = json(".mcp.json");
     let server = &mcp["mcpServers"]["logscope"];
     assert_eq!(server["command"], "logscope");

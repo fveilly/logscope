@@ -1,6 +1,6 @@
 # Compatibility and validation matrix
 
-What LogScope is built and tested on, what has been validated with Claude Code itself, and how a new Claude Code version or platform gets validated. State on 2026-12-07: binary 0.0.1, plugin 0.1.0, no release yet. Decision records: [ADR-0061](adr/0061-compatibility-matrix-and-capture-guarantees.md) and, for the first live validation, [ADR-0062](adr/0062-first-live-validation.md).
+What LogScope is built and tested on, what has been validated with Claude Code itself, and how a new Claude Code version or platform gets validated. State on 2026-12-08: binary and plugin 0.1.0, no release yet. Decision records: [ADR-0061](adr/0061-compatibility-matrix-and-capture-guarantees.md) and, for the first live validation, [ADR-0062](adr/0062-first-live-validation.md).
 
 ## Operating systems
 

@@ -12,7 +12,8 @@ Notable changes to LogScope. Versions follow Semantic Versioning; incompatible c
 
 ### Changed
 
-- **MCP event ids:** the tools accept an event id with the source label in place of the snapshot prefix (`s1:1048576`), and `terms` accepts a single string as well as a list. In the M13.3 full run, 11 of the 38 tool-call errors of the `logscope` condition were these forms; each cost the model a turn.
+- **MCP event ids:** the tools accept an event id with the source label in place of the snapshot prefix (`s1:1048576`), and `terms` accepts a single string as well as a list. In the M13.3 full run, 11 of the 38 tool-call errors of the `logscope` condition were these forms; each cost the model a turn. A bare offset is accepted when the investigation has one source.
+- **Fewer MCP calls per investigation** ([ADR-0079](docs/adr/0079-fewer-calls-per-investigation.md)): `search_events` runs several searches in one call (`queries`, at most 6 with the sources) and searches every source when none is given; `open_investigation` runs first searches given as `search`; a search that matches nothing reports `matched_without`, the matches with each filter dropped alone. The Skill and tool descriptions say to combine searches and that `close_investigation` is optional. A rerun of the benchmark's `logscope` condition halved its median turns (12 to 6) and lowered its cost per correct diagnosis from 0.175 to 0.156 USD ([report](docs/benchmarks/2026-12-09-m13.3-fewer-calls.md)).
 
 ## 0.1.0 - 2026-12-08
 

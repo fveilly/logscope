@@ -48,9 +48,11 @@ fn mcp_stdio_initialize_and_list_tools() {
     );
     // The tool list is paid for in every session: keep it small. M13.1 record-order
     // timelines (ADR-0071) added two parameters, partly paid for by shorter descriptions.
+    // Batched searches and search on open (ADR-0079) added about 1.9 KB, which saves whole
+    // turns.
     let listing = serde_json::to_string(&list["result"]).unwrap();
     assert!(
-        listing.len() < 18_500,
+        listing.len() < 20_500,
         "tool list is {} bytes",
         listing.len()
     );

@@ -1188,3 +1188,93 @@ fn source_view_locates_the_logging_statement() {
     }
     assert!(server.close().success());
 }
+
+#[test]
+fn fewer_calls_batches_open_search_and_empty_hints() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let home = dir.path().join("home");
+    write_project(&project);
+    let good = std::fs::read_to_string(project.join("logs/app.log")).unwrap();
+    let mut bad = good.clone();
+    bad.push_str("11-20 10:00:20.000  1000  1004 E Disk    : write failed: no space left\n");
+    std::fs::write(project.join("logs/bad.log"), bad).unwrap();
+
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+
+    // The first search comes back with the open, run on every source.
+    let (open, open_len) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}, {"path": "logs/bad.log"}],
+               "search": {"severity_min": "error"}}),
+    );
+    assert!(open_len <= 16 * 1024, "{open_len}");
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let batch = open["search"]["batch"].as_array().unwrap();
+    assert_eq!(batch.len(), 2, "{open}");
+    assert_eq!(batch[0]["source"], "s1");
+    assert_eq!(batch[0]["stats"]["matched"], 2);
+    assert_eq!(batch[1]["source"], "s2");
+    assert_eq!(batch[1]["stats"]["matched"], 3);
+
+    // Several searches in one call, each on the source it names; a bad one fails alone.
+    let (many, many_len) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "include_seen": true, "queries": [
+            {"source": "s2", "terms": "no space"},
+            {"source": "s1", "components": ["Pool"], "severity_min": "error"},
+            {"source": "s9", "terms": "x"},
+        ]}),
+    );
+    assert!(many_len <= 16 * 1024, "{many_len}");
+    let batch = many["batch"].as_array().unwrap();
+    assert_eq!(batch.len(), 3, "{many}");
+    assert_eq!(batch[0]["stats"]["matched"], 1);
+    assert_eq!(batch[1]["stats"]["matched"], 1);
+    assert_eq!(batch[2]["error"]["code"], "INVALID_QUERY");
+
+    // At most 6 searches per call, queries x sources.
+    let queries: Vec<Value> = (0..4).map(|i| json!({"terms": format!("t{i}")})).collect();
+    assert_eq!(
+        server.err(
+            "search_events",
+            json!({"investigation_id": inv, "queries": queries})
+        ),
+        "INVALID_QUERY"
+    );
+
+    // Nothing matched: how many events each filter dropped alone would let through.
+    let (none, _) = server.ok(
+        "search_events",
+        json!({"investigation_id": inv, "source": "s2", "terms": "no space", "components": ["Pool"]}),
+    );
+    assert_eq!(none["stats"]["matched"], 0);
+    assert_eq!(none["matched_without"]["components"], 1, "{none}");
+    assert_eq!(none["matched_without"]["terms"], 39, "{none}");
+    assert!(server.close().success());
+
+    // With one source, a bare offset designates its event.
+    let mut server = McpChild::spawn(Some(&project), Some(&home));
+    server.initialize();
+    let (one, _) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}], "search": [{"severity_min": "error", "order": "file"}]}),
+    );
+    let inv = one["investigation_id"].as_str().unwrap().to_owned();
+    let rows = one["search"]["data"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{one}");
+    let offset = rows[1][0].to_string();
+    let (evidence, _) = server.ok(
+        "read_evidence",
+        json!({"investigation_id": inv, "events": [offset]}),
+    );
+    assert!(
+        evidence["data"][0]["raw"]
+            .as_str()
+            .unwrap()
+            .contains("exhausted 20/20"),
+        "{evidence}"
+    );
+    assert!(server.close().success());
+}

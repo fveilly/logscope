@@ -82,6 +82,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0076](0076-first-divergence-and-range-margin.md) | First divergence, landmark alignment and a range margin in comparisons (M13.1) | Accepted |
 | [0077](0077-comparison-with-ripgrep-and-grep.md) | Comparison with ripgrep and grep on the same files (M13.3) | Accepted |
 | [0078](0078-investigation-delivery-metrics-in-the-ledger.md) | Investigation delivery metrics in the budget ledger (M13.3) | Accepted |
+| [0079](0079-fewer-calls-per-investigation.md) | Fewer calls per investigation: batched searches, search on open, empty-result counts (M13.3) | Accepted |
 
 ## Template
 

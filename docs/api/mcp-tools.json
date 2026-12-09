@@ -389,9 +389,84 @@
       "name": "manage_captures"
     },
     {
-      "description": "Open local log files as an investigation (or resume one by id). Returns the investigation id and, per source (s1, s2...): format, size, time coverage, severities, top components and the components with most warnings/errors. Call first.",
+      "description": "Open local log files as an investigation (or resume one by id). Returns the investigation id and, per source (s1, s2...): format, size, time coverage, severities, top components and the components with most warnings/errors. Call first; give first searches as `search` to get their results in the same call.",
       "inputSchema": {
         "$defs": {
+          "OrderParam": {
+            "enum": [
+              "relevance",
+              "file"
+            ],
+            "type": "string"
+          },
+          "SearchQuery": {
+            "additionalProperties": false,
+            "description": "One search of a batch: fields left out keep the call's values.",
+            "properties": {
+              "components": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "limit": {
+                "default": null,
+                "format": "uint32",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "order": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/OrderParam"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "severity_min": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SeverityParam"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "terms": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "SeverityParam": {
+            "enum": [
+              "trace",
+              "debug",
+              "info",
+              "warn",
+              "error",
+              "fatal"
+            ],
+            "type": "string"
+          },
           "SourceParam": {
             "additionalProperties": false,
             "properties": {
@@ -460,6 +535,13 @@
               "integer",
               "null"
             ]
+          },
+          "search": {
+            "description": "Searches to run once the sources are open, as search_events `queries`; their\nresults come back in `search`.",
+            "items": {
+              "$ref": "#/$defs/SearchQuery"
+            },
+            "type": "array"
           },
           "sources": {
             "description": "Log files to open (at most 8).",
@@ -617,7 +699,7 @@
       "name": "read_evidence"
     },
     {
-      "description": "Search events of a source with filters (severity_min, components, pids, attributes, time window `around` an event id) and terms (matched on message and component). Relevance order by default (or file order), compact rows, paginated with next_cursor, bounded and redacted.",
+      "description": "Search events with filters (severity_min, components, pids, attributes, time window `around` an event id) and terms (matched on message and component). Several searches in one call with `queries`; every source unless `source` is given. Relevance order by default (or file order), compact rows, paginated with next_cursor, bounded and redacted; when nothing matches, `matched_without` counts matches with each filter dropped.",
       "inputSchema": {
         "$defs": {
           "OrderParam": {
@@ -626,6 +708,63 @@
               "file"
             ],
             "type": "string"
+          },
+          "SearchQuery": {
+            "additionalProperties": false,
+            "description": "One search of a batch: fields left out keep the call's values.",
+            "properties": {
+              "components": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "limit": {
+                "default": null,
+                "format": "uint32",
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "order": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/OrderParam"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "severity_min": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SeverityParam"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "terms": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
           },
           "SeverityParam": {
             "enum": [
@@ -766,6 +905,13 @@
             },
             "type": "array"
           },
+          "queries": {
+            "description": "Several searches in one call (at most 6 with the sources): each item changes the\nfilters it gives; results come back in `batch`, one per search and source.",
+            "items": {
+              "$ref": "#/$defs/SearchQuery"
+            },
+            "type": "array"
+          },
           "regex": {
             "default": false,
             "description": "Terms are regular expressions (Rust syntax).",
@@ -783,7 +929,7 @@
           },
           "source": {
             "default": null,
-            "description": "Source label (s1, s2...); needed only when the investigation has several sources.",
+            "description": "Source label (s1, s2...) or `all`; by default every source (one result each).",
             "type": [
               "string",
               "null"

@@ -123,7 +123,7 @@ impl LogScopeServer {
 #[tool_router]
 impl LogScopeServer {
     #[tool(
-        description = "Open local log files as an investigation (or resume one by id). Returns the investigation id and, per source (s1, s2...): format, size, time coverage, severities, top components and the components with most warnings/errors. Call first."
+        description = "Open local log files as an investigation (or resume one by id). Returns the investigation id and, per source (s1, s2...): format, size, time coverage, severities, top components and the components with most warnings/errors. Call first; give first searches as `search` to get their results in the same call."
     )]
     async fn open_investigation(
         &self,
@@ -157,7 +157,7 @@ impl LogScopeServer {
     }
 
     #[tool(
-        description = "Search events of a source with filters (severity_min, components, pids, attributes, time window `around` an event id) and terms (matched on message and component). Relevance order by default (or file order), compact rows, paginated with next_cursor, bounded and redacted."
+        description = "Search events with filters (severity_min, components, pids, attributes, time window `around` an event id) and terms (matched on message and component). Several searches in one call with `queries`; every source unless `source` is given. Relevance order by default (or file order), compact rows, paginated with next_cursor, bounded and redacted; when nothing matches, `matched_without` counts matches with each filter dropped."
     )]
     async fn search_events(
         &self,

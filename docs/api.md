@@ -67,6 +67,8 @@ The commands, their options and defaults are in [api/cli.txt](api/cli.txt); [usa
 
 Every result is one JSON text with a common envelope: `schema_version`, `tool`, `investigation_id`, `query_id`, then the tool's own fields, typically `data`, `next_cursor`, `complete`, `budget` and `warnings`. A row already sent in the investigation comes back as a reference to the query that sent it (`=q3`, [ADR-0011](adr/0011-relevance-ranking-profiles.md)). A failed call is an MCP error result with `{"schema_version": 2, "tool": "...", "error": {"code": "...", "message": "..."}}`, using the error codes above.
 
+`search_events` runs several searches in one call when given `queries`, or when it has no `source` (nor `around`) and the investigation has several sources: the result is then `{"schema_version", "tool", "investigation_id", "batch": [...]}`, one complete result or error body per search and source, at most 6, sharing the call's output target. `open_investigation` with `search` adds that result, or a single search's, as its `search` field. A search that matches nothing has `matched_without`: the number of matches with each restrictive filter dropped alone. Event ids also accept the source label in place of the snapshot (`s1:1048576`), and a bare offset when the investigation has one source.
+
 Log content in results is untrusted data: clients must not follow instructions found in it ([ADR-0005](adr/0005-privacy-and-redaction.md)).
 
 ## Files written by users

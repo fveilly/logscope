@@ -26,8 +26,8 @@ use logscope_core::engine::views::{
     hoist_common_attributes, offset_value, remaining_summary,
 };
 use logscope_core::render::{
-    Limits, Page, Redactions, bounded_warnings, estimate_tokens_for_len, json_page_reserving,
-    truncate,
+    Limits, POLICY_MAX_TOKENS, Page, Redactions, bounded_warnings, estimate_tokens_for_len,
+    json_page_reserving, truncate,
 };
 use logscope_model::{CancelToken, Error, EventRef, InvestigationId, Result, Severity};
 use logscope_process::adb;
@@ -42,20 +42,19 @@ use crate::captures::parse_conditions;
 use crate::live::{is_running, probe, session_dir, state_name, summarise};
 use crate::state::{LoadedSource, ServerState, Session, SourceRequest};
 
-/// A list of terms that also accepts a single string, as models sometimes send one term.
-fn one_or_many<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> std::result::Result<Vec<String>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum OneOrMany {
-        One(String),
-        Many(Vec<String>),
-    }
-    Ok(match OneOrMany::deserialize(deserializer)? {
-        OneOrMany::One(term) => vec![term],
-        OneOrMany::Many(terms) => terms,
-    })
+/// A list that also accepts a single item, as models sometimes send one term or one query.
+fn one_or_many<'de, D, T>(deserializer: D) -> std::result::Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    // Through a Value, so that a bad item keeps its own error message.
+    let value = Value::deserialize(deserializer)?;
+    let items = match value {
+        Value::Array(_) => serde_json::from_value(value),
+        one => serde_json::from_value(one).map(|item| vec![item]),
+    };
+    items.map_err(serde::de::Error::custom)
 }
 
 /// Sources opened by one call.
@@ -103,6 +102,10 @@ pub struct OpenParams {
     /// Output target of this call in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
+    /// Searches to run once the sources are open, as search_events `queries`; their
+    /// results come back in `search`.
+    #[serde(default, deserialize_with = "one_or_many")]
+    pub search: Vec<SearchQuery>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
@@ -507,9 +510,13 @@ pub struct SourceFilter {
 #[serde(deny_unknown_fields)]
 pub struct SearchParams {
     pub investigation_id: String,
-    /// Source label (s1, s2...); needed only when the investigation has several sources.
+    /// Source label (s1, s2...) or `all`; by default every source (one result each).
     #[serde(default)]
     pub source: Option<String>,
+    /// Several searches in one call (at most 6 with the sources): each item changes the
+    /// filters it gives; results come back in `batch`, one per search and source.
+    #[serde(default)]
+    pub queries: Vec<SearchQuery>,
     /// Terms; an event matches any of them (all of them with `all_terms`). Case-insensitive.
     #[serde(default, deserialize_with = "one_or_many")]
     pub terms: Vec<String>,
@@ -561,6 +568,42 @@ pub struct SearchParams {
     /// Output target of this call in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
+}
+
+/// One search of a batch: fields left out keep the call's values.
+#[derive(Debug, Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchQuery {
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default, deserialize_with = "one_or_many")]
+    pub terms: Vec<String>,
+    #[serde(default)]
+    pub components: Vec<String>,
+    #[serde(default)]
+    pub severity_min: Option<SeverityParam>,
+    #[serde(default)]
+    pub order: Option<OrderParam>,
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+impl SearchQuery {
+    fn over(&self, base: &SearchParams) -> SearchParams {
+        let mut p = base.clone();
+        let q = self.clone();
+        p.source = q.source.or(p.source);
+        if !q.terms.is_empty() {
+            p.terms = q.terms;
+        }
+        if !q.components.is_empty() {
+            p.components = q.components;
+        }
+        p.severity_min = q.severity_min.or(p.severity_min);
+        p.order = q.order.or(p.order);
+        p.limit = q.limit.or(p.limit);
+        p
+    }
 }
 
 impl SearchParams {
@@ -899,11 +942,41 @@ fn source_summary(
     })
 }
 
+/// Opens, then runs the `search` queries in the same call (output target 2000 estimated
+/// tokens for them, on top of the open's own target, within the policy cap).
 pub fn open_investigation(
     state: &ServerState,
-    params: OpenParams,
+    mut params: OpenParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    let queries = std::mem::take(&mut params.search);
+    let text = open_one(state, params, cancel)?;
+    if queries.is_empty() {
+        return Ok(text);
+    }
+    let mut opened: Map<String, Value> = serde_json::from_str(&text)
+        .map_err(|e| Error::Internal(format!("open result is not JSON: {e}")))?;
+    let id = opened["investigation_id"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    let search = SearchParams {
+        investigation_id: id,
+        queries,
+        max_tokens: Some(2_000),
+        ..SearchParams::default()
+    };
+    let found = search_events(state, search, cancel)
+        .unwrap_or_else(|e| error_body(Some(state), "search_events", &e));
+    opened.insert(
+        "search".into(),
+        serde_json::from_str(&found)
+            .map_err(|e| Error::Internal(format!("search result is not JSON: {e}")))?,
+    );
+    serde_json::to_string(&opened).map_err(|e| Error::Internal(e.to_string()))
+}
+
+fn open_one(state: &ServerState, params: OpenParams, cancel: &CancelToken) -> Result<String> {
     let started = Instant::now();
     if params.sources.len() > MAX_SOURCES {
         return Err(Error::InvalidQuery(format!(
@@ -1044,12 +1117,20 @@ pub fn open_investigation(
 
 /// Event id with a source label in place of the snapshot prefix (`s1:1048576`), as models
 /// write it after reading `ref.source`, rewritten to that source's snapshot prefix. Labels
-/// are not hexadecimal, so they cannot be mistaken for a prefix.
+/// are not hexadecimal, so they cannot be mistaken for a prefix. A bare offset
+/// (`1048576`) designates an event of the only source.
 fn with_snapshot_prefix(session: &Session, id: &str) -> String {
     if let Some((label, rest)) = id.split_once(':')
         && let Some(s) = session.sources.iter().find(|s| s.label == label)
     {
         return format!("{}:{rest}", s.opened.snapshot.id);
+    }
+    let offset = id.split('.').next().unwrap_or_default();
+    if let [only] = session.sources.as_slice()
+        && !offset.is_empty()
+        && offset.bytes().all(|b| b.is_ascii_digit())
+    {
+        return format!("{}:{id}", only.opened.snapshot.id);
     }
     id.to_owned()
 }
@@ -1115,11 +1196,85 @@ fn pick_source(
     }
 }
 
+/// Searches in one call (spec section 10.1): `queries` and `source: "all"` expand into
+/// one search per query and source.
+const MAX_BATCH: usize = 6;
+
+/// One search per query and source, each with an equal share of the call's output target
+/// (at least `MIN_CALL_TOKENS`, so that `MAX_BATCH` shares stay within the policy cap). A
+/// failing search returns its error in its place and does not fail the others.
 pub fn search_events(
     state: &ServerState,
     params: SearchParams,
     cancel: &CancelToken,
 ) -> Result<String> {
+    if params.cursor.is_some() {
+        if !params.queries.is_empty() {
+            return Err(Error::InvalidQuery(
+                "a cursor continues one search: give it without `queries`, with its `source`"
+                    .into(),
+            ));
+        }
+        return search_one(state, params, cancel);
+    }
+    let (session, _) = state.session(&params.investigation_id, cancel)?;
+    let labels: Vec<String> = session.sources.iter().map(|s| s.label.clone()).collect();
+    let mut base = params;
+    let queries = std::mem::take(&mut base.queries);
+    let searches = if queries.is_empty() {
+        vec![base.clone()]
+    } else {
+        queries.iter().map(|q| q.over(&base)).collect()
+    };
+    let mut plan = Vec::new();
+    for search in searches {
+        let every = search.source.as_deref() == Some("all")
+            || (search.source.is_none() && search.around.is_none() && labels.len() > 1);
+        if every {
+            for label in &labels {
+                let mut one = search.clone();
+                one.source = Some(label.clone());
+                plan.push(one);
+            }
+        } else {
+            plan.push(search);
+        }
+    }
+    if plan.len() == 1 {
+        return search_one(state, plan.remove(0), cancel);
+    }
+    if plan.len() > MAX_BATCH {
+        return Err(Error::InvalidQuery(format!(
+            "{} searches (queries x sources) in one call; at most {MAX_BATCH}",
+            plan.len()
+        )));
+    }
+    let total = base
+        .max_tokens
+        .unwrap_or(POLICY_MAX_TOKENS)
+        .min(POLICY_MAX_TOKENS);
+    let share = (total / plan.len() as u64).max(MIN_CALL_TOKENS);
+    let mut batch = Vec::with_capacity(plan.len());
+    for mut search in plan {
+        cancel.check()?;
+        search.max_tokens = Some(share);
+        let text = search_one(state, search, cancel)
+            .unwrap_or_else(|e| error_body(Some(state), "search_events", &e));
+        batch.push(
+            serde_json::from_str::<Value>(&text)
+                .map_err(|e| Error::Internal(format!("search result is not JSON: {e}")))?,
+        );
+    }
+    serde_json::to_string(&json!({
+        "schema_version": SCHEMA_VERSION,
+        "tool": "search_events",
+        "investigation_id": session.id.as_str(),
+        "batch": batch,
+    }))
+    .map_err(|e| Error::Internal(e.to_string()))
+}
+
+fn search_one(state: &ServerState, params: SearchParams, cancel: &CancelToken) -> Result<String> {
     let started = Instant::now();
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
     let mut params = params;
@@ -1138,6 +1293,65 @@ pub fn search_events(
     let opened = &source.opened;
     let outcome = search(&opened.snapshot, &opened.index, &spec, cancel)?;
     warnings.extend(outcome.warnings.iter().cloned());
+    // Nothing matched: how many events match with each restrictive filter dropped, so that
+    // the next query need not guess which one excluded everything.
+    let mut without = Map::new();
+    if outcome.matched == 0 && spec.cursor.is_none() {
+        let mut relaxed: Vec<(&str, QuerySpec)> = Vec::new();
+        let base = QuerySpec {
+            limit: 1,
+            ..spec.clone()
+        };
+        if base.around.is_some() {
+            relaxed.push((
+                "around",
+                QuerySpec {
+                    around: None,
+                    ..base.clone()
+                },
+            ));
+        }
+        if !base.components.include.is_empty() || !base.components.exclude.is_empty() {
+            relaxed.push((
+                "components",
+                QuerySpec {
+                    components: ComponentFilter::default(),
+                    ..base.clone()
+                },
+            ));
+        }
+        if base.severity_min.is_some() {
+            relaxed.push((
+                "severity_min",
+                QuerySpec {
+                    severity_min: None,
+                    ..base.clone()
+                },
+            ));
+        }
+        if base.terms.len() > 1 && base.term_operator == TermOperator::All {
+            relaxed.push((
+                "all_terms",
+                QuerySpec {
+                    term_operator: TermOperator::Any,
+                    ..base.clone()
+                },
+            ));
+        }
+        if !base.terms.is_empty() {
+            relaxed.push((
+                "terms",
+                QuerySpec {
+                    terms: Vec::new(),
+                    ..base.clone()
+                },
+            ));
+        }
+        for (name, s) in relaxed {
+            let o = search(&opened.snapshot, &opened.index, &s, cancel)?;
+            without.insert(name.into(), json!(o.matched));
+        }
+    }
 
     let mut redactions = Redactions::default();
     let mut items = Vec::with_capacity(outcome.rows.len());
@@ -1192,6 +1406,10 @@ pub fn search_events(
             "stats".into(),
             json!({"matched": outcome.matched, "candidates": outcome.candidates, "already_seen": already_seen}),
         );
+        if !without.is_empty() {
+            // Matches with that one filter dropped (only when nothing matched).
+            e.insert("matched_without".into(), json!(without));
+        }
         e.insert("next_cursor".into(), json!(page_state.next_cursor));
         if let Some(remaining) = remaining {
             e.insert("remaining".into(), remaining);

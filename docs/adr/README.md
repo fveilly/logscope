@@ -85,6 +85,8 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0079](0079-fewer-calls-per-investigation.md) | Fewer calls per investigation: batched searches, search on open, empty-result counts (M13.3) | Accepted |
 | [0080](0080-slim-tool-schemas.md) | Slim tool schemas and a core tool set (M13.3) | Accepted |
 | [0081](0081-pair-comparison-on-open.md) | Source labels in request order, comparison on open, compact batches (M13.3) | Accepted |
+| [0082](0082-grep-hard-incidents.md) | Incidents that defeat obvious searches (M13.3) | Accepted |
+| [0083](0083-compare-scale-agreement.md) | Comparison scale needs agreement; JSON values come from the message | Accepted |
 
 ## Template
 

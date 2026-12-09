@@ -100,6 +100,45 @@ pub fn write(out: &Path, lead_minutes: u64) -> Result<Vec<PathBuf>> {
     Ok(written)
 }
 
+/// Writes the hard incidents of ADR-0082 (`g01` to `g06`) and their second files: a healthy
+/// run (`baseline_file`) or a companion log of the same incident (`companion_file`).
+pub fn write_hard(out: &Path) -> Result<Vec<PathBuf>> {
+    let logs = out.join("logs");
+    let annotations = out.join("annotations");
+    fs::create_dir_all(&logs)?;
+    fs::create_dir_all(&annotations)?;
+    let mut written = Vec::new();
+    for hard in incidents::hard::all() {
+        let incident = &hard.incident;
+        let (bytes, evidence) = render(&incident.clock, &incident.records);
+        let mut ann = annotation_for(incident, &bytes, evidence);
+        write_file(
+            &logs,
+            &format!("{}.{}", incident.id, incident.extension()),
+            &bytes,
+            &mut written,
+        )?;
+        if let Some(second) = &hard.second {
+            let name = format!("{}-{}.{}", incident.id, second.suffix, second.ext);
+            let (bytes, evidence) = render(&second.clock, &second.records);
+            let path = format!("logs/{name}");
+            if second.note.is_some() {
+                ann.evidence.extend(evidence.into_iter().map(|mut e| {
+                    e.file = Some(path.clone());
+                    e
+                }));
+                ann.companion_file = Some(path);
+                ann.companion_note = second.note.map(str::to_owned);
+            } else {
+                ann.baseline_file = Some(path);
+            }
+            write_file(&logs, &name, &bytes, &mut written)?;
+        }
+        write_annotation(&annotations, &ann, &mut written)?;
+    }
+    Ok(written)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

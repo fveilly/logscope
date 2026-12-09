@@ -144,6 +144,7 @@ pub fn render(clock: &Clock, records: &[Record]) -> (Vec<u8>, Vec<Evidence>) {
                 component: record.component(),
                 role: *role,
                 summary: summary.clone(),
+                file: None,
             });
         }
         out.extend_from_slice(line.as_bytes());

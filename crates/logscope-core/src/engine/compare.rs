@@ -4,7 +4,8 @@
 //! Both sources are reduced to patterns keyed by component name, severity and message
 //! template, so the key does not depend on either index. Counts of the baseline are scaled
 //! to the target by the median ratio of the patterns frequent in both (robust to a flood of
-//! errors in one run), or by the event ratio when they share too few. The changes are:
+//! errors in one run), when most of them agree with it; otherwise, or when they share too
+//! few, by the event ratio. The changes are:
 //!
 //! - `new`: patterns absent from the baseline;
 //! - `missing`: patterns of the baseline expected at least [`MIN_EXPECTED_MISSING`] times in
@@ -53,8 +54,15 @@ pub const MIN_SHARED_COUNT: u64 = 5;
 /// Shared patterns needed to use their median ratio as the scale.
 pub const MIN_SHARED_PATTERNS: usize = 3;
 
+/// A shared pattern agrees with the median when its ratio is within this factor of it.
+pub const SCALE_AGREEMENT: f64 = 2.0;
+
 /// How the scale is decided, reported with every comparison.
-pub const SCALE_METHOD: &str = "median of target/baseline counts over the patterns seen at least 5 times on both sides (at least 3 such patterns), otherwise the ratio of matching events";
+pub const SCALE_METHOD: &str = "median of target/baseline counts over the patterns seen at least 5 times on both sides (at least 3 such patterns, more than half of them within a factor of 2 of the median), otherwise the ratio of matching events";
+
+/// Keys of the message field of a JSON record, as the JSON Lines and journald backends read
+/// them by default.
+const JSON_MESSAGE_KEYS: [&str; 6] = ["msg", "message", "MESSAGE", "text", "log", "Message"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -312,9 +320,25 @@ struct Group {
     attrs: Vec<(String, SlotAcc)>,
 }
 
+/// Numbers of an event's message. A JSON record is not its message: its numbers are read
+/// from the message field only (numeric fields are tracked as attributes), so timestamps and
+/// identifiers elsewhere in the record are not taken for values.
+fn message_numbers(message: &[u8]) -> Vec<f64> {
+    if message.first() != Some(&b'{') {
+        return numbers(message);
+    }
+    let Ok(serde_json::Value::Object(object)) = serde_json::from_slice(message) else {
+        return numbers(message);
+    };
+    JSON_MESSAGE_KEYS
+        .iter()
+        .find_map(|k| object.get(*k).and_then(|v| v.as_str()))
+        .map_or_else(Vec::new, |text| numbers(text.as_bytes()))
+}
+
 impl Group {
     fn add_values(&mut self, index: &EventIndex, message: &[u8], row: usize) {
-        for (i, v) in numbers(message).into_iter().enumerate() {
+        for (i, v) in message_numbers(message).into_iter().enumerate() {
             if i < self.slots.len() {
                 self.slots[i].add(v, row);
             } else {
@@ -625,10 +649,16 @@ pub fn compare(
     } else {
         tgt.events as f64 / base.events as f64
     };
-    let (scale, from_shared) = if shared >= MIN_SHARED_PATTERNS {
-        (ratios[shared / 2], true)
-    } else {
-        (event_ratio, false)
+    let median = (shared >= MIN_SHARED_PATTERNS).then(|| ratios[shared / 2]);
+    let agreeing = median.map_or(0, |m| {
+        ratios
+            .iter()
+            .filter(|r| (*r / m).ln().abs() <= SCALE_AGREEMENT.ln())
+            .count()
+    });
+    let (scale, from_shared) = match median {
+        Some(m) if agreeing * 2 > shared => (m, true),
+        _ => (event_ratio, false),
     };
 
     let mut changes = Vec::new();
@@ -784,7 +814,11 @@ pub fn compare(
             "no pattern is seen exactly once in both sources: missing patterns are placed by their distance from the start of each capture".into(),
         );
     }
-    if !from_shared {
+    if !from_shared && shared >= MIN_SHARED_PATTERNS {
+        notes.push(format!(
+            "the {shared} patterns frequent in both sources disagree on the scale (only {agreeing} within a factor of 2 of their median): counts are scaled by the event ratio ({event_ratio:.3}), and more/fewer changes are less reliable"
+        ));
+    } else if !from_shared {
         notes.push(format!(
             "only {shared} pattern(s) are frequent in both sources: counts are scaled by the event ratio ({event_ratio:.3}), and more/fewer changes are less reliable"
         ));
@@ -933,5 +967,15 @@ mod tests {
         assert!(numbers(b"id 3f9a0c12 addr 0x1f mode 1920x1080p60 v1.2 a692").is_empty());
         assert_eq!(numbers(b"pool 20/20 waiters=7"), [20.0, 20.0, 7.0]);
         assert_eq!(numbers(b"1 2 3 4 5 6").len(), MAX_VALUE_SLOTS);
+    }
+
+    #[test]
+    fn json_records_give_the_numbers_of_their_message_only() {
+        let record = br#"{"duration_ms":31,"msg":"retry 3 of 5","trace_id":"89021034","ts":"2026-11-20T09:00:02.389Z"}"#;
+        assert_eq!(message_numbers(record), [3.0, 5.0]);
+        assert!(
+            message_numbers(br#"{"msg":"cache miss","ts":"2026-11-20T09:00:02.389Z"}"#).is_empty()
+        );
+        assert_eq!(message_numbers(b"plain 42 line"), [42.0]);
     }
 }

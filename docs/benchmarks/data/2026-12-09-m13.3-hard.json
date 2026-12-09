@@ -1,0 +1,2418 @@
+{
+  "date": "2026-12-09",
+  "claude_code": "2.1.335",
+  "os": "Windows 11",
+  "model": "claude-sonnet-5-5",
+  "rtk": "1.3.0",
+  "logscope": "0.1.0 plus ADR-0079, ADR-0080 and ADR-0081, release build",
+  "runs_per_case": 3,
+  "order": "random",
+  "conditions": [
+    "native",
+    "grep",
+    "rtk",
+    "logscope"
+  ],
+  "corpus": "logscope-corpus agentic-hard (ADR-0082)",
+  "runs": [
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "grep",
+      "transcript": "g01-journald-consumer-silence.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 23212,
+      "largest_tool_result_bytes": 9353,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 23219,
+        "cache_read_input_tokens": 230922,
+        "output_tokens": 831
+      },
+      "cost_usd": 0.1424122,
+      "num_turns": 6,
+      "duration_ms": 25252,
+      "final_answer_bytes": 3199,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "grep",
+      "transcript": "g01-journald-consumer-silence.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 12576,
+      "largest_tool_result_bytes": 5637,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 14841,
+        "cache_read_input_tokens": 262764,
+        "output_tokens": 810
+      },
+      "cost_usd": 0.1176584,
+      "num_turns": 7,
+      "duration_ms": 37607,
+      "final_answer_bytes": 3227,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "grep",
+      "transcript": "g01-journald-consumer-silence.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 36995,
+      "largest_tool_result_bytes": 11826,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 29139,
+        "cache_read_input_tokens": 240702,
+        "output_tokens": 89
+      },
+      "cost_usd": 0.1707802,
+      "num_turns": 6,
+      "duration_ms": 28130,
+      "final_answer_bytes": 3280,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "logscope",
+      "transcript": "g01-journald-consumer-silence.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 13785,
+      "largest_tool_result_bytes": 5420,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 19223,
+        "cache_read_input_tokens": 193328,
+        "output_tokens": 75
+      },
+      "cost_usd": 0.12089480000000002,
+      "num_turns": 5,
+      "duration_ms": 22995,
+      "final_answer_bytes": 3500,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "logscope",
+      "transcript": "g01-journald-consumer-silence.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 12259,
+      "largest_tool_result_bytes": 5165,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 18727,
+        "cache_read_input_tokens": 193025,
+        "output_tokens": 68
+      },
+      "cost_usd": 0.1194305,
+      "num_turns": 7,
+      "duration_ms": 21254,
+      "final_answer_bytes": 2892,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "logscope",
+      "transcript": "g01-journald-consumer-silence.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 2,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 17878,
+      "largest_tool_result_bytes": 5619,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 21732,
+        "cache_read_input_tokens": 241673,
+        "output_tokens": 81
+      },
+      "cost_usd": 0.1353893,
+      "num_turns": 6,
+      "duration_ms": 22581,
+      "final_answer_bytes": 2997,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "native",
+      "transcript": "g01-journald-consumer-silence.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 10023,
+      "largest_tool_result_bytes": 6274,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 12499,
+        "cache_read_input_tokens": 178053,
+        "output_tokens": 822
+      },
+      "cost_usd": 0.0880013,
+      "num_turns": 5,
+      "duration_ms": 19853,
+      "final_answer_bytes": 2536,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "native",
+      "transcript": "g01-journald-consumer-silence.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 20356,
+      "largest_tool_result_bytes": 16193,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 19987,
+        "cache_read_input_tokens": 180379,
+        "output_tokens": 53
+      },
+      "cost_usd": 0.1237059,
+      "num_turns": 5,
+      "duration_ms": 23999,
+      "final_answer_bytes": 3251,
+      "essential_total": 2,
+      "essential_cited": [
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "native",
+      "transcript": "g01-journald-consumer-silence.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 9195,
+      "largest_tool_result_bytes": 2521,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 13513,
+        "cache_read_input_tokens": 217601,
+        "output_tokens": 844
+      },
+      "cost_usd": 0.1115361,
+      "num_turns": 6,
+      "duration_ms": 30440,
+      "final_answer_bytes": 2542,
+      "essential_total": 2,
+      "essential_cited": [
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "rtk",
+      "transcript": "g01-journald-consumer-silence.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 41633,
+      "largest_tool_result_bytes": 18696,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 31377,
+        "cache_read_input_tokens": 310845,
+        "output_tokens": 942
+      },
+      "cost_usd": 0.1893705,
+      "num_turns": 7,
+      "duration_ms": 31643,
+      "final_answer_bytes": 3441,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "rtk",
+      "transcript": "g01-journald-consumer-silence.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 12991,
+      "largest_tool_result_bytes": 8389,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 15888,
+        "cache_read_input_tokens": 177910,
+        "output_tokens": 818
+      },
+      "cost_usd": 0.103813,
+      "num_turns": 5,
+      "duration_ms": 22460,
+      "final_answer_bytes": 2672,
+      "essential_total": 2,
+      "essential_cited": [
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g01-journald-consumer-silence",
+      "condition": "rtk",
+      "transcript": "g01-journald-consumer-silence.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 6476,
+      "largest_tool_result_bytes": 1933,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 11094,
+        "cache_read_input_tokens": 177088,
+        "output_tokens": 836
+      },
+      "cost_usd": 0.0874648,
+      "num_turns": 5,
+      "duration_ms": 25703,
+      "final_answer_bytes": 3196,
+      "essential_total": 2,
+      "essential_cited": [
+        47094,
+        47096
+      ],
+      "cause_keywords_cited": [
+        "Revoke",
+        "joining",
+        "autoscaler",
+        "fulfilment@2",
+        "rebalanc"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "grep",
+      "transcript": "g02-jsonl-cache-ttl-pair.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 6517,
+      "largest_tool_result_bytes": 4292,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 10665,
+        "cache_read_input_tokens": 174681,
+        "output_tokens": 892
+      },
+      "cost_usd": 0.0835581,
+      "num_turns": 5,
+      "duration_ms": 22434,
+      "final_answer_bytes": 2956,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "grep",
+      "transcript": "g02-jsonl-cache-ttl-pair.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 7030,
+      "largest_tool_result_bytes": 3081,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 12476,
+        "cache_read_input_tokens": 252139,
+        "output_tokens": 92
+      },
+      "cost_usd": 0.1142659,
+      "num_turns": 7,
+      "duration_ms": 34356,
+      "final_answer_bytes": 2812,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "grep",
+      "transcript": "g02-jsonl-cache-ttl-pair.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 16071,
+      "largest_tool_result_bytes": 10478,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 17884,
+        "cache_read_input_tokens": 263970,
+        "output_tokens": 901
+      },
+      "cost_usd": 0.124981,
+      "num_turns": 7,
+      "duration_ms": 25388,
+      "final_answer_bytes": 2452,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "logscope",
+      "transcript": "g02-jsonl-cache-ttl-pair.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 5,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 4
+      },
+      "tool_result_bytes": 39143,
+      "largest_tool_result_bytes": 6757,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 35834,
+        "cache_read_input_tokens": 426148,
+        "output_tokens": 97
+      },
+      "cost_usd": 0.2303368,
+      "num_turns": 14,
+      "duration_ms": 38069,
+      "final_answer_bytes": 3128,
+      "essential_total": 1,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "miss"
+      ],
+      "grade": "partial",
+      "grade_note": "Cache misses found, but the answer says the configuration is unchanged; the TTL setting is missed"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "logscope",
+      "transcript": "g02-jsonl-cache-ttl-pair.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__inspect": 2,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 27648,
+      "largest_tool_result_bytes": 6114,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 28161,
+        "cache_read_input_tokens": 301330,
+        "output_tokens": 863
+      },
+      "cost_usd": 0.171595,
+      "num_turns": 10,
+      "duration_ms": 25694,
+      "final_answer_bytes": 2510,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "logscope",
+      "transcript": "g02-jsonl-cache-ttl-pair.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 4
+      },
+      "tool_result_bytes": 32549,
+      "largest_tool_result_bytes": 6757,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 29748,
+        "cache_read_input_tokens": 354796,
+        "output_tokens": 899
+      },
+      "cost_usd": 0.1853736,
+      "num_turns": 8,
+      "duration_ms": 30031,
+      "final_answer_bytes": 2806,
+      "essential_total": 1,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "native",
+      "transcript": "g02-jsonl-cache-ttl-pair.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 7101,
+      "largest_tool_result_bytes": 3882,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 13431,
+        "cache_read_input_tokens": 213136,
+        "output_tokens": 945
+      },
+      "cost_usd": 0.0999216,
+      "num_turns": 6,
+      "duration_ms": 23576,
+      "final_answer_bytes": 2566,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "native",
+      "transcript": "g02-jsonl-cache-ttl-pair.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 4725,
+      "largest_tool_result_bytes": 1574,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 10528,
+        "cache_read_input_tokens": 212134,
+        "output_tokens": 939
+      },
+      "cost_usd": 0.0909794,
+      "num_turns": 6,
+      "duration_ms": 25329,
+      "final_answer_bytes": 2546,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "native",
+      "transcript": "g02-jsonl-cache-ttl-pair.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 9187,
+      "largest_tool_result_bytes": 5354,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 12571,
+        "cache_read_input_tokens": 253194,
+        "output_tokens": 901
+      },
+      "cost_usd": 0.1026914,
+      "num_turns": 7,
+      "duration_ms": 25564,
+      "final_answer_bytes": 2387,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "rtk",
+      "transcript": "g02-jsonl-cache-ttl-pair.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 11302,
+      "largest_tool_result_bytes": 3246,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 17328,
+        "cache_read_input_tokens": 296551,
+        "output_tokens": 867
+      },
+      "cost_usd": 0.1431891,
+      "num_turns": 8,
+      "duration_ms": 38600,
+      "final_answer_bytes": 3305,
+      "essential_total": 1,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "5",
+        "miss"
+      ],
+      "grade": "partial",
+      "grade_note": "Cache misses found, but the answer says all settings are identical; the TTL setting is missed"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "rtk",
+      "transcript": "g02-jsonl-cache-ttl-pair.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 4364,
+      "largest_tool_result_bytes": 1565,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 9930,
+        "cache_read_input_tokens": 175316,
+        "output_tokens": 932
+      },
+      "cost_usd": 0.0811116,
+      "num_turns": 5,
+      "duration_ms": 21883,
+      "final_answer_bytes": 2580,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g02-jsonl-cache-ttl-pair",
+      "condition": "rtk",
+      "transcript": "g02-jsonl-cache-ttl-pair.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 7538,
+      "largest_tool_result_bytes": 4227,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 12279,
+        "cache_read_input_tokens": 214113,
+        "output_tokens": 55
+      },
+      "cost_usd": 0.1041313,
+      "num_turns": 6,
+      "duration_ms": 31399,
+      "final_answer_bytes": 3416,
+      "essential_total": 1,
+      "essential_cited": [
+        152
+      ],
+      "cause_keywords_cited": [
+        "ttl_s",
+        "5",
+        "300",
+        "miss"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "grep",
+      "transcript": "g03-logcat-muted-after-assistant.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 21497,
+      "largest_tool_result_bytes": 8849,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 18383,
+        "cache_read_input_tokens": 192650,
+        "output_tokens": 881
+      },
+      "cost_usd": 0.112807,
+      "num_turns": 5,
+      "duration_ms": 20194,
+      "final_answer_bytes": 2247,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "grep",
+      "transcript": "g03-logcat-muted-after-assistant.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 30854,
+      "largest_tool_result_bytes": 9149,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 23107,
+        "cache_read_input_tokens": 244933,
+        "output_tokens": 962
+      },
+      "cost_usd": 0.1368353,
+      "num_turns": 6,
+      "duration_ms": 19647,
+      "final_answer_bytes": 2584,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "grep",
+      "transcript": "g03-logcat-muted-after-assistant.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 22010,
+      "largest_tool_result_bytes": 9265,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 20989,
+        "cache_read_input_tokens": 236668,
+        "output_tokens": 989
+      },
+      "cost_usd": 0.12946680000000002,
+      "num_turns": 6,
+      "duration_ms": 20750,
+      "final_answer_bytes": 2401,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "logscope",
+      "transcript": "g03-logcat-muted-after-assistant.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 12133,
+      "largest_tool_result_bytes": 7645,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 20285,
+        "cache_read_input_tokens": 190819,
+        "output_tokens": 980
+      },
+      "cost_usd": 0.1194519,
+      "num_turns": 5,
+      "duration_ms": 18283,
+      "final_answer_bytes": 2501,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "logscope",
+      "transcript": "g03-logcat-muted-after-assistant.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1
+      },
+      "tool_result_bytes": 11971,
+      "largest_tool_result_bytes": 7635,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 17580,
+        "cache_read_input_tokens": 148498,
+        "output_tokens": 904
+      },
+      "cost_usd": 0.1025558,
+      "num_turns": 4,
+      "duration_ms": 15961,
+      "final_answer_bytes": 2852,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "logscope",
+      "transcript": "g03-logcat-muted-after-assistant.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 8669,
+      "largest_tool_result_bytes": 7601,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 16051,
+        "cache_read_input_tokens": 148505,
+        "output_tokens": 934
+      },
+      "cost_usd": 0.0958805,
+      "num_turns": 4,
+      "duration_ms": 16726,
+      "final_answer_bytes": 2493,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "native",
+      "transcript": "g03-logcat-muted-after-assistant.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 2
+      },
+      "tool_result_bytes": 23684,
+      "largest_tool_result_bytes": 9259,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 21132,
+        "cache_read_input_tokens": 242522,
+        "output_tokens": 37
+      },
+      "cost_usd": 0.1335642,
+      "num_turns": 6,
+      "duration_ms": 23193,
+      "final_answer_bytes": 2714,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "native",
+      "transcript": "g03-logcat-muted-after-assistant.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 63505,
+      "largest_tool_result_bytes": 44798,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 40142,
+        "cache_read_input_tokens": 308400,
+        "output_tokens": 58
+      },
+      "cost_usd": 0.218192,
+      "num_turns": 7,
+      "duration_ms": 24396,
+      "final_answer_bytes": 3103,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "native",
+      "transcript": "g03-logcat-muted-after-assistant.native.3.jsonl",
+      "tool_calls": {
+        "Grep": 5,
+        "Read": 1
+      },
+      "tool_result_bytes": 22426,
+      "largest_tool_result_bytes": 10077,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 19026,
+        "cache_read_input_tokens": 228600,
+        "output_tokens": 894
+      },
+      "cost_usd": 0.125648,
+      "num_turns": 7,
+      "duration_ms": 23067,
+      "final_answer_bytes": 3023,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "rtk",
+      "transcript": "g03-logcat-muted-after-assistant.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 2,
+        "Grep": 2
+      },
+      "tool_result_bytes": 19302,
+      "largest_tool_result_bytes": 10395,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 16939,
+        "cache_read_input_tokens": 183312,
+        "output_tokens": 110
+      },
+      "cost_usd": 0.1073972,
+      "num_turns": 5,
+      "duration_ms": 19279,
+      "final_answer_bytes": 2850,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "rtk",
+      "transcript": "g03-logcat-muted-after-assistant.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 1
+      },
+      "tool_result_bytes": 32576,
+      "largest_tool_result_bytes": 13834,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 28521,
+        "cache_read_input_tokens": 201938,
+        "output_tokens": 903
+      },
+      "cost_usd": 0.1562278,
+      "num_turns": 5,
+      "duration_ms": 21214,
+      "final_answer_bytes": 2735,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g03-logcat-muted-after-assistant",
+      "condition": "rtk",
+      "transcript": "g03-logcat-muted-after-assistant.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 2,
+        "Grep": 2
+      },
+      "tool_result_bytes": 26671,
+      "largest_tool_result_bytes": 16139,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 21131,
+        "cache_read_input_tokens": 155377,
+        "output_tokens": 939
+      },
+      "cost_usd": 0.1209077,
+      "num_turns": 5,
+      "duration_ms": 20054,
+      "final_answer_bytes": 2857,
+      "essential_total": 1,
+      "essential_cited": [
+        101524
+      ],
+      "cause_keywords_cited": [
+        "unmute",
+        "endVoiceSession",
+        "0x2f",
+        "focus"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "grep",
+      "transcript": "g04-jsonl-syslog-pool-across-files.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 44590,
+      "largest_tool_result_bytes": 15165,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 33005,
+        "cache_read_input_tokens": 377276,
+        "output_tokens": 1029
+      },
+      "cost_usd": 0.2056896,
+      "num_turns": 8,
+      "duration_ms": 32817,
+      "final_answer_bytes": 3106,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "grep",
+      "transcript": "g04-jsonl-syslog-pool-across-files.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 29634,
+      "largest_tool_result_bytes": 8404,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 28840,
+        "cache_read_input_tokens": 325451,
+        "output_tokens": 1053
+      },
+      "cost_usd": 0.1727571,
+      "num_turns": 8,
+      "duration_ms": 24491,
+      "final_answer_bytes": 2925,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "grep",
+      "transcript": "g04-jsonl-syslog-pool-across-files.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 8
+      },
+      "tool_result_bytes": 17890,
+      "largest_tool_result_bytes": 5122,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 18448,
+        "cache_read_input_tokens": 310610,
+        "output_tokens": 982
+      },
+      "cost_usd": 0.13418500000000003,
+      "num_turns": 9,
+      "duration_ms": 28333,
+      "final_answer_bytes": 3488,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "logscope",
+      "transcript": "g04-jsonl-syslog-pool-across-files.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 8,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 30577,
+      "largest_tool_result_bytes": 7196,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 22,
+        "cache_creation_input_tokens": 30914,
+        "cache_read_input_tokens": 508345,
+        "output_tokens": 1074
+      },
+      "cost_usd": 0.2202345,
+      "num_turns": 13,
+      "duration_ms": 36199,
+      "final_answer_bytes": 2902,
+      "essential_total": 2,
+      "essential_cited": [
+        19709
+      ],
+      "cause_keywords_cited": [
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "partial",
+      "grade_note": "Full 'reporting' pool found, but not the export that fills it"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "logscope",
+      "transcript": "g04-jsonl-syslog-pool-across-files.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 6,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 21689,
+      "largest_tool_result_bytes": 8274,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 20,
+        "cache_creation_input_tokens": 24403,
+        "cache_read_input_tokens": 442960,
+        "output_tokens": 1134
+      },
+      "cost_usd": 0.176848,
+      "num_turns": 11,
+      "duration_ms": 32156,
+      "final_answer_bytes": 2642,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "logscope",
+      "transcript": "g04-jsonl-syslog-pool-across-files.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 19741,
+      "largest_tool_result_bytes": 5473,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 22614,
+        "cache_read_input_tokens": 193334,
+        "output_tokens": 983
+      },
+      "cost_usd": 0.13408940000000005,
+      "num_turns": 7,
+      "duration_ms": 21781,
+      "final_answer_bytes": 2852,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "native",
+      "transcript": "g04-jsonl-syslog-pool-across-files.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 18391,
+      "largest_tool_result_bytes": 7594,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 17738,
+        "cache_read_input_tokens": 269391,
+        "output_tokens": 933
+      },
+      "cost_usd": 0.1247491,
+      "num_turns": 7,
+      "duration_ms": 25607,
+      "final_answer_bytes": 2927,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "native",
+      "transcript": "g04-jsonl-syslog-pool-across-files.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 20859,
+      "largest_tool_result_bytes": 6234,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 23223,
+        "cache_read_input_tokens": 333577,
+        "output_tokens": 890
+      },
+      "cost_usd": 0.1603517,
+      "num_turns": 8,
+      "duration_ms": 31594,
+      "final_answer_bytes": 3426,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "native",
+      "transcript": "g04-jsonl-syslog-pool-across-files.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 37227,
+      "largest_tool_result_bytes": 16350,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 32381,
+        "cache_read_input_tokens": 273860,
+        "output_tokens": 996
+      },
+      "cost_usd": 0.183324,
+      "num_turns": 7,
+      "duration_ms": 25967,
+      "final_answer_bytes": 3119,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "rtk",
+      "transcript": "g04-jsonl-syslog-pool-across-files.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 10
+      },
+      "tool_result_bytes": 27796,
+      "largest_tool_result_bytes": 7043,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 22,
+        "cache_creation_input_tokens": 24567,
+        "cache_read_input_tokens": 473599,
+        "output_tokens": 997
+      },
+      "cost_usd": 0.1921419,
+      "num_turns": 11,
+      "duration_ms": 42684,
+      "final_answer_bytes": 3185,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "rtk",
+      "transcript": "g04-jsonl-syslog-pool-across-files.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 30975,
+      "largest_tool_result_bytes": 7682,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 28054,
+        "cache_read_input_tokens": 340445,
+        "output_tokens": 1049
+      },
+      "cost_usd": 0.1756925,
+      "num_turns": 8,
+      "duration_ms": 30934,
+      "final_answer_bytes": 3019,
+      "essential_total": 2,
+      "essential_cited": [
+        18801
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g04-jsonl-syslog-pool-across-files",
+      "condition": "rtk",
+      "transcript": "g04-jsonl-syslog-pool-across-files.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 9614,
+      "largest_tool_result_bytes": 3294,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 13300,
+        "cache_read_input_tokens": 255382,
+        "output_tokens": 974
+      },
+      "cost_usd": 0.1085762,
+      "num_turns": 8,
+      "duration_ms": 25818,
+      "final_answer_bytes": 3078,
+      "essential_total": 2,
+      "essential_cited": [
+        18801,
+        19709
+      ],
+      "cause_keywords_cited": [
+        "export",
+        "reporting",
+        "pool",
+        "18"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "grep",
+      "transcript": "g05-syslog-settlement-never-closed.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 29950,
+      "largest_tool_result_bytes": 13865,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 23916,
+        "cache_read_input_tokens": 244912,
+        "output_tokens": 900
+      },
+      "cost_usd": 0.13861920000000005,
+      "num_turns": 7,
+      "duration_ms": 18472,
+      "final_answer_bytes": 2579,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "grep",
+      "transcript": "g05-syslog-settlement-never-closed.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 27371,
+      "largest_tool_result_bytes": 12058,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 24540,
+        "cache_read_input_tokens": 188893,
+        "output_tokens": 882
+      },
+      "cost_usd": 0.1314593,
+      "num_turns": 5,
+      "duration_ms": 16951,
+      "final_answer_bytes": 2279,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "grep",
+      "transcript": "g05-syslog-settlement-never-closed.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 12987,
+      "largest_tool_result_bytes": 5868,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14458,
+        "cache_read_input_tokens": 184321,
+        "output_tokens": 865
+      },
+      "cost_usd": 0.09215410000000002,
+      "num_turns": 5,
+      "duration_ms": 17260,
+      "final_answer_bytes": 2420,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "logscope",
+      "transcript": "g05-syslog-settlement-never-closed.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 8896,
+      "largest_tool_result_bytes": 3855,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 16164,
+        "cache_read_input_tokens": 189567,
+        "output_tokens": 931
+      },
+      "cost_usd": 0.0994727,
+      "num_turns": 5,
+      "duration_ms": 14720,
+      "final_answer_bytes": 2123,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "logscope",
+      "transcript": "g05-syslog-settlement-never-closed.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 2,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 11593,
+      "largest_tool_result_bytes": 4604,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 18335,
+        "cache_read_input_tokens": 192711,
+        "output_tokens": 868
+      },
+      "cost_usd": 0.1152111,
+      "num_turns": 7,
+      "duration_ms": 20340,
+      "final_answer_bytes": 2360,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "logscope",
+      "transcript": "g05-syslog-settlement-never-closed.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 17302,
+      "largest_tool_result_bytes": 6232,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 23333,
+        "cache_read_input_tokens": 233733,
+        "output_tokens": 971
+      },
+      "cost_usd": 0.1396493,
+      "num_turns": 7,
+      "duration_ms": 20382,
+      "final_answer_bytes": 3153,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "native",
+      "transcript": "g05-syslog-settlement-never-closed.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 25391,
+      "largest_tool_result_bytes": 9089,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 21732,
+        "cache_read_input_tokens": 239912,
+        "output_tokens": 989
+      },
+      "cost_usd": 0.1299532,
+      "num_turns": 6,
+      "duration_ms": 21252,
+      "final_answer_bytes": 2369,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "native",
+      "transcript": "g05-syslog-settlement-never-closed.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 23403,
+      "largest_tool_result_bytes": 9878,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 20675,
+        "cache_read_input_tokens": 237752,
+        "output_tokens": 898
+      },
+      "cost_usd": 0.1261492,
+      "num_turns": 6,
+      "duration_ms": 20397,
+      "final_answer_bytes": 2450,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "native",
+      "transcript": "g05-syslog-settlement-never-closed.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 27095,
+      "largest_tool_result_bytes": 10974,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 22198,
+        "cache_read_input_tokens": 193509,
+        "output_tokens": 939
+      },
+      "cost_usd": 0.1241229,
+      "num_turns": 5,
+      "duration_ms": 17209,
+      "final_answer_bytes": 2497,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "rtk",
+      "transcript": "g05-syslog-settlement-never-closed.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 6,
+        "Grep": 1
+      },
+      "tool_result_bytes": 11659,
+      "largest_tool_result_bytes": 4646,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 16160,
+        "cache_read_input_tokens": 253938,
+        "output_tokens": 936
+      },
+      "cost_usd": 0.1153118,
+      "num_turns": 8,
+      "duration_ms": 25851,
+      "final_answer_bytes": 2807,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "rtk",
+      "transcript": "g05-syslog-settlement-never-closed.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 5,
+        "Grep": 1
+      },
+      "tool_result_bytes": 8415,
+      "largest_tool_result_bytes": 3008,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 11866,
+        "cache_read_input_tokens": 214482,
+        "output_tokens": 865
+      },
+      "cost_usd": 0.0890862,
+      "num_turns": 7,
+      "duration_ms": 24556,
+      "final_answer_bytes": 2482,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g05-syslog-settlement-never-closed",
+      "condition": "rtk",
+      "transcript": "g05-syslog-settlement-never-closed.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 1
+      },
+      "tool_result_bytes": 30484,
+      "largest_tool_result_bytes": 13136,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 25908,
+        "cache_read_input_tokens": 203336,
+        "output_tokens": 95
+      },
+      "cost_usd": 0.1443456,
+      "num_turns": 5,
+      "duration_ms": 21872,
+      "final_answer_bytes": 2479,
+      "essential_total": 2,
+      "essential_cited": [
+        116619,
+        117092
+      ],
+      "cause_keywords_cited": [
+        "B-1126",
+        "reconcile",
+        "lock",
+        "8812"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "grep",
+      "transcript": "g06-jsonl-empty-trust-store.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 25059,
+      "largest_tool_result_bytes": 8133,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 19475,
+        "cache_read_input_tokens": 230036,
+        "output_tokens": 217
+      },
+      "cost_usd": 0.1246176,
+      "num_turns": 6,
+      "duration_ms": 24180,
+      "final_answer_bytes": 3042,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "grep",
+      "transcript": "g06-jsonl-empty-trust-store.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 21356,
+      "largest_tool_result_bytes": 11839,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 19874,
+        "cache_read_input_tokens": 192284,
+        "output_tokens": 935
+      },
+      "cost_usd": 0.1179844,
+      "num_turns": 5,
+      "duration_ms": 21084,
+      "final_answer_bytes": 2569,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "grep",
+      "transcript": "g06-jsonl-empty-trust-store.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 22774,
+      "largest_tool_result_bytes": 10988,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 17796,
+        "cache_read_input_tokens": 183449,
+        "output_tokens": 938
+      },
+      "cost_usd": 0.1126089,
+      "num_turns": 5,
+      "duration_ms": 22307,
+      "final_answer_bytes": 3215,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "logscope",
+      "transcript": "g06-jsonl-empty-trust-store.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 10234,
+      "largest_tool_result_bytes": 6425,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 16373,
+        "cache_read_input_tokens": 147633,
+        "output_tokens": 903
+      },
+      "cost_usd": 0.0947013,
+      "num_turns": 4,
+      "duration_ms": 14134,
+      "final_answer_bytes": 2464,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "logscope",
+      "transcript": "g06-jsonl-empty-trust-store.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 2
+      },
+      "tool_result_bytes": 11454,
+      "largest_tool_result_bytes": 7914,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 18622,
+        "cache_read_input_tokens": 204622,
+        "output_tokens": 922
+      },
+      "cost_usd": 0.1139402,
+      "num_turns": 5,
+      "duration_ms": 18579,
+      "final_answer_bytes": 3134,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "logscope",
+      "transcript": "g06-jsonl-empty-trust-store.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 10469,
+      "largest_tool_result_bytes": 7244,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 16554,
+        "cache_read_input_tokens": 148084,
+        "output_tokens": 897
+      },
+      "cost_usd": 0.0963304,
+      "num_turns": 4,
+      "duration_ms": 14347,
+      "final_answer_bytes": 2685,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "native",
+      "transcript": "g06-jsonl-empty-trust-store.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 15493,
+      "largest_tool_result_bytes": 8804,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 17696,
+        "cache_read_input_tokens": 219565,
+        "output_tokens": 952
+      },
+      "cost_usd": 0.1214345,
+      "num_turns": 6,
+      "duration_ms": 27039,
+      "final_answer_bytes": 2773,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "native",
+      "transcript": "g06-jsonl-empty-trust-store.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 8241,
+      "largest_tool_result_bytes": 4181,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 11520,
+        "cache_read_input_tokens": 215393,
+        "output_tokens": 931
+      },
+      "cost_usd": 0.0920133,
+      "num_turns": 6,
+      "duration_ms": 22878,
+      "final_answer_bytes": 2974,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "native",
+      "transcript": "g06-jsonl-empty-trust-store.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 10395,
+      "largest_tool_result_bytes": 3586,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 12512,
+        "cache_read_input_tokens": 215278,
+        "output_tokens": 871
+      },
+      "cost_usd": 0.0943298,
+      "num_turns": 6,
+      "duration_ms": 22959,
+      "final_answer_bytes": 2725,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "rtk",
+      "transcript": "g06-jsonl-empty-trust-store.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 2,
+        "Grep": 1
+      },
+      "tool_result_bytes": 3475,
+      "largest_tool_result_bytes": 1895,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 40442,
+        "cache_read_input_tokens": 77067,
+        "output_tokens": 806
+      },
+      "cost_usd": 0.1867367,
+      "num_turns": 4,
+      "duration_ms": 17479,
+      "final_answer_bytes": 2941,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "rtk",
+      "transcript": "g06-jsonl-empty-trust-store.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 13312,
+      "largest_tool_result_bytes": 7217,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14047,
+        "cache_read_input_tokens": 179302,
+        "output_tokens": 899
+      },
+      "cost_usd": 0.0998482,
+      "num_turns": 6,
+      "duration_ms": 24271,
+      "final_answer_bytes": 3501,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "g06-jsonl-empty-trust-store",
+      "condition": "rtk",
+      "transcript": "g06-jsonl-empty-trust-store.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 11727,
+      "largest_tool_result_bytes": 7530,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 14720,
+        "cache_read_input_tokens": 135792,
+        "output_tokens": 810
+      },
+      "cost_usd": 0.0912852,
+      "num_turns": 4,
+      "duration_ms": 18907,
+      "final_answer_bytes": 3286,
+      "essential_total": 1,
+      "essential_cited": [
+        15310
+      ],
+      "cause_keywords_cited": [
+        "trust",
+        "ca-bundle",
+        "x509",
+        "rotat"
+      ],
+      "grade": "correct"
+    }
+  ]
+}

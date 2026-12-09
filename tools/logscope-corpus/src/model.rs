@@ -81,6 +81,9 @@ pub struct Evidence {
     pub component: String,
     pub role: Role,
     pub summary: String,
+    /// File holding the record, when it is not the incident's log (a companion log).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 /// Annotation of an incident. It is written to a directory separate from the logs and must
@@ -96,6 +99,12 @@ pub struct Annotation {
     /// Healthy run of the same scenario, given with the log (agentic pair variants only).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub baseline_file: Option<String>,
+    /// Another log of the same incident, given with the log (hard incidents, ADR-0082).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub companion_file: Option<String>,
+    /// What the prompt says of the companion log.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub companion_note: Option<String>,
     pub question: String,
     /// `conclusive` or `inconclusive`.
     pub status: String,

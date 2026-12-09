@@ -9,6 +9,7 @@ mod bench_mcp;
 mod bench_scale;
 mod compare_eval;
 mod generate;
+mod grep_check;
 mod incidents;
 mod logchunks;
 mod loghub;
@@ -169,6 +170,23 @@ enum Cmd {
         #[arg(long, default_value_t = 60)]
         lead_minutes: u64,
     },
+    /// M13.3: incidents that defeat obvious searches (ADR-0082), with their annotations
+    /// (input of `agentic-prompts --corpus` and `grep-check`).
+    AgenticHard {
+        #[arg(long, default_value = "bench-out/agentic-hard")]
+        out: PathBuf,
+    },
+    /// M13.3: runs each incident's obvious searches with grep and checks that none reaches
+    /// its essential lines early (ADR-0082's hardness gate).
+    GrepCheck {
+        #[arg(long, default_value = "bench-out/agentic-hard")]
+        corpus: PathBuf,
+        /// grep executable.
+        #[arg(long, default_value = "grep")]
+        grep: PathBuf,
+        #[arg(long, default_value = "bench-out/agentic-hard/grep-check.json")]
+        out: PathBuf,
+    },
     /// Evaluation on the loghub 2k samples (fetched by corpus/fetch-loghub.*): parsing,
     /// grouping against the ground-truth templates, and alerts in relevance order.
     LoghubEval {
@@ -233,12 +251,24 @@ fn neutral_log_name(position: usize, ann: &bench_mcp::Annotation) -> String {
 }
 
 /// Prompt of a live run: the incident question only, never its title or annotation.
-fn agentic_prompt(log_name: &str, baseline: Option<&str>, ann: &bench_mcp::Annotation) -> String {
+fn agentic_prompt(
+    log_name: &str,
+    baseline: Option<&str>,
+    companion: Option<&str>,
+    ann: &bench_mcp::Annotation,
+) -> String {
     let healthy = baseline.map_or(String::new(), |b| {
         format!(" `logs/{b}` is a healthy run of the same scenario, for comparison.")
     });
+    let other = companion.map_or(String::new(), |c| {
+        let note = ann.companion_note.as_deref();
+        format!(
+            " `logs/{c}` {}.",
+            note.unwrap_or("is another log of the same incident")
+        )
+    });
     format!(
-        "The log file `logs/{log_name}` was captured during an incident.{healthy}\n\n\
+        "The log file `logs/{log_name}` was captured during an incident.{healthy}{other}\n\n\
          Question: {}\n\n\
          Investigate the log and answer with: the probable cause, the supporting evidence \
          (line numbers), the alternatives you ruled out and why, and what remains uncertain.\n",
@@ -466,13 +496,25 @@ fn main() -> Result<()> {
                     let healthy = name.replacen('.', "-healthy.", 1);
                     (corpus.join(b), healthy)
                 });
+                let companion = ann.companion_file.as_ref().map(|c| {
+                    let ext = std::path::Path::new(c)
+                        .extension()
+                        .map_or("log".into(), |e| e.to_string_lossy().into_owned());
+                    let stem = name.split('.').next().unwrap_or(&name);
+                    (corpus.join(c), format!("{stem}-server.{ext}"))
+                });
                 let path = prompts.join(format!("{}.md", ann.id));
-                let prompt = agentic_prompt(&name, baseline.as_ref().map(|b| b.1.as_str()), ann);
+                let prompt = agentic_prompt(
+                    &name,
+                    baseline.as_ref().map(|b| b.1.as_str()),
+                    companion.as_ref().map(|c| c.1.as_str()),
+                    ann,
+                );
                 fs::write(&path, prompt)?;
                 let log = corpus.join(&ann.log_file);
                 fs::copy(&log, logs.join(&name)).with_context(|| log.display().to_string())?;
-                if let Some((src, healthy)) = &baseline {
-                    fs::copy(src, logs.join(healthy)).with_context(|| src.display().to_string())?;
+                for (src, copy) in baseline.iter().chain(&companion) {
+                    fs::copy(src, logs.join(copy)).with_context(|| src.display().to_string())?;
                 }
                 println!("wrote {} (logs/{name})", path.display());
             }
@@ -481,6 +523,30 @@ fn main() -> Result<()> {
         Cmd::AgenticVariants { out, lead_minutes } => {
             let written = variants::write(&out, lead_minutes)?;
             println!("wrote {} files to {}", written.len(), out.display());
+        }
+        Cmd::AgenticHard { out } => {
+            let written = variants::write_hard(&out)?;
+            println!("wrote {} files to {}", written.len(), out.display());
+        }
+        Cmd::GrepCheck { corpus, grep, out } => {
+            let report = grep_check::run(&corpus, &grep)?;
+            for row in &report {
+                println!(
+                    "{:<40} {:<26} {:<24} matches {:>7} bytes {:>9} first essential {:>6} {}",
+                    row.incident,
+                    row.file,
+                    row.query,
+                    row.matches,
+                    row.bytes,
+                    row.first_essential_rank
+                        .map_or("-".into(), |r| r.to_string()),
+                    if row.hard { "hard" } else { "EASY" }
+                );
+            }
+            write_json(&out, &report)?;
+            if report.iter().any(|r| !r.hard) {
+                bail!("an obvious search reaches essential evidence early");
+            }
         }
         Cmd::Logchunks { dir } => {
             let s = logchunks::prepare(&dir)?;

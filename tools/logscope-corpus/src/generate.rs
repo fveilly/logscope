@@ -32,6 +32,8 @@ pub fn annotation_for(
         format: incident.format.to_owned(),
         log_file: format!("logs/{}.{}", incident.id, incident.extension()),
         baseline_file: None,
+        companion_file: None,
+        companion_note: None,
         question: incident.question.to_owned(),
         status: if incident.conclusive {
             "conclusive"

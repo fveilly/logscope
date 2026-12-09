@@ -34,6 +34,8 @@ pub struct EvidenceAnn {
     pub byte_len: Option<u64>,
     pub role: String,
     pub summary: String,
+    #[serde(default)]
+    pub file: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -44,6 +46,10 @@ pub struct Annotation {
     pub log_file: String,
     #[serde(default)]
     pub baseline_file: Option<String>,
+    #[serde(default)]
+    pub companion_file: Option<String>,
+    #[serde(default)]
+    pub companion_note: Option<String>,
     pub question: String,
     #[serde(default)]
     pub status: String,

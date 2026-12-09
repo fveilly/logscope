@@ -99,13 +99,17 @@ pub struct OpenParams {
     /// Soft budget of the whole investigation in estimated tokens (default 40000).
     #[serde(default)]
     pub budget_tokens: Option<u64>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
     /// Searches to run once the sources are open, as search_events `queries`; their
     /// results come back in `search`.
     #[serde(default, deserialize_with = "one_or_many")]
     pub search: Vec<SearchQuery>,
+    /// Path or label of a healthy run among the sources: `compare` then lists what is new
+    /// or changed in the other source against it, as inspect view compare.
+    #[serde(default)]
+    pub baseline: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
@@ -182,7 +186,7 @@ pub struct RankParams {
     /// Groups returned, 1 to 50 (default 12); 20 % are exploratory candidates.
     #[serde(default)]
     pub top_k: Option<usize>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -275,7 +279,7 @@ pub struct InspectParams {
     pub limit: Option<u32>,
     #[serde(default)]
     pub cursor: Option<String>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -328,7 +332,7 @@ pub struct CapturesParams {
     /// Capture ids (`cap_...`, printed by `logscope run`), for status and attach; at most 10.
     #[serde(default)]
     pub capture_ids: Vec<String>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -367,7 +371,7 @@ pub struct AdbLiveParams {
     /// start: more conditions recorded with the session (`build=1.3.0`), at most 10.
     #[serde(default)]
     pub conditions: Vec<String>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -406,7 +410,7 @@ pub struct SourceLiveParams {
     /// start: more conditions recorded with the session (`build=1.3.0`), at most 10.
     #[serde(default)]
     pub conditions: Vec<String>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -487,10 +491,10 @@ pub struct TimelineParams {
     /// Entries per page, 1 to 100 (default 30).
     #[serde(default)]
     pub limit: Option<u32>,
-    /// `next_cursor` or `earlier_cursor` of a previous page.
+    /// `next_cursor` or `earlier_cursor` of a previous page, with the same anchors and filters.
     #[serde(default)]
     pub cursor: Option<String>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -565,7 +569,7 @@ pub struct SearchParams {
     /// Return full content for events already sent earlier in this investigation.
     #[serde(default)]
     pub include_seen: bool,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -582,6 +586,10 @@ pub struct SearchQuery {
     pub components: Vec<String>,
     #[serde(default)]
     pub severity_min: Option<SeverityParam>,
+    #[serde(default)]
+    pub attributes: BTreeMap<String, String>,
+    #[serde(default)]
+    pub target: Option<TargetParam>,
     #[serde(default)]
     pub order: Option<OrderParam>,
     #[serde(default)]
@@ -600,6 +608,10 @@ impl SearchQuery {
             p.components = q.components;
         }
         p.severity_min = q.severity_min.or(p.severity_min);
+        if !q.attributes.is_empty() {
+            p.attributes = q.attributes;
+        }
+        p.target = q.target.or(p.target);
         p.order = q.order.or(p.order);
         p.limit = q.limit.or(p.limit);
         p
@@ -672,7 +684,7 @@ pub struct EvidenceParams {
     /// Context lines before and after each event (default 3, max 50).
     #[serde(default)]
     pub context_lines: Option<usize>,
-    /// Output target of this call in estimated tokens (default 2000, max 4000).
+    /// Output target in estimated tokens (default 2000, max 4000).
     #[serde(default)]
     pub max_tokens: Option<u64>,
 }
@@ -950,8 +962,9 @@ pub fn open_investigation(
     cancel: &CancelToken,
 ) -> Result<String> {
     let queries = std::mem::take(&mut params.search);
+    let baseline = params.baseline.take();
     let text = open_one(state, params, cancel)?;
-    if queries.is_empty() {
+    if queries.is_empty() && baseline.is_none() {
         return Ok(text);
     }
     let mut opened: Map<String, Value> = serde_json::from_str(&text)
@@ -960,6 +973,18 @@ pub fn open_investigation(
         .as_str()
         .unwrap_or_default()
         .to_owned();
+    if let Some(baseline) = baseline {
+        let compared = open_compare(state, &id, &opened, &baseline, cancel)
+            .unwrap_or_else(|e| error_body(Some(state), "inspect", &e));
+        opened.insert(
+            "compare".into(),
+            serde_json::from_str(&compared)
+                .map_err(|e| Error::Internal(format!("compare result is not JSON: {e}")))?,
+        );
+    }
+    if queries.is_empty() {
+        return serde_json::to_string(&opened).map_err(|e| Error::Internal(e.to_string()));
+    }
     let search = SearchParams {
         investigation_id: id,
         queries,
@@ -974,6 +999,66 @@ pub fn open_investigation(
             .map_err(|e| Error::Internal(format!("search result is not JSON: {e}")))?,
     );
     serde_json::to_string(&opened).map_err(|e| Error::Internal(e.to_string()))
+}
+
+/// The compare view of the first other source against `baseline`, a label or a path as
+/// listed in the open result.
+fn open_compare(
+    state: &ServerState,
+    id: &str,
+    opened: &Map<String, Value>,
+    baseline: &str,
+    cancel: &CancelToken,
+) -> Result<String> {
+    let listed: Vec<(&str, &str)> = opened
+        .get("data")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|s| {
+            Some((
+                s["source"].as_str()?,
+                s["file"].as_str().unwrap_or_default(),
+            ))
+        })
+        .collect();
+    let base = listed
+        .iter()
+        .find(|(label, file)| *label == baseline || *file == baseline)
+        .map(|(label, _)| *label)
+        .ok_or_else(|| {
+            Error::InvalidQuery(format!(
+                "baseline `{baseline}` is not one of the opened sources"
+            ))
+        })?;
+    let target = listed
+        .iter()
+        .map(|(label, _)| *label)
+        .find(|label| *label != base)
+        .ok_or_else(|| Error::InvalidQuery("baseline needs another source to compare".into()))?;
+    let params = InspectParams {
+        investigation_id: id.to_owned(),
+        view: ViewParam::Compare,
+        message: None,
+        tag: None,
+        level: None,
+        literal: None,
+        paths: Vec::new(),
+        revision: None,
+        baseline: Some(base.to_owned()),
+        anchors: Vec::new(),
+        depth: None,
+        source: Some(target.to_owned()),
+        sort: None,
+        components: Vec::new(),
+        buckets: None,
+        severity_min: None,
+        terms: Vec::new(),
+        limit: None,
+        cursor: None,
+        max_tokens: Some(1_500),
+    };
+    inspect(state, params, cancel)
 }
 
 fn open_one(state: &ServerState, params: OpenParams, cancel: &CancelToken) -> Result<String> {
@@ -1125,12 +1210,20 @@ fn with_snapshot_prefix(session: &Session, id: &str) -> String {
     {
         return format!("{}:{rest}", s.opened.snapshot.id);
     }
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     let offset = id.split('.').next().unwrap_or_default();
-    if let [only] = session.sources.as_slice()
-        && !offset.is_empty()
-        && offset.bytes().all(|b| b.is_ascii_digit())
-    {
-        return format!("{}:{id}", only.opened.snapshot.id);
+    if let [only] = session.sources.as_slice() {
+        if digits(offset) {
+            return format!("{}:{id}", only.opened.snapshot.id);
+        }
+        // `offset:line`, read from a row: too short to be a snapshot prefix.
+        if let Some((offset, line)) = id.split_once(':')
+            && offset.len() < logscope_model::ids::SNAPSHOT_PREFIX_LEN
+            && digits(offset)
+            && digits(line)
+        {
+            return format!("{}:{offset}", only.opened.snapshot.id);
+        }
     }
     id.to_owned()
 }
@@ -1265,13 +1358,39 @@ pub fn search_events(
                 .map_err(|e| Error::Internal(format!("search result is not JSON: {e}")))?,
         );
     }
-    serde_json::to_string(&json!({
+    // What every item would repeat is given once: the envelope, the budget ledger after
+    // the last search, and the row columns when they are the same everywhere.
+    let mut budget = Value::Null;
+    let mut columns: Option<Value> = None;
+    let mut same_columns = true;
+    for item in &mut batch {
+        let Some(item) = item.as_object_mut() else {
+            continue;
+        };
+        for key in ["schema_version", "tool", "investigation_id"] {
+            item.remove(key);
+        }
+        if let Some(b) = item.remove("budget") {
+            budget = b;
+        }
+        if let Some(c) = item.get("columns") {
+            same_columns &= columns.get_or_insert_with(|| c.clone()) == c;
+        }
+    }
+    let mut out = json!({
         "schema_version": SCHEMA_VERSION,
         "tool": "search_events",
         "investigation_id": session.id.as_str(),
-        "batch": batch,
-    }))
-    .map_err(|e| Error::Internal(e.to_string()))
+        "budget": budget,
+    });
+    if let (true, Some(columns)) = (same_columns, columns) {
+        for item in batch.iter_mut().filter_map(Value::as_object_mut) {
+            item.remove("columns");
+        }
+        out["columns"] = columns;
+    }
+    out["batch"] = Value::Array(batch);
+    serde_json::to_string(&out).map_err(|e| Error::Internal(e.to_string()))
 }
 
 fn search_one(state: &ServerState, params: SearchParams, cancel: &CancelToken) -> Result<String> {
@@ -1807,6 +1926,12 @@ pub fn timeline_events(
     }
     if !params.sources.is_empty() {
         return merged_timeline(state, params, cancel);
+    }
+    if params.cursor.is_some() && params.anchors.is_empty() {
+        return Err(Error::InvalidQuery(
+            "a cursor continues the call that returned it: repeat its anchors, source and              filters"
+                .into(),
+        ));
     }
     let (session, mut warnings) = state.session(&params.investigation_id, cancel)?;
     let mut params = params;

@@ -233,6 +233,32 @@ fn snapshots_attach_and_resolve_by_prefix() {
 }
 
 #[test]
+fn snapshots_keep_their_attachment_order() {
+    let (_dir, mut registry) = open();
+    let inv = investigation(&mut registry, "/p", None);
+    // Digests in descending order, attached within the same millisecond.
+    let ids: Vec<_> = [0xf0u8, 0x80, 0x10]
+        .into_iter()
+        .map(|b| SnapshotId::from_digest([b; 32]))
+        .collect();
+    for (i, id) in ids.iter().enumerate() {
+        registry
+            .register_snapshot(&SnapshotRecord {
+                id: *id,
+                path: format!("/logs/{i}.log").into(),
+                byte_len: 1,
+                quick_key: "{}".into(),
+                source_kind: "file".into(),
+            })
+            .unwrap();
+    }
+    for id in &ids {
+        registry.attach_snapshot(&inv.id, id).unwrap();
+    }
+    assert_eq!(registry.investigation_snapshots(&inv.id).unwrap(), ids);
+}
+
+#[test]
 fn captures_attach_only_within_same_project() {
     let (_dir, mut registry) = open();
     let inv = investigation(&mut registry, "/project-a", None);

@@ -368,11 +368,22 @@ impl Registry {
         snapshot: &SnapshotId,
     ) -> Result<()> {
         self.investigation(investigation)?;
+        // Labels (s1, s2...) follow the attachment order: sources attached in the same
+        // millisecond must not fall back to the order of their digests.
+        let last: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT MAX(attached_at_ms) FROM investigation_snapshots WHERE investigation_id = ?1",
+                [investigation.as_str()],
+                |row| row.get(0),
+            )
+            .map_err(db_err)?;
+        let at = last.map_or(now_ms(), |last| now_ms().max(last + 1));
         self.conn
             .execute(
                 "INSERT OR IGNORE INTO investigation_snapshots (investigation_id, snapshot_id, attached_at_ms)
                  VALUES (?1, ?2, ?3)",
-                params![investigation.as_str(), snapshot.to_hex(), now_ms()],
+                params![investigation.as_str(), snapshot.to_hex(), at],
             )
             .map_err(|e| match e {
                 rusqlite::Error::SqliteFailure(f, _) if f.code == rusqlite::ErrorCode::ConstraintViolation => {

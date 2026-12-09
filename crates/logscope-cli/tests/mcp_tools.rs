@@ -1203,16 +1203,36 @@ fn fewer_calls_batches_open_search_and_empty_hints() {
     let mut server = McpChild::spawn(Some(&project), Some(&home));
     server.initialize();
 
-    // The first search comes back with the open, run on every source.
+    // The first search comes back with the open, run on every source, and so does the
+    // comparison with the healthy run.
     let (open, open_len) = server.ok(
         "open_investigation",
         json!({"sources": [{"path": "logs/app.log"}, {"path": "logs/bad.log"}],
-               "search": {"severity_min": "error"}}),
+               "search": {"severity_min": "error"}, "baseline": "logs/app.log"}),
     );
     assert!(open_len <= 16 * 1024, "{open_len}");
     let inv = open["investigation_id"].as_str().unwrap().to_owned();
+    let compare = &open["compare"];
+    assert_eq!(compare["view"], "compare", "{open}");
+    assert_eq!(compare["baseline"]["source"], "s1");
+    assert_eq!(compare["target"]["source"], "s2");
+    assert!(compare.to_string().contains("no space left"), "{compare}");
     let batch = open["search"]["batch"].as_array().unwrap();
     assert_eq!(batch.len(), 2, "{open}");
+    // Shared fields are given once, not in every item.
+    assert!(open["search"]["budget"].is_object(), "{open}");
+    assert!(open["search"]["columns"].is_array(), "{open}");
+    for item in batch {
+        for key in [
+            "budget",
+            "columns",
+            "tool",
+            "schema_version",
+            "investigation_id",
+        ] {
+            assert!(item.get(key).is_none(), "{key} in {item}");
+        }
+    }
     assert_eq!(batch[0]["source"], "s1");
     assert_eq!(batch[0]["stats"]["matched"], 2);
     assert_eq!(batch[1]["source"], "s2");
@@ -1268,6 +1288,25 @@ fn fewer_calls_batches_open_search_and_empty_hints() {
     let (evidence, _) = server.ok(
         "read_evidence",
         json!({"investigation_id": inv, "events": [offset]}),
+    );
+    assert!(
+        evidence["data"][0]["raw"]
+            .as_str()
+            .unwrap()
+            .contains("exhausted 20/20"),
+        "{evidence}"
+    );
+    // A timeline cursor without the call's anchors says what to repeat.
+    let (is_error, text, _) = server.call(
+        "timeline",
+        json!({"investigation_id": inv, "cursor": "t1.0.30"}),
+    );
+    assert!(is_error && text.contains("repeat its anchors"), "{text}");
+    // `offset:line`, as read from a row, designates the same event.
+    let line = rows[1][1].to_string();
+    let (evidence, _) = server.ok(
+        "read_evidence",
+        json!({"investigation_id": inv, "events": [format!("{offset}:{line}")]}),
     );
     assert!(
         evidence["data"][0]["raw"]

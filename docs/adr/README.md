@@ -87,6 +87,7 @@ Every structural decision is recorded here. An ADR is never rewritten after acce
 | [0081](0081-pair-comparison-on-open.md) | Source labels in request order, comparison on open, compact batches (M13.3) | Accepted |
 | [0082](0082-grep-hard-incidents.md) | Incidents that defeat obvious searches (M13.3) | Accepted |
 | [0083](0083-compare-scale-agreement.md) | Comparison scale needs agreement; JSON values come from the message | Accepted |
+| [0084](0084-real-log-agentic-benchmark.md) | Agentic benchmark on real failing build logs (M13.3) | Accepted |
 
 ## Template
 

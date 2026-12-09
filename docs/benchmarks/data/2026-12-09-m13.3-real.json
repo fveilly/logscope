@@ -1,0 +1,2371 @@
+{
+  "date": "2026-12-09",
+  "claude_code": "2.1.335",
+  "os": "Windows 11",
+  "model": "claude-sonnet-5-5",
+  "rtk": "1.3.0",
+  "logscope": "0.1.0 plus ADR-0079 to ADR-0083, release build",
+  "runs_per_case": 3,
+  "order": "random",
+  "conditions": [
+    "native",
+    "grep",
+    "rtk",
+    "logscope"
+  ],
+  "corpus": "LogChunks holdout (ADR-0065), selection of ADR-0084; logs not committed",
+  "runs": [
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "grep",
+      "transcript": "lc-c-git-git-565956904.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 12708,
+      "largest_tool_result_bytes": 7321,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 11594,
+        "cache_read_input_tokens": 101132,
+        "output_tokens": 893
+      },
+      "cost_usd": 0.0700312,
+      "num_turns": 3,
+      "duration_ms": 14259,
+      "final_answer_bytes": 2640,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "grep",
+      "transcript": "lc-c-git-git-565956904.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 12908,
+      "largest_tool_result_bytes": 7321,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 13587,
+        "cache_read_input_tokens": 99233,
+        "output_tokens": 876
+      },
+      "cost_usd": 0.07754330000000001,
+      "num_turns": 3,
+      "duration_ms": 12978,
+      "final_answer_bytes": 2569,
+      "essential_total": 2,
+      "essential_cited": [
+        968
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "grep",
+      "transcript": "lc-c-git-git-565956904.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 26416,
+      "largest_tool_result_bytes": 17564,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 19664,
+        "cache_read_input_tokens": 204112,
+        "output_tokens": 911
+      },
+      "cost_usd": 0.1191572,
+      "num_turns": 5,
+      "duration_ms": 20089,
+      "final_answer_bytes": 2689,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "logscope",
+      "transcript": "lc-c-git-git-565956904.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 14235,
+      "largest_tool_result_bytes": 6643,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 18782,
+        "cache_read_input_tokens": 188852,
+        "output_tokens": 998
+      },
+      "cost_usd": 0.1134032,
+      "num_turns": 6,
+      "duration_ms": 17424,
+      "final_answer_bytes": 2598,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "logscope",
+      "transcript": "lc-c-git-git-565956904.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 1,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 12974,
+      "largest_tool_result_bytes": 4130,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 18481,
+        "cache_read_input_tokens": 280213,
+        "output_tokens": 1060
+      },
+      "cost_usd": 0.1253233,
+      "num_turns": 7,
+      "duration_ms": 21256,
+      "final_answer_bytes": 3096,
+      "essential_total": 2,
+      "essential_cited": [
+        967,
+        968
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "logscope",
+      "transcript": "lc-c-git-git-565956904.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 11736,
+      "largest_tool_result_bytes": 4130,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 19881,
+        "cache_read_input_tokens": 187383,
+        "output_tokens": 953
+      },
+      "cost_usd": 0.1161823,
+      "num_turns": 5,
+      "duration_ms": 17491,
+      "final_answer_bytes": 2711,
+      "essential_total": 2,
+      "essential_cited": [
+        968
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "native",
+      "transcript": "lc-c-git-git-565956904.native.1.jsonl",
+      "tool_calls": {
+        "Grep": 3,
+        "Read": 4
+      },
+      "tool_result_bytes": 36282,
+      "largest_tool_result_bytes": 23237,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 21603,
+        "cache_read_input_tokens": 242800,
+        "output_tokens": 73
+      },
+      "cost_usd": 0.138466,
+      "num_turns": 8,
+      "duration_ms": 24466,
+      "final_answer_bytes": 3994,
+      "essential_total": 2,
+      "essential_cited": [
+        967
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "native",
+      "transcript": "lc-c-git-git-565956904.native.2.jsonl",
+      "tool_calls": {
+        "Grep": 3,
+        "Read": 3
+      },
+      "tool_result_bytes": 14858,
+      "largest_tool_result_bytes": 4578,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 14568,
+        "cache_read_input_tokens": 221913,
+        "output_tokens": 76
+      },
+      "cost_usd": 0.1038073,
+      "num_turns": 7,
+      "duration_ms": 22232,
+      "final_answer_bytes": 2833,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "native",
+      "transcript": "lc-c-git-git-565956904.native.3.jsonl",
+      "tool_calls": {
+        "Grep": 4,
+        "Read": 4
+      },
+      "tool_result_bytes": 36368,
+      "largest_tool_result_bytes": 23357,
+      "direct_log_accesses": 8,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 22159,
+        "cache_read_input_tokens": 288434,
+        "output_tokens": 112
+      },
+      "cost_usd": 0.14373740000000002,
+      "num_turns": 9,
+      "duration_ms": 24397,
+      "final_answer_bytes": 2871,
+      "essential_total": 2,
+      "essential_cited": [
+        967,
+        968
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "rtk",
+      "transcript": "lc-c-git-git-565956904.rtk.1.jsonl",
+      "tool_calls": {
+        "Grep": 2,
+        "Read": 3
+      },
+      "tool_result_bytes": 33979,
+      "largest_tool_result_bytes": 23237,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 19078,
+        "cache_read_input_tokens": 147514,
+        "output_tokens": 884
+      },
+      "cost_usd": 0.1118294,
+      "num_turns": 6,
+      "duration_ms": 17680,
+      "final_answer_bytes": 3253,
+      "essential_total": 2,
+      "essential_cited": [
+        967,
+        968
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "rtk",
+      "transcript": "lc-c-git-git-565956904.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 3,
+        "Read": 3
+      },
+      "tool_result_bytes": 32762,
+      "largest_tool_result_bytes": 15035,
+      "direct_log_accesses": 9,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 21695,
+        "cache_read_input_tokens": 295659,
+        "output_tokens": 986
+      },
+      "cost_usd": 0.1453739,
+      "num_turns": 10,
+      "duration_ms": 27997,
+      "final_answer_bytes": 2649,
+      "essential_total": 2,
+      "essential_cited": [
+        967
+      ],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-c-git-git-565956904",
+      "condition": "rtk",
+      "transcript": "lc-c-git-git-565956904.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 1
+      },
+      "tool_result_bytes": 19046,
+      "largest_tool_result_bytes": 10773,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 17096,
+        "cache_read_input_tokens": 143708,
+        "output_tokens": 905
+      },
+      "cost_usd": 0.0987908,
+      "num_turns": 5,
+      "duration_ms": 17135,
+      "final_answer_bytes": 2609,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "grep",
+      "transcript": "lc-haskell-purescript-purescript-573124345.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 23735,
+      "largest_tool_result_bytes": 13025,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 13366,
+        "cache_read_input_tokens": 142217,
+        "output_tokens": 854
+      },
+      "cost_usd": 0.08196170000000001,
+      "num_turns": 4,
+      "duration_ms": 18623,
+      "final_answer_bytes": 2427,
+      "essential_total": 5,
+      "essential_cited": [
+        1587
+      ],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "grep",
+      "transcript": "lc-haskell-purescript-purescript-573124345.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 21194,
+      "largest_tool_result_bytes": 13020,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 14420,
+        "cache_read_input_tokens": 140055,
+        "output_tokens": 883
+      },
+      "cost_usd": 0.0849015,
+      "num_turns": 4,
+      "duration_ms": 15689,
+      "final_answer_bytes": 2281,
+      "essential_total": 5,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "grep",
+      "transcript": "lc-haskell-purescript-purescript-573124345.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 24370,
+      "largest_tool_result_bytes": 14247,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 13361,
+        "cache_read_input_tokens": 183395,
+        "output_tokens": 881
+      },
+      "cost_usd": 0.0854435,
+      "num_turns": 5,
+      "duration_ms": 15568,
+      "final_answer_bytes": 2214,
+      "essential_total": 5,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "logscope",
+      "transcript": "lc-haskell-purescript-purescript-573124345.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 4,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 27201,
+      "largest_tool_result_bytes": 7247,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 24014,
+        "cache_read_input_tokens": 286925,
+        "output_tokens": 1028
+      },
+      "cost_usd": 0.1506265,
+      "num_turns": 9,
+      "duration_ms": 25095,
+      "final_answer_bytes": 2598,
+      "essential_total": 5,
+      "essential_cited": [
+        1587,
+        1592
+      ],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "logscope",
+      "transcript": "lc-haskell-purescript-purescript-573124345.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 3,
+        "mcp__logscope__timeline": 2
+      },
+      "tool_result_bytes": 35060,
+      "largest_tool_result_bytes": 8977,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 28013,
+        "cache_read_input_tokens": 292369,
+        "output_tokens": 934
+      },
+      "cost_usd": 0.1665769,
+      "num_turns": 9,
+      "duration_ms": 22890,
+      "final_answer_bytes": 2611,
+      "essential_total": 5,
+      "essential_cited": [
+        1591,
+        1592
+      ],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "logscope",
+      "transcript": "lc-haskell-purescript-purescript-573124345.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 3
+      },
+      "tool_result_bytes": 29769,
+      "largest_tool_result_bytes": 8961,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 23441,
+        "cache_read_input_tokens": 329362,
+        "output_tokens": 1084
+      },
+      "cost_usd": 0.1517722,
+      "num_turns": 8,
+      "duration_ms": 23006,
+      "final_answer_bytes": 2910,
+      "essential_total": 5,
+      "essential_cited": [
+        1587,
+        1592
+      ],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "native",
+      "transcript": "lc-haskell-purescript-purescript-573124345.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 1
+      },
+      "tool_result_bytes": 32789,
+      "largest_tool_result_bytes": 17881,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 16515,
+        "cache_read_input_tokens": 148097,
+        "output_tokens": 831
+      },
+      "cost_usd": 0.0956357,
+      "num_turns": 5,
+      "duration_ms": 17028,
+      "final_answer_bytes": 2466,
+      "essential_total": 5,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "native",
+      "transcript": "lc-haskell-purescript-purescript-573124345.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 4,
+        "Grep": 1
+      },
+      "tool_result_bytes": 25864,
+      "largest_tool_result_bytes": 12561,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 16396,
+        "cache_read_input_tokens": 226622,
+        "output_tokens": 952
+      },
+      "cost_usd": 0.1103702,
+      "num_turns": 6,
+      "duration_ms": 22048,
+      "final_answer_bytes": 2921,
+      "essential_total": 5,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "native",
+      "transcript": "lc-haskell-purescript-purescript-573124345.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 25073,
+      "largest_tool_result_bytes": 13020,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 14250,
+        "cache_read_input_tokens": 184088,
+        "output_tokens": 868
+      },
+      "cost_usd": 0.0901688,
+      "num_turns": 5,
+      "duration_ms": 17783,
+      "final_answer_bytes": 2316,
+      "essential_total": 5,
+      "essential_cited": [
+        1591
+      ],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "rtk",
+      "transcript": "lc-haskell-purescript-purescript-573124345.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2,
+        "Read": 2
+      },
+      "tool_result_bytes": 26683,
+      "largest_tool_result_bytes": 17881,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 14421,
+        "cache_read_input_tokens": 146330,
+        "output_tokens": 829
+      },
+      "cost_usd": 0.089213,
+      "num_turns": 6,
+      "duration_ms": 16527,
+      "final_answer_bytes": 2537,
+      "essential_total": 5,
+      "essential_cited": [
+        1592
+      ],
+      "cause_keywords_cited": [],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "rtk",
+      "transcript": "lc-haskell-purescript-purescript-573124345.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 4,
+        "Grep": 2
+      },
+      "tool_result_bytes": 35519,
+      "largest_tool_result_bytes": 14273,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 19247,
+        "cache_read_input_tokens": 227737,
+        "output_tokens": 969
+      },
+      "cost_usd": 0.1237857,
+      "num_turns": 7,
+      "duration_ms": 24164,
+      "final_answer_bytes": 2876,
+      "essential_total": 5,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-haskell-purescript-purescript-573124345",
+      "condition": "rtk",
+      "transcript": "lc-haskell-purescript-purescript-573124345.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 17686,
+      "largest_tool_result_bytes": 5429,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 43708,
+        "cache_read_input_tokens": 201083,
+        "output_tokens": 925
+      },
+      "cost_usd": 0.2140243,
+      "num_turns": 6,
+      "duration_ms": 20477,
+      "final_answer_bytes": 2859,
+      "essential_total": 5,
+      "essential_cited": [
+        1591
+      ],
+      "cause_keywords_cited": [
+        "Error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "grep",
+      "transcript": "lc-html-google-web-starter-kit-348096455.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 9724,
+      "largest_tool_result_bytes": 5192,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 11596,
+        "cache_read_input_tokens": 140024,
+        "output_tokens": 843
+      },
+      "cost_usd": 0.0728324,
+      "num_turns": 4,
+      "duration_ms": 13572,
+      "final_answer_bytes": 2323,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016,
+        2017,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "grep",
+      "transcript": "lc-html-google-web-starter-kit-348096455.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 8208,
+      "largest_tool_result_bytes": 4534,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 10779,
+        "cache_read_input_tokens": 100269,
+        "output_tokens": 856
+      },
+      "cost_usd": 0.0651649,
+      "num_turns": 3,
+      "duration_ms": 13199,
+      "final_answer_bytes": 2089,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "grep",
+      "transcript": "lc-html-google-web-starter-kit-348096455.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 7053,
+      "largest_tool_result_bytes": 4621,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 12061,
+        "cache_read_input_tokens": 97832,
+        "output_tokens": 815
+      },
+      "cost_usd": 0.0688192,
+      "num_turns": 3,
+      "duration_ms": 12631,
+      "final_answer_bytes": 2124,
+      "essential_total": 14,
+      "essential_cited": [
+        2016
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "logscope",
+      "transcript": "lc-html-google-web-starter-kit-348096455.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 17862,
+      "largest_tool_result_bytes": 11580,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 22372,
+        "cache_read_input_tokens": 206541,
+        "output_tokens": 854
+      },
+      "cost_usd": 0.1264021,
+      "num_turns": 5,
+      "duration_ms": 17128,
+      "final_answer_bytes": 2357,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2014,
+        2016,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "logscope",
+      "transcript": "lc-html-google-web-starter-kit-348096455.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 11496,
+      "largest_tool_result_bytes": 6250,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 17578,
+        "cache_read_input_tokens": 190332,
+        "output_tokens": 924
+      },
+      "cost_usd": 0.1043752,
+      "num_turns": 5,
+      "duration_ms": 15755,
+      "final_answer_bytes": 2028,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2014,
+        2016,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "logscope",
+      "transcript": "lc-html-google-web-starter-kit-348096455.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 17318,
+      "largest_tool_result_bytes": 7390,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 21115,
+        "cache_read_input_tokens": 238381,
+        "output_tokens": 924
+      },
+      "cost_usd": 0.1267721,
+      "num_turns": 6,
+      "duration_ms": 17813,
+      "final_answer_bytes": 2403,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "native",
+      "transcript": "lc-html-google-web-starter-kit-348096455.native.1.jsonl",
+      "tool_calls": {
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 6620,
+      "largest_tool_result_bytes": 3097,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 10223,
+        "cache_read_input_tokens": 99739,
+        "output_tokens": 824
+      },
+      "cost_usd": 0.0642179,
+      "num_turns": 4,
+      "duration_ms": 12892,
+      "final_answer_bytes": 2094,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "native",
+      "transcript": "lc-html-google-web-starter-kit-348096455.native.2.jsonl",
+      "tool_calls": {
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 6420,
+      "largest_tool_result_bytes": 2722,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 10188,
+        "cache_read_input_tokens": 99740,
+        "output_tokens": 820
+      },
+      "cost_usd": 0.064268,
+      "num_turns": 4,
+      "duration_ms": 13588,
+      "final_answer_bytes": 2097,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "native",
+      "transcript": "lc-html-google-web-starter-kit-348096455.native.3.jsonl",
+      "tool_calls": {
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 5949,
+      "largest_tool_result_bytes": 2722,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 11784,
+        "cache_read_input_tokens": 97867,
+        "output_tokens": 838
+      },
+      "cost_usd": 0.0708647,
+      "num_turns": 4,
+      "duration_ms": 14068,
+      "final_answer_bytes": 2177,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016,
+        2026
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "rtk",
+      "transcript": "lc-html-google-web-starter-kit-348096455.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2
+      },
+      "tool_result_bytes": 5770,
+      "largest_tool_result_bytes": 2664,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 11603,
+        "cache_read_input_tokens": 99290,
+        "output_tokens": 829
+      },
+      "cost_usd": 0.07126299999999999,
+      "num_turns": 4,
+      "duration_ms": 14297,
+      "final_answer_bytes": 2431,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "rtk",
+      "transcript": "lc-html-google-web-starter-kit-348096455.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 10405,
+      "largest_tool_result_bytes": 8195,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 12029,
+        "cache_read_input_tokens": 140009,
+        "output_tokens": 836
+      },
+      "cost_usd": 0.0764029,
+      "num_turns": 4,
+      "duration_ms": 15243,
+      "final_answer_bytes": 2628,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016,
+        2017,
+        2025
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-html-google-web-starter-kit-348096455",
+      "condition": "rtk",
+      "transcript": "lc-html-google-web-starter-kit-348096455.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2
+      },
+      "tool_result_bytes": 6033,
+      "largest_tool_result_bytes": 2534,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9902,
+        "cache_read_input_tokens": 101507,
+        "output_tokens": 814
+      },
+      "cost_usd": 0.0638007,
+      "num_turns": 4,
+      "duration_ms": 13788,
+      "final_answer_bytes": 2276,
+      "essential_total": 14,
+      "essential_cited": [
+        2012,
+        2016
+      ],
+      "cause_keywords_cited": [
+        "Error",
+        "ERR!",
+        "failed"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "grep",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 5320,
+      "largest_tool_result_bytes": 4016,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9012,
+        "cache_read_input_tokens": 99023,
+        "output_tokens": 828
+      },
+      "cost_usd": 0.0583823,
+      "num_turns": 3,
+      "duration_ms": 15207,
+      "final_answer_bytes": 2431,
+      "essential_total": 88,
+      "essential_cited": [
+        382,
+        388,
+        401,
+        407,
+        426,
+        445,
+        464,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "grep",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 4281,
+      "largest_tool_result_bytes": 2951,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 10233,
+        "cache_read_input_tokens": 97125,
+        "output_tokens": 816
+      },
+      "cost_usd": 0.0624165,
+      "num_turns": 3,
+      "duration_ms": 14030,
+      "final_answer_bytes": 2521,
+      "essential_total": 88,
+      "essential_cited": [
+        382,
+        388,
+        406,
+        407,
+        425,
+        426,
+        444,
+        445,
+        463,
+        464,
+        482,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "grep",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 5880,
+      "largest_tool_result_bytes": 4576,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9180,
+        "cache_read_input_tokens": 99022,
+        "output_tokens": 777
+      },
+      "cost_usd": 0.0571642,
+      "num_turns": 3,
+      "duration_ms": 10542,
+      "final_answer_bytes": 2054,
+      "essential_total": 88,
+      "essential_cited": [
+        375,
+        386,
+        388,
+        407,
+        426,
+        445,
+        464,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "logscope",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1
+      },
+      "tool_result_bytes": 12117,
+      "largest_tool_result_bytes": 8022,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 18724,
+        "cache_read_input_tokens": 143547,
+        "output_tokens": 912
+      },
+      "cost_usd": 0.1051467,
+      "num_turns": 4,
+      "duration_ms": 16755,
+      "final_answer_bytes": 2875,
+      "essential_total": 88,
+      "essential_cited": [
+        381,
+        385,
+        388,
+        400,
+        404,
+        407,
+        476,
+        480,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "logscope",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 2,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 13752,
+      "largest_tool_result_bytes": 3591,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 18364,
+        "cache_read_input_tokens": 231526,
+        "output_tokens": 980
+      },
+      "cost_usd": 0.1157326,
+      "num_turns": 7,
+      "duration_ms": 20275,
+      "final_answer_bytes": 2314,
+      "essential_total": 88,
+      "essential_cited": [
+        375,
+        387,
+        388,
+        407,
+        426,
+        445,
+        464,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "logscope",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 1
+      },
+      "tool_result_bytes": 9520,
+      "largest_tool_result_bytes": 3778,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 16056,
+        "cache_read_input_tokens": 187624,
+        "output_tokens": 900
+      },
+      "cost_usd": 0.0994664,
+      "num_turns": 5,
+      "duration_ms": 16215,
+      "final_answer_bytes": 2449,
+      "essential_total": 88,
+      "essential_cited": [
+        375,
+        387,
+        388,
+        394,
+        406,
+        407,
+        413,
+        425,
+        426,
+        444,
+        445,
+        450,
+        463,
+        464,
+        470,
+        482,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "native",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.native.1.jsonl",
+      "tool_calls": {
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 6097,
+      "largest_tool_result_bytes": 4344,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9419,
+        "cache_read_input_tokens": 98914,
+        "output_tokens": 773
+      },
+      "cost_usd": 0.0612194,
+      "num_turns": 4,
+      "duration_ms": 12978,
+      "final_answer_bytes": 2324,
+      "essential_total": 88,
+      "essential_cited": [
+        381,
+        386,
+        388,
+        400,
+        405,
+        407,
+        424,
+        426,
+        443,
+        445,
+        462,
+        464,
+        481,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "native",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.native.2.jsonl",
+      "tool_calls": {
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 10521,
+      "largest_tool_result_bytes": 8797,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 11102,
+        "cache_read_input_tokens": 98920,
+        "output_tokens": 825
+      },
+      "cost_usd": 0.068002,
+      "num_turns": 4,
+      "duration_ms": 12891,
+      "final_answer_bytes": 2185,
+      "essential_total": 88,
+      "essential_cited": [
+        382,
+        388,
+        401,
+        407,
+        420,
+        426,
+        439,
+        445,
+        458,
+        464,
+        477,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "native",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 2
+      },
+      "tool_result_bytes": 5990,
+      "largest_tool_result_bytes": 4686,
+      "direct_log_accesses": 2,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9218,
+        "cache_read_input_tokens": 98948,
+        "output_tokens": 811
+      },
+      "cost_usd": 0.0581588,
+      "num_turns": 3,
+      "duration_ms": 12960,
+      "final_answer_bytes": 2400,
+      "essential_total": 88,
+      "essential_cited": [
+        382,
+        387,
+        388,
+        406,
+        407,
+        425,
+        426,
+        444,
+        445,
+        463,
+        464,
+        482,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "rtk",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 6880,
+      "largest_tool_result_bytes": 3820,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 9939,
+        "cache_read_input_tokens": 99927,
+        "output_tokens": 832
+      },
+      "cost_usd": 0.0650907,
+      "num_turns": 5,
+      "duration_ms": 13315,
+      "final_answer_bytes": 2319,
+      "essential_total": 88,
+      "essential_cited": [
+        380,
+        382,
+        385,
+        388,
+        404,
+        407,
+        423,
+        426,
+        442,
+        445,
+        461,
+        464,
+        480,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "rtk",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 9793,
+      "largest_tool_result_bytes": 3860,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 6,
+        "cache_creation_input_tokens": 13260,
+        "cache_read_input_tokens": 98046,
+        "output_tokens": 806
+      },
+      "cost_usd": 0.0792066,
+      "num_turns": 5,
+      "duration_ms": 15120,
+      "final_answer_bytes": 2495,
+      "essential_total": 88,
+      "essential_cited": [
+        385,
+        388,
+        394,
+        407,
+        413,
+        426,
+        432,
+        445,
+        451,
+        464,
+        470,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-lua-cmusatyalab-openface-204084152",
+      "condition": "rtk",
+      "transcript": "lc-lua-cmusatyalab-openface-204084152.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2,
+        "Read": 2
+      },
+      "tool_result_bytes": 12580,
+      "largest_tool_result_bytes": 4035,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 12897,
+        "cache_read_input_tokens": 178259,
+        "output_tokens": 866
+      },
+      "cost_usd": 0.0879239,
+      "num_turns": 6,
+      "duration_ms": 18088,
+      "final_answer_bytes": 2785,
+      "essential_total": 88,
+      "essential_cited": [
+        380,
+        381,
+        385,
+        388,
+        407,
+        426,
+        445,
+        464,
+        483
+      ],
+      "cause_keywords_cited": [
+        "FAIL"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "grep",
+      "transcript": "lc-php-symfony-symfony-567140275.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 14972,
+      "largest_tool_result_bytes": 6836,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 14345,
+        "cache_read_input_tokens": 139896,
+        "output_tokens": 890
+      },
+      "cost_usd": 0.08461560000000001,
+      "num_turns": 4,
+      "duration_ms": 15674,
+      "final_answer_bytes": 2135,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Skipped"
+      ],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "grep",
+      "transcript": "lc-php-symfony-symfony-567140275.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 4
+      },
+      "tool_result_bytes": 15668,
+      "largest_tool_result_bytes": 4894,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 17117,
+        "cache_read_input_tokens": 179733,
+        "output_tokens": 872
+      },
+      "cost_usd": 0.1044513,
+      "num_turns": 5,
+      "duration_ms": 18962,
+      "final_answer_bytes": 2493,
+      "essential_total": 2,
+      "essential_cited": [
+        2689
+      ],
+      "cause_keywords_cited": [
+        "Skipped"
+      ],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "grep",
+      "transcript": "lc-php-symfony-symfony-567140275.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 24745,
+      "largest_tool_result_bytes": 9250,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 20095,
+        "cache_read_input_tokens": 279907,
+        "output_tokens": 950
+      },
+      "cost_usd": 0.1290987,
+      "num_turns": 7,
+      "duration_ms": 22309,
+      "final_answer_bytes": 2406,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "logscope",
+      "transcript": "lc-php-symfony-symfony-567140275.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 2,
+        "mcp__logscope__search_events": 4,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 36684,
+      "largest_tool_result_bytes": 10876,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 20,
+        "cache_creation_input_tokens": 31910,
+        "cache_read_input_tokens": 432994,
+        "output_tokens": 1088
+      },
+      "cost_usd": 0.2016594,
+      "num_turns": 10,
+      "duration_ms": 28253,
+      "final_answer_bytes": 2932,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "logscope",
+      "transcript": "lc-php-symfony-symfony-567140275.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1,
+        "mcp__logscope__search_events": 5,
+        "mcp__logscope__timeline": 3
+      },
+      "tool_result_bytes": 33078,
+      "largest_tool_result_bytes": 8705,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 20,
+        "cache_creation_input_tokens": 29985,
+        "cache_read_input_tokens": 449776,
+        "output_tokens": 204
+      },
+      "cost_usd": 0.2016276,
+      "num_turns": 12,
+      "duration_ms": 33332,
+      "final_answer_bytes": 2818,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "logscope",
+      "transcript": "lc-php-symfony-symfony-567140275.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 3,
+        "mcp__logscope__search_events": 7
+      },
+      "tool_result_bytes": 44530,
+      "largest_tool_result_bytes": 9600,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 26,
+        "cache_creation_input_tokens": 38640,
+        "cache_read_input_tokens": 623902,
+        "output_tokens": 291
+      },
+      "cost_usd": 0.2600922,
+      "num_turns": 13,
+      "duration_ms": 39814,
+      "final_answer_bytes": 2946,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "native",
+      "transcript": "lc-php-symfony-symfony-567140275.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 4,
+        "Read": 2
+      },
+      "tool_result_bytes": 20647,
+      "largest_tool_result_bytes": 9530,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 17547,
+        "cache_read_input_tokens": 266436,
+        "output_tokens": 908
+      },
+      "cost_usd": 0.1181696,
+      "num_turns": 8,
+      "duration_ms": 21696,
+      "final_answer_bytes": 2486,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "native",
+      "transcript": "lc-php-symfony-symfony-567140275.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 1,
+        "Read": 1
+      },
+      "tool_result_bytes": 21074,
+      "largest_tool_result_bytes": 9588,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 17346,
+        "cache_read_input_tokens": 180367,
+        "output_tokens": 882
+      },
+      "cost_usd": 0.1037507,
+      "num_turns": 6,
+      "duration_ms": 17019,
+      "final_answer_bytes": 2640,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "native",
+      "transcript": "lc-php-symfony-symfony-567140275.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2,
+        "Read": 2
+      },
+      "tool_result_bytes": 12721,
+      "largest_tool_result_bytes": 3988,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 13237,
+        "cache_read_input_tokens": 178786,
+        "output_tokens": 904
+      },
+      "cost_usd": 0.08885660000000001,
+      "num_turns": 6,
+      "duration_ms": 17701,
+      "final_answer_bytes": 2581,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "rtk",
+      "transcript": "lc-php-symfony-symfony-567140275.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 1,
+        "Grep": 2,
+        "Read": 1
+      },
+      "tool_result_bytes": 16599,
+      "largest_tool_result_bytes": 6324,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 15297,
+        "cache_read_input_tokens": 143237,
+        "output_tokens": 39
+      },
+      "cost_usd": 0.0932677,
+      "num_turns": 5,
+      "duration_ms": 19314,
+      "final_answer_bytes": 2341,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [
+        "Skipped"
+      ],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "rtk",
+      "transcript": "lc-php-symfony-symfony-567140275.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 18228,
+      "largest_tool_result_bytes": 5529,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 18305,
+        "cache_read_input_tokens": 284180,
+        "output_tokens": 954
+      },
+      "cost_usd": 0.122756,
+      "num_turns": 7,
+      "duration_ms": 23787,
+      "final_answer_bytes": 2432,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-php-symfony-symfony-567140275",
+      "condition": "rtk",
+      "transcript": "lc-php-symfony-symfony-567140275.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 3,
+        "Grep": 1
+      },
+      "tool_result_bytes": 21986,
+      "largest_tool_result_bytes": 10793,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 19945,
+        "cache_read_input_tokens": 141155,
+        "output_tokens": 872
+      },
+      "cost_usd": 0.1097215,
+      "num_turns": 5,
+      "duration_ms": 17192,
+      "final_answer_bytes": 2689,
+      "essential_total": 2,
+      "essential_cited": [],
+      "cause_keywords_cited": [],
+      "grade": "correct",
+      "grade_note": "graded against the log: the labelled chunk is a component that passed; the only failure is a PHPUnit segmentation fault"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "grep",
+      "transcript": "lc-scala-scala-scala-566726054.grep.1.jsonl",
+      "tool_calls": {
+        "Bash": 7
+      },
+      "tool_result_bytes": 23886,
+      "largest_tool_result_bytes": 8523,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 16,
+        "cache_creation_input_tokens": 21309,
+        "cache_read_input_tokens": 327521,
+        "output_tokens": 925
+      },
+      "cost_usd": 0.1372801,
+      "num_turns": 8,
+      "duration_ms": 20890,
+      "final_answer_bytes": 2293,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "grep",
+      "transcript": "lc-scala-scala-scala-566726054.grep.2.jsonl",
+      "tool_calls": {
+        "Bash": 8
+      },
+      "tool_result_bytes": 25954,
+      "largest_tool_result_bytes": 8294,
+      "direct_log_accesses": 7,
+      "usage": {
+        "input_tokens": 18,
+        "cache_creation_input_tokens": 20619,
+        "cache_read_input_tokens": 356381,
+        "output_tokens": 1020
+      },
+      "cost_usd": 0.1379801,
+      "num_turns": 9,
+      "duration_ms": 24502,
+      "final_answer_bytes": 2603,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "grep",
+      "transcript": "lc-scala-scala-scala-566726054.grep.3.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 22387,
+      "largest_tool_result_bytes": 8355,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 19042,
+        "cache_read_input_tokens": 261539,
+        "output_tokens": 990
+      },
+      "cost_usd": 0.11914990000000002,
+      "num_turns": 7,
+      "duration_ms": 21682,
+      "final_answer_bytes": 2264,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "logscope",
+      "transcript": "lc-scala-scala-scala-566726054.logscope.1.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 1
+      },
+      "tool_result_bytes": 13434,
+      "largest_tool_result_bytes": 9068,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 18309,
+        "cache_read_input_tokens": 145615,
+        "output_tokens": 877
+      },
+      "cost_usd": 0.1016335,
+      "num_turns": 4,
+      "duration_ms": 14620,
+      "final_answer_bytes": 2343,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "logscope",
+      "transcript": "lc-scala-scala-scala-566726054.logscope.2.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 3,
+        "mcp__logscope__search_events": 4
+      },
+      "tool_result_bytes": 22454,
+      "largest_tool_result_bytes": 7249,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 24991,
+        "cache_read_input_tokens": 291744,
+        "output_tokens": 925
+      },
+      "cost_usd": 0.15464640000000002,
+      "num_turns": 10,
+      "duration_ms": 27848,
+      "final_answer_bytes": 2229,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "logscope",
+      "transcript": "lc-scala-scala-scala-566726054.logscope.3.jsonl",
+      "tool_calls": {
+        "ToolSearch": 1,
+        "mcp__logscope__open_investigation": 1,
+        "mcp__logscope__read_evidence": 3,
+        "mcp__logscope__search_events": 2,
+        "mcp__logscope__timeline": 1
+      },
+      "tool_result_bytes": 22841,
+      "largest_tool_result_bytes": 7964,
+      "direct_log_accesses": 0,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 24910,
+        "cache_read_input_tokens": 243719,
+        "output_tokens": 249
+      },
+      "cost_usd": 0.14855590000000002,
+      "num_turns": 9,
+      "duration_ms": 21423,
+      "final_answer_bytes": 2424,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "native",
+      "transcript": "lc-scala-scala-scala-566726054.native.1.jsonl",
+      "tool_calls": {
+        "Bash": 6
+      },
+      "tool_result_bytes": 24398,
+      "largest_tool_result_bytes": 8345,
+      "direct_log_accesses": 6,
+      "usage": {
+        "input_tokens": 14,
+        "cache_creation_input_tokens": 19773,
+        "cache_read_input_tokens": 285735,
+        "output_tokens": 948
+      },
+      "cost_usd": 0.1293135,
+      "num_turns": 7,
+      "duration_ms": 27152,
+      "final_answer_bytes": 2715,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "native",
+      "transcript": "lc-scala-scala-scala-566726054.native.2.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 26080,
+      "largest_tool_result_bytes": 12096,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 22617,
+        "cache_read_input_tokens": 234130,
+        "output_tokens": 958
+      },
+      "cost_usd": 0.129895,
+      "num_turns": 6,
+      "duration_ms": 18663,
+      "final_answer_bytes": 2308,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "native",
+      "transcript": "lc-scala-scala-scala-566726054.native.3.jsonl",
+      "tool_calls": {
+        "Bash": 3
+      },
+      "tool_result_bytes": 19822,
+      "largest_tool_result_bytes": 8340,
+      "direct_log_accesses": 3,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 17167,
+        "cache_read_input_tokens": 147189,
+        "output_tokens": 813
+      },
+      "cost_usd": 0.0946029,
+      "num_turns": 4,
+      "duration_ms": 13413,
+      "final_answer_bytes": 1951,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "rtk",
+      "transcript": "lc-scala-scala-scala-566726054.rtk.1.jsonl",
+      "tool_calls": {
+        "Bash": 5
+      },
+      "tool_result_bytes": 20954,
+      "largest_tool_result_bytes": 10002,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 12,
+        "cache_creation_input_tokens": 17255,
+        "cache_read_input_tokens": 228155,
+        "output_tokens": 896
+      },
+      "cost_usd": 0.1084995,
+      "num_turns": 6,
+      "duration_ms": 19670,
+      "final_answer_bytes": 2143,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "rtk",
+      "transcript": "lc-scala-scala-scala-566726054.rtk.2.jsonl",
+      "tool_calls": {
+        "Bash": 2,
+        "Grep": 2
+      },
+      "tool_result_bytes": 17717,
+      "largest_tool_result_bytes": 11049,
+      "direct_log_accesses": 4,
+      "usage": {
+        "input_tokens": 8,
+        "cache_creation_input_tokens": 18680,
+        "cache_read_input_tokens": 147408,
+        "output_tokens": 881
+      },
+      "cost_usd": 0.1039168,
+      "num_turns": 5,
+      "duration_ms": 14709,
+      "final_answer_bytes": 2048,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    },
+    {
+      "incident": "lc-scala-scala-scala-566726054",
+      "condition": "rtk",
+      "transcript": "lc-scala-scala-scala-566726054.rtk.3.jsonl",
+      "tool_calls": {
+        "Bash": 4,
+        "Grep": 1
+      },
+      "tool_result_bytes": 31174,
+      "largest_tool_result_bytes": 8367,
+      "direct_log_accesses": 5,
+      "usage": {
+        "input_tokens": 10,
+        "cache_creation_input_tokens": 24162,
+        "cache_read_input_tokens": 205071,
+        "output_tokens": 892
+      },
+      "cost_usd": 0.1355151,
+      "num_turns": 6,
+      "duration_ms": 18168,
+      "final_answer_bytes": 2335,
+      "essential_total": 3,
+      "essential_cited": [
+        7790,
+        7791,
+        7793
+      ],
+      "cause_keywords_cited": [
+        "!!",
+        "failed",
+        "error"
+      ],
+      "grade": "correct"
+    }
+  ]
+}

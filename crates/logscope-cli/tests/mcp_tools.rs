@@ -1203,20 +1203,30 @@ fn fewer_calls_batches_open_search_and_empty_hints() {
     let mut server = McpChild::spawn(Some(&project), Some(&home));
     server.initialize();
 
-    // The first search comes back with the open, run on every source, and so does the
-    // comparison with the healthy run.
-    let (open, open_len) = server.ok(
+    // With a healthy run as baseline, the comparison comes back with the open, and a
+    // search that names no source looks only at the other run.
+    let (compared, compared_len) = server.ok(
         "open_investigation",
         json!({"sources": [{"path": "logs/app.log"}, {"path": "logs/bad.log"}],
                "search": {"severity_min": "error"}, "baseline": "logs/app.log"}),
     );
-    assert!(open_len <= 16 * 1024, "{open_len}");
-    let inv = open["investigation_id"].as_str().unwrap().to_owned();
-    let compare = &open["compare"];
-    assert_eq!(compare["view"], "compare", "{open}");
+    assert!(compared_len <= 16 * 1024, "{compared_len}");
+    let compare = &compared["compare"];
+    assert_eq!(compare["view"], "compare", "{compared}");
     assert_eq!(compare["baseline"]["source"], "s1");
     assert_eq!(compare["target"]["source"], "s2");
     assert!(compare.to_string().contains("no space left"), "{compare}");
+    assert_eq!(compared["search"]["source"], "s2", "{compared}");
+    assert_eq!(compared["search"]["stats"]["matched"], 3, "{compared}");
+
+    // Without a baseline, the first search runs on every source.
+    let (open, open_len) = server.ok(
+        "open_investigation",
+        json!({"sources": [{"path": "logs/app.log"}, {"path": "logs/bad.log"}],
+               "search": {"severity_min": "error"}}),
+    );
+    assert!(open_len <= 16 * 1024, "{open_len}");
+    let inv = open["investigation_id"].as_str().unwrap().to_owned();
     let batch = open["search"]["batch"].as_array().unwrap();
     assert_eq!(batch.len(), 2, "{open}");
     // Shared fields are given once, not in every item.

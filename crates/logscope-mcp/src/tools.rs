@@ -107,7 +107,8 @@ pub struct OpenParams {
     #[serde(default, deserialize_with = "one_or_many")]
     pub search: Vec<SearchQuery>,
     /// Path or label of a healthy run among the sources: `compare` then lists what is new
-    /// or changed in the other source against it, as inspect view compare.
+    /// or changed in the other source against it, as inspect view compare, and `search`
+    /// items without `source` skip it.
     #[serde(default)]
     pub baseline: Option<String>,
 }
@@ -954,14 +955,15 @@ fn source_summary(
     })
 }
 
-/// Opens, then runs the `search` queries in the same call (output target 2000 estimated
-/// tokens for them, on top of the open's own target, within the policy cap).
+/// Opens, then compares with `baseline` (output target 1200 estimated tokens) and runs
+/// the `search` queries (2000, or 1500 next to a comparison) in the same call, on top of
+/// the open's own target, within the policy cap.
 pub fn open_investigation(
     state: &ServerState,
     mut params: OpenParams,
     cancel: &CancelToken,
 ) -> Result<String> {
-    let queries = std::mem::take(&mut params.search);
+    let mut queries = std::mem::take(&mut params.search);
     let baseline = params.baseline.take();
     let text = open_one(state, params, cancel)?;
     if queries.is_empty() && baseline.is_none() {
@@ -973,8 +975,33 @@ pub fn open_investigation(
         .as_str()
         .unwrap_or_default()
         .to_owned();
+    let compared = baseline.is_some();
     if let Some(baseline) = baseline {
-        let compared = open_compare(state, &id, &opened, &baseline, cancel)
+        let labels = opened_labels(&opened);
+        let compared = baseline_and_target(&labels, &baseline)
+            .and_then(|(base, target)| {
+                // A search that names no source looks at the runs to explain, not the
+                // healthy one: the comparison already covers it.
+                let others: Vec<&str> = labels
+                    .iter()
+                    .map(|(label, _)| label.as_str())
+                    .filter(|label| *label != base)
+                    .collect();
+                queries = std::mem::take(&mut queries)
+                    .into_iter()
+                    .flat_map(|q| match q.source {
+                        Some(_) => vec![q],
+                        None => others
+                            .iter()
+                            .map(|label| SearchQuery {
+                                source: Some((*label).to_owned()),
+                                ..q.clone()
+                            })
+                            .collect(),
+                    })
+                    .collect();
+                open_compare(state, &id, base, target, cancel)
+            })
             .unwrap_or_else(|e| error_body(Some(state), "inspect", &e));
         opened.insert(
             "compare".into(),
@@ -988,7 +1015,7 @@ pub fn open_investigation(
     let search = SearchParams {
         investigation_id: id,
         queries,
-        max_tokens: Some(2_000),
+        max_tokens: Some(if compared { 1_500 } else { 2_000 }),
         ..SearchParams::default()
     };
     let found = search_events(state, search, cancel)
@@ -1001,41 +1028,52 @@ pub fn open_investigation(
     serde_json::to_string(&opened).map_err(|e| Error::Internal(e.to_string()))
 }
 
-/// The compare view of the first other source against `baseline`, a label or a path as
-/// listed in the open result.
-fn open_compare(
-    state: &ServerState,
-    id: &str,
-    opened: &Map<String, Value>,
-    baseline: &str,
-    cancel: &CancelToken,
-) -> Result<String> {
-    let listed: Vec<(&str, &str)> = opened
+/// The (label, file) of each source listed in an open result.
+fn opened_labels(opened: &Map<String, Value>) -> Vec<(String, String)> {
+    opened
         .get("data")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(|s| {
             Some((
-                s["source"].as_str()?,
-                s["file"].as_str().unwrap_or_default(),
+                s["source"].as_str()?.to_owned(),
+                s["file"].as_str().unwrap_or_default().to_owned(),
             ))
         })
-        .collect();
-    let base = listed
+        .collect()
+}
+
+/// The label of `baseline` (a label or a path) and of the first other source.
+fn baseline_and_target<'a>(
+    labels: &'a [(String, String)],
+    baseline: &str,
+) -> Result<(&'a str, &'a str)> {
+    let base = labels
         .iter()
-        .find(|(label, file)| *label == baseline || *file == baseline)
-        .map(|(label, _)| *label)
+        .find(|(label, file)| label == baseline || file == baseline)
+        .map(|(label, _)| label.as_str())
         .ok_or_else(|| {
             Error::InvalidQuery(format!(
                 "baseline `{baseline}` is not one of the opened sources"
             ))
         })?;
-    let target = listed
+    let target = labels
         .iter()
-        .map(|(label, _)| *label)
+        .map(|(label, _)| label.as_str())
         .find(|label| *label != base)
         .ok_or_else(|| Error::InvalidQuery("baseline needs another source to compare".into()))?;
+    Ok((base, target))
+}
+
+/// The compare view of `target` against `base`.
+fn open_compare(
+    state: &ServerState,
+    id: &str,
+    base: &str,
+    target: &str,
+    cancel: &CancelToken,
+) -> Result<String> {
     let params = InspectParams {
         investigation_id: id.to_owned(),
         view: ViewParam::Compare,
@@ -1056,7 +1094,7 @@ fn open_compare(
         terms: Vec::new(),
         limit: None,
         cursor: None,
-        max_tokens: Some(1_500),
+        max_tokens: Some(1_200),
     };
     inspect(state, params, cancel)
 }

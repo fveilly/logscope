@@ -370,7 +370,7 @@
         "additionalProperties": false,
         "properties": {
           "baseline": {
-            "description": "Path or label of a healthy run among the sources: `compare` then lists what is new\nor changed in the other source against it, as inspect view compare.",
+            "description": "Path or label of a healthy run among the sources: `compare` then lists what is new\nor changed in the other source against it, as inspect view compare, and `search`\nitems without `source` skip it.",
             "type": "string"
           },
           "budget_tokens": {

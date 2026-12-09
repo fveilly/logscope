@@ -15,15 +15,17 @@ After ADR-0079 and ADR-0080, the `logscope` condition of the agentic benchmark c
 ## Decision
 
 - `attach_snapshot` gives each source of an investigation an attachment time strictly after the previous one, so labels follow the order of the request. Investigations already recorded keep their order.
-- `open_investigation` takes `baseline`, the path or label of a healthy run among the sources; the result then holds `compare`, the compare view of the first other source against it, with an output target of 1,500 estimated tokens (or its error body). The server instructions and the Skill say to open a healthy run with the failing one and give it as `baseline`.
+- `open_investigation` takes `baseline`, the path or label of a healthy run among the sources; the result then holds `compare`, the compare view of the first other source against it, with an output target of 1,200 estimated tokens (or its error body). Searches given with it that name no source run on the other sources only, the comparison covering the healthy run, with an output target of 1,500 instead of 2,000. The server instructions and the Skill say to open a healthy run with the failing one and give it as `baseline`.
 - A `search_events` batch gives `budget` (the ledger after the last search) and `columns` (when every item has the same) once, at the top; items no longer carry `budget`, `columns`, `tool`, `schema_version` or `investigation_id`. Batches are not yet in a release, so this changes no published shape.
 
 ## Consequences
 
-- With a baseline, the first call of a pair investigation returns the comparison with the overviews and first searches: the result grows by about 2 KB.
+- With a baseline, the first call of a pair investigation returns the comparison with the overviews and first searches. Replaying the first calls of the pair rerun below on the final code gives 85.8 KB for the 9 calls instead of 101.0 KB, the comparison keeping the cause in all three cases.
+- The source overviews of `open_investigation` repeat some content (`most_warnings_errors` often lists the same components as `top_components`, `quality` when every event parsed fully); they are fields of a released tool, so trimming them waits for a schema version bump.
 - About 270 bytes less per batch item (estimated from the last run's transcripts).
 - The tool list grows to 16,877 bytes, under the smoke test's bound of 17,000.
-- Measured on a rerun of the three pairs ([report](../benchmarks/2026-12-09-m13.3-pairs.md)): every session passed the healthy run as `baseline`, all 9 answers were correct, and a pair session went from 0.179 to 0.151 USD and from 8.5 to 6 median turns, the turns of `grep`, `native` and `rtk` (0.120 to 0.133 USD). The difference left is the size of the session: about 24,000 cache-write tokens against 16,000 to 17,600.
+- Measured on a rerun of the three pairs, before the lower targets and the searches that skip the baseline ([report](../benchmarks/2026-12-09-m13.3-pairs.md)): every session passed the healthy run as `baseline`, all 9 answers were correct, and a pair session went from 0.179 to 0.151 USD and from 8.5 to 6 median turns, the turns of `grep`, `native` and `rtk` (0.120 to 0.133 USD). The difference left is the size of the session: about 24,000 cache-write tokens against 16,000 to 17,600.
+- With the final code, a same-day rerun of the four conditions ([report](../benchmarks/2026-12-09-m13.3-agentic-final.md)) put a LogScope pair session at 0.135 USD against 0.132 to 0.146 for the others, and every condition within noise overall.
 
 ## Rejected alternatives
 
